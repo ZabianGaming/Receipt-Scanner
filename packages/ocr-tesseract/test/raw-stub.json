@@ -1,0 +1,36 @@
+{
+  "text": "THE HOME DEPOT\nTOTAL 87.52\n",
+  "blocks": [
+    {
+      "paragraphs": [
+        {
+          "lines": [
+            {
+              "text": "THE HOME DEPOT\n",
+              "confidence": 93,
+              "bbox": { "x0": 20, "y0": 10, "x1": 380, "y1": 40 },
+              "words": [
+                { "text": "THE", "confidence": 95, "bbox": { "x0": 20, "y0": 10, "x1": 80, "y1": 40 } },
+                { "text": "HOME", "confidence": 92, "bbox": { "x0": 90, "y0": 10, "x1": 200, "y1": 40 } },
+                { "text": "DEPOT", "confidence": 92, "bbox": { "x0": 210, "y0": 10, "x1": 380, "y1": 40 } }
+              ]
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "text": "TOTAL 87.52\n",
+              "confidence": 88,
+              "bbox": { "x0": 20, "y0": 900, "x1": 420, "y1": 940 },
+              "words": [
+                { "text": "TOTAL", "confidence": 90, "bbox": { "x0": 20, "y0": 900, "x1": 150, "y1": 940 } },
+                { "text": "87.52", "confidence": 86, "bbox": { "x0": 300, "y0": 900, "x1": 420, "y1": 940 } }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
