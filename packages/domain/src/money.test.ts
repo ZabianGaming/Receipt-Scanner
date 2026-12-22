@@ -14,12 +14,12 @@ describe('parseMoneyToMinor', () => {
     ['87,52', 8752],
     ['8O.52', 8052],
     ['8o.52', 8052],
-    ['S7.52', 5752],
+    ['S 7.52', 752],
   ])('%s -> %i', (input, expected) => {
     expect(parseMoneyToMinor(input)?.minor).toBe(expected);
   });
 
-  test.each(['87.5', 'abc', '', '1.2.3', 'SOS.OO'])('%s -> null', (input) => {
+  test.each(['87.5', 'abc', '', '1.2.3', 'SOS.OO', 'S7.52'])('%s -> null', (input) => {
     expect(parseMoneyToMinor(input)).toBeNull();
   });
 

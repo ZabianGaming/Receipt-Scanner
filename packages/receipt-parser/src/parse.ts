@@ -1,6 +1,6 @@
 import type { CurrencyCode, Money, NormalizedOcrDocument, PurchaseDate } from '@receipts/domain';
 import { findDateCandidates, type DateValue } from './dates.ts';
-import { assembleLines, type Candidate, type ReceiptLine } from './lines.ts';
+import { assembleLines, hasMoneyToken, type Candidate, type ReceiptLine } from './lines.ts';
 import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
@@ -50,15 +50,19 @@ function toField<T>(name: string, candidates: Candidate<T>[]): ParsedField<T> {
 }
 
 const FOREIGN_MARKERS: [RegExp, CurrencyCode][] = [
-  [/(?<![A-Z])(CAD|C\$)/, 'CAD'],
+  [/(?<![A-Z])(CAD|C\$)(?![A-Z])/, 'CAD'],
   [/€|(?<![A-Z])EUR(?![A-Z])/, 'EUR'],
   [/£|(?<![A-Z])GBP(?![A-Z])/, 'GBP'],
 ];
 
-/** An explicit currency marker on the receipt wins over the default; never converted. */
+/**
+ * An explicit currency marker on a line that carries an amount wins over the default;
+ * amounts are never converted.
+ */
 function detectCurrency(lines: ReceiptLine[], fallback: CurrencyCode): CurrencyCode {
   const found = new Set<CurrencyCode>();
   for (const line of lines) {
+    if (!hasMoneyToken(line.normalized)) continue;
     for (const [re, code] of FOREIGN_MARKERS) if (re.test(line.normalized)) found.add(code);
   }
   return found.size === 1 ? [...found][0]! : fallback;
@@ -120,7 +124,14 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     'tax',
     findLabeledAmountCandidates(
       lines,
-      { ...rules.total, positiveLabels: rules.taxLabels, excludeLabels: ['TAX EXEMPT', 'BEFORE TAX', 'PRE TAX'] },
+      {
+        ...rules.total,
+        positiveLabels: rules.taxLabels,
+        excludeLabels: [
+          'TAX EXEMPT', 'BEFORE TAX', 'PRE TAX', 'TAX INCLUDED',
+          'TOTAL INCL TAX', 'TOTAL INC TAX', 'TOTAL INCLUDING TAX', 'TOTAL AFTER TAX',
+        ],
+      },
       currency,
     ),
   );

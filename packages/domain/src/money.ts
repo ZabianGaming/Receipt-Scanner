@@ -49,6 +49,9 @@ export function parseMoneyToMinor(text: string, currency: CurrencyCode = 'USD'):
     negative = true;
     s = s.slice(1).trim();
   }
+  // OCR often reads "$" as "S": "S 7.52" is $7.52, but "S7.52" could be $7.52 or 57.52.
+  if (/^[Ss]\s+\d/.test(s)) s = s.slice(1).trim();
+  else if (/^[Ss]\d/.test(s)) return null;
   if (s.endsWith('-')) {
     negative = true;
     s = s.slice(0, -1).trim();

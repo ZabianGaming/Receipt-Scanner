@@ -13,16 +13,16 @@ Machine: Windows 11 desktop, headless Playwright 1.65.2. Raw exports: `results/d
 
 | Browser | Preprocessing | Merchant | Date | Total | All three | OCR p50 / p90 ms |
 |---|---|---|---|---|---|---|
-| Chromium | none | 16/16 | 16/16 | 15/16 | 15/16 | 154 / 228 |
-| Chromium | gray | 16/16 | 16/16 | 15/16 | 15/16 | 142 / 281 |
-| Chromium | **gray-contrast** | 16/16 | 16/16 | **16/16** | **16/16** | 129 / 225 |
-| Chromium | otsu | 16/16 | 16/16 | 15/16 | 15/16 | 129 / 226 |
+| Chromium | none | 16/16 | 16/16 | 15/16 | 15/16 | 152 / 247 |
+| Chromium | gray | 16/16 | 16/16 | 15/16 | 15/16 | 131 / 223 |
+| Chromium | **gray-contrast** | 16/16 | 16/16 | **16/16** | **16/16** | 132 / 232 |
+| Chromium | otsu | 16/16 | 16/16 | 15/16 | 15/16 | 137 / 229 |
 | WebKit | none | 16/16 | 16/16 | 15/16 | 15/16 | 147 / 259 |
-| WebKit | gray | 16/16 | 16/16 | 15/16 | 15/16 | 144 / 253 |
-| WebKit | **gray-contrast** | 16/16 | 16/16 | **16/16** | **16/16** | 153 / 248 |
-| WebKit | otsu | 16/16 | 16/16 | 15/16 | 15/16 | 152 / 246 |
+| WebKit | gray | 16/16 | 16/16 | 15/16 | 15/16 | 156 / 256 |
+| WebKit | **gray-contrast** | 16/16 | 16/16 | **16/16** | **16/16** | 160 / 263 |
+| WebKit | otsu | 16/16 | 16/16 | 15/16 | 15/16 | 151 / 250 |
 
-Engine start (worker + WASM + model from local cache) took about 120–135 ms on desktop. Each failure was attributed to the OCR stage. The parser is 100% correct on every synthetic receipt's clean text (unit-tested in `packages/fixtures/src/corpus.test.ts`).
+Engine start (worker + WASM + model from local cache) took about 120–140 ms on desktop. Each failure was attributed to the OCR stage. The parser is 100% correct on every synthetic receipt's clean text (unit-tested in `packages/fixtures/src/corpus.test.ts`).
 
 **Interpretation:** synthetic images are much easier than real photos. These numbers show the pipeline works end to end with no network access. They are **not** a target. The provisional default preprocessing is **gray-contrast**, pending iPhone data.
 

@@ -8,7 +8,8 @@ export interface DateValue {
 }
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const MON = `(${MONTHS.join('|')})[A-Z]*\\.?`;
+const MON =
+  '(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEPT?(?:EMBER)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\\.?(?![A-Z])';
 const NUMERIC = /(?<![\d.,$])(\d{1,4})([/.-])(\d{1,2})\2(\d{2,4})(?![\d]|[.,]\d)/g;
 const MONTH_FIRST = new RegExp(`(?<![A-Z])${MON}\\s+(\\d{1,2}),?\\s+(\\d{4}|\\d{2})(?!\\d)`, 'g');
 const DAY_FIRST = new RegExp(`(?<!\\d)(\\d{1,2})\\s+${MON},?\\s+(\\d{4})(?!\\d)`, 'g');
@@ -48,11 +49,11 @@ function datesOnLine(normalized: string, order: DateOrder): PurchaseDate[] {
     if (d) found.push(d);
   }
   for (const m of normalized.matchAll(MONTH_FIRST)) {
-    const d = makePurchaseDate(year(m[3]!), MONTHS.indexOf(m[1]!) + 1, Number(m[2]));
+    const d = makePurchaseDate(year(m[3]!), MONTHS.indexOf(m[1]!.slice(0, 3)) + 1, Number(m[2]));
     if (d) found.push(d);
   }
   for (const m of normalized.matchAll(DAY_FIRST)) {
-    const d = makePurchaseDate(year(m[3]!), MONTHS.indexOf(m[2]!) + 1, Number(m[1]));
+    const d = makePurchaseDate(year(m[3]!), MONTHS.indexOf(m[2]!.slice(0, 3)) + 1, Number(m[1]));
     if (d) found.push(d);
   }
   return found;

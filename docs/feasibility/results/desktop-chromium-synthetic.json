@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-22T02:22:38.175Z",
+  "generatedAt": "2026-12-22T02:32:51.466Z",
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
   "engine": {
     "id": "tesseract",
     "version": "7.0.0"
   },
   "memory": {
-    "usedJSHeapSize": 31200000,
+    "usedJSHeapSize": 76600000,
     "jsHeapSizeLimit": 3760000000
   },
   "labelsProvided": 16,
@@ -43,38 +43,38 @@
       "timings": {
         "hashMs": {
           "p50": 1.399999976158142,
-          "p90": 1.899999976158142,
-          "max": 7.100000023841858
+          "p90": 1.699999988079071,
+          "max": 6.099999964237213
         },
         "decodeMs": {
-          "p50": 5.300000011920929,
-          "p90": 7.600000023841858,
-          "max": 20
+          "p50": 5.5,
+          "p90": 7.5,
+          "max": 21.5
         },
         "preprocessMs": {
-          "p50": 7,
-          "p90": 14.199999988079071,
-          "max": 18.30000001192093
+          "p50": 5.299999952316284,
+          "p90": 15.899999976158142,
+          "max": 19.19999998807907
         },
         "ocrInitMs": {
           "p50": 0,
           "p90": 0,
-          "max": 120
+          "max": 120.19999998807907
         },
         "ocrMs": {
-          "p50": 154.10000002384186,
-          "p90": 227.60000002384186,
-          "max": 1198.800000011921
+          "p50": 152.30000001192093,
+          "p90": 247.4000000357628,
+          "max": 1204.7000000476837
         },
         "parseMs": {
           "p50": 1.5,
-          "p90": 4.300000011920929,
-          "max": 11.100000023841858
+          "p90": 4.199999988079071,
+          "max": 11
         },
         "totalMs": {
-          "p50": 188.0999999642372,
-          "p90": 291.9000000357628,
-          "max": 1250.1000000238419
+          "p50": 177.19999998807907,
+          "p90": 295.0999999642372,
+          "max": 1258.300000011921
         }
       },
       "byTag": {
@@ -239,19 +239,19 @@
       },
       "timings": {
         "hashMs": {
-          "p50": 1.699999988079071,
-          "p90": 1.899999976158142,
+          "p50": 1.7000000476837158,
+          "p90": 2.099999964237213,
           "max": 2.399999976158142
         },
         "decodeMs": {
-          "p50": 5.900000035762787,
-          "p90": 7.600000023841858,
-          "max": 20.80000001192093
+          "p50": 5.300000011920929,
+          "p90": 8.100000023841858,
+          "max": 21.100000023841858
         },
         "preprocessMs": {
-          "p50": 6.300000011920929,
-          "p90": 14.599999964237213,
-          "max": 23.100000023841858
+          "p50": 8.299999952316284,
+          "p90": 13.800000011920929,
+          "max": 20
         },
         "ocrInitMs": {
           "p50": 0,
@@ -259,19 +259,19 @@
           "max": 0
         },
         "ocrMs": {
-          "p50": 142.0999999642372,
-          "p90": 280.89999997615814,
-          "max": 1134.8999999761581
+          "p50": 131.30000001192093,
+          "p90": 223.10000002384186,
+          "max": 1136.199999988079
         },
         "parseMs": {
-          "p50": 1.600000023841858,
-          "p90": 2.199999988079071,
-          "max": 10.800000011920929
+          "p50": 1.300000011920929,
+          "p90": 2.400000035762787,
+          "max": 10.600000023841858
         },
         "totalMs": {
-          "p50": 153.80000001192093,
-          "p90": 307.89999997615814,
-          "max": 1191.4000000357628
+          "p50": 145.4000000357628,
+          "p90": 242.20000004768372,
+          "max": 1190.1000000238419
         }
       },
       "byTag": {
@@ -436,19 +436,19 @@
       },
       "timings": {
         "hashMs": {
-          "p50": 2,
-          "p90": 2.399999976158142,
-          "max": 2.800000011920929
+          "p50": 2.099999964237213,
+          "p90": 3.199999988079071,
+          "max": 3.300000011920929
         },
         "decodeMs": {
-          "p50": 5.100000023841858,
-          "p90": 7.600000023841858,
-          "max": 20.5
+          "p50": 5.5,
+          "p90": 7.299999952316284,
+          "max": 20.099999964237213
         },
         "preprocessMs": {
-          "p50": 10,
-          "p90": 14.199999988079071,
-          "max": 32.69999998807907
+          "p50": 7.900000035762787,
+          "p90": 14.600000023841858,
+          "max": 33.10000002384186
         },
         "ocrInitMs": {
           "p50": 0,
@@ -456,19 +456,19 @@
           "max": 0
         },
         "ocrMs": {
-          "p50": 129.19999998807907,
-          "p90": 225.30000001192093,
-          "max": 1093.9000000357628
+          "p50": 132.39999997615814,
+          "p90": 232,
+          "max": 1180.300000011921
         },
         "parseMs": {
-          "p50": 1.199999988079071,
-          "p90": 2.5,
-          "max": 10.799999952316284
+          "p50": 1.300000011920929,
+          "p90": 2.199999988079071,
+          "max": 11.899999976158142
         },
         "totalMs": {
-          "p50": 146.80000001192093,
-          "p90": 247.39999997615814,
-          "max": 1160.2999999523163
+          "p50": 145.69999998807907,
+          "p90": 251.10000002384186,
+          "max": 1247.699999988079
         }
       },
       "byTag": {
@@ -633,19 +633,19 @@
       },
       "timings": {
         "hashMs": {
-          "p50": 2.200000047683716,
-          "p90": 2.5,
-          "max": 2.699999988079071
+          "p50": 2.299999952316284,
+          "p90": 2.699999988079071,
+          "max": 3.099999964237213
         },
         "decodeMs": {
-          "p50": 5.600000023841858,
-          "p90": 7.5,
-          "max": 21.80000001192093
+          "p50": 5.699999988079071,
+          "p90": 8.400000035762787,
+          "max": 19.100000023841858
         },
         "preprocessMs": {
-          "p50": 15.600000023841858,
-          "p90": 29.80000001192093,
-          "max": 67.60000002384186
+          "p50": 13.300000011920929,
+          "p90": 22.30000001192093,
+          "max": 63
         },
         "ocrInitMs": {
           "p50": 0,
@@ -653,19 +653,19 @@
           "max": 0
         },
         "ocrMs": {
-          "p50": 128.80000001192093,
-          "p90": 225.80000001192093,
-          "max": 1091.3999999761581
+          "p50": 136.5,
+          "p90": 228.70000004768372,
+          "max": 1079.8999999761581
         },
         "parseMs": {
-          "p50": 1.5,
+          "p50": 1.300000011920929,
           "p90": 2.300000011920929,
-          "max": 9.900000035762787
+          "max": 10.199999988079071
         },
         "totalMs": {
-          "p50": 149.30000001192093,
-          "p90": 255.10000002384186,
-          "max": 1193.2000000476837
+          "p50": 156.10000002384186,
+          "p90": 257.89999997615814,
+          "max": 1174.800000011921
         }
       },
       "byTag": {
@@ -808,13 +808,13 @@
       "totalMinor": 2345,
       "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
       "timings": {
-        "hashMs": 0.699999988079071,
-        "decodeMs": 5.100000023841858,
-        "preprocessMs": 13.199999988079071,
-        "ocrInitMs": 120,
-        "ocrMs": 148.5,
-        "parseMs": 4,
-        "totalMs": 291.9000000357628
+        "hashMs": 0.7000000476837158,
+        "decodeMs": 4.899999976158142,
+        "preprocessMs": 12.400000035762787,
+        "ocrInitMs": 120.19999998807907,
+        "ocrMs": 152.30000001192093,
+        "parseMs": 4.199999988079071,
+        "totalMs": 295.0999999642372
       },
       "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
       "bytes": 21110,
@@ -839,13 +839,13 @@
       "totalMinor": null,
       "ocrText": "COSTCO WHOLESALE\n\nBROOKHAVEN #1234\n\n12/01/2026 17:30\n\nKS WATER 40PK 4.49\nROTISSERIE CHKN 4.99\nPAPER TOWEL 12 21.99\nSUBTOTAL 31.47\n\nTAX 0.70\n\nLAT QHOAVNG $2117)\n\nMEMBER SINCE 01/01/2019\n\nTOTAL NUMBER OF ITEMS SOLD = 3\n",
       "timings": {
-        "hashMs": 7.100000023841858,
-        "decodeMs": 5.800000011920929,
-        "preprocessMs": 6,
+        "hashMs": 6.099999964237213,
+        "decodeMs": 5.699999988079071,
+        "preprocessMs": 3.800000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 227.60000002384186,
-        "parseMs": 4.300000011920929,
-        "totalMs": 251.19999998807907
+        "ocrMs": 232.80000001192093,
+        "parseMs": 3.100000023841858,
+        "totalMs": 251.80000001192093
       },
       "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
       "bytes": 41558,
@@ -870,13 +870,13 @@
       "totalMinor": 8752,
       "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
       "timings": {
-        "hashMs": 1.800000011920929,
-        "decodeMs": 7.400000035762787,
-        "preprocessMs": 8.899999976158142,
+        "hashMs": 1.5999999642372131,
+        "decodeMs": 7.100000023841858,
+        "preprocessMs": 4.800000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 207.80000001192093,
-        "parseMs": 2.800000011920929,
-        "totalMs": 228.9000000357628
+        "ocrMs": 215.80000001192093,
+        "parseMs": 2.5,
+        "totalMs": 232.30000001192093
       },
       "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
       "bytes": 50628,
@@ -899,13 +899,13 @@
       "totalMinor": 12730,
       "ocrText": "HOMEDEPOT . COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
       "timings": {
-        "hashMs": 1.5,
-        "decodeMs": 5,
-        "preprocessMs": 14.199999988079071,
+        "hashMs": 1.600000023841858,
+        "decodeMs": 5.900000035762787,
+        "preprocessMs": 6.699999988079071,
         "ocrInitMs": 0,
-        "ocrMs": 173.89999997615814,
+        "ocrMs": 178.89999997615814,
         "parseMs": 1.5,
-        "totalMs": 196.5
+        "totalMs": 195.10000002384186
       },
       "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
       "bytes": 34942,
@@ -928,13 +928,13 @@
       "totalMinor": 4552,
       "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 1.399999976158142,
-        "decodeMs": 5.5,
-        "preprocessMs": 3.5,
+        "hashMs": 1.100000023841858,
+        "decodeMs": 6.100000023841858,
+        "preprocessMs": 11,
         "ocrInitMs": 0,
-        "ocrMs": 179.39999997615814,
-        "parseMs": 2.900000035762787,
-        "totalMs": 193
+        "ocrMs": 187.89999997615814,
+        "parseMs": 2,
+        "totalMs": 208.5
       },
       "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
       "bytes": 38162,
@@ -957,13 +957,13 @@
       "totalMinor": 2724,
       "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
       "timings": {
-        "hashMs": 1.399999976158142,
-        "decodeMs": 4.400000035762787,
-        "preprocessMs": 8.199999988079071,
+        "hashMs": 1.600000023841858,
+        "decodeMs": 4.899999976158142,
+        "preprocessMs": 3.400000035762787,
         "ocrInitMs": 0,
-        "ocrMs": 124.19999998807907,
-        "parseMs": 2,
-        "totalMs": 140.39999997615814
+        "ocrMs": 124.09999996423721,
+        "parseMs": 1.4000000357627869,
+        "totalMs": 135.60000002384186
       },
       "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
       "bytes": 25837,
@@ -986,13 +986,13 @@
       "totalMinor": -2497,
       "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
       "timings": {
-        "hashMs": 1.899999976158142,
-        "decodeMs": 5.699999988079071,
-        "preprocessMs": 2.400000035762787,
+        "hashMs": 1.300000011920929,
+        "decodeMs": 5.099999964237213,
+        "preprocessMs": 3,
         "ocrInitMs": 0,
-        "ocrMs": 154.10000002384186,
+        "ocrMs": 136.89999997615814,
         "parseMs": 1.100000023841858,
-        "totalMs": 165.60000002384186
+        "totalMs": 147.89999997615814
       },
       "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
       "bytes": 27564,
@@ -1015,13 +1015,13 @@
       "totalMinor": 1459,
       "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
       "timings": {
-        "hashMs": 1.399999976158142,
-        "decodeMs": 5.800000011920929,
-        "preprocessMs": 3.699999988079071,
+        "hashMs": 1.2999999523162842,
+        "decodeMs": 7,
+        "preprocessMs": 4.5,
         "ocrInitMs": 0,
-        "ocrMs": 225.5999999642372,
-        "parseMs": 1.699999988079071,
-        "totalMs": 238.5
+        "ocrMs": 247.4000000357628,
+        "parseMs": 1.5999999642372131,
+        "totalMs": 262.0999999642372
       },
       "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
       "bytes": 42721,
@@ -1044,13 +1044,13 @@
       "totalMinor": 33079,
       "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 SINS)\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2439.5)\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 1.39\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 SENSIS)\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 220}\nCHEESE CHED 36 3.94\nYOGURT 37 Soll\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 SINS)\nPASTA 50 oil\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 ORS)\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 So 7k\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 1.5,
-        "decodeMs": 20,
-        "preprocessMs": 18.30000001192093,
+        "hashMs": 1.699999988079071,
+        "decodeMs": 21.5,
+        "preprocessMs": 19.19999998807907,
         "ocrInitMs": 0,
-        "ocrMs": 1198.800000011921,
-        "parseMs": 11.100000023841858,
-        "totalMs": 1250.1000000238419
+        "ocrMs": 1204.7000000476837,
+        "parseMs": 11,
+        "totalMs": 1258.300000011921
       },
       "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
       "bytes": 199445,
@@ -1074,12 +1074,12 @@
       "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
       "timings": {
         "hashMs": 1.199999988079071,
-        "decodeMs": 3.300000011920929,
-        "preprocessMs": 11.900000035762787,
+        "decodeMs": 3.100000023841858,
+        "preprocessMs": 15.899999976158142,
         "ocrInitMs": 0,
-        "ocrMs": 53.10000002384186,
-        "parseMs": 0.5999999642372131,
-        "totalMs": 70.59999996423721
+        "ocrMs": 50.19999998807907,
+        "parseMs": 0.3999999761581421,
+        "totalMs": 71.19999998807907
       },
       "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
       "bytes": 11235,
@@ -1104,13 +1104,13 @@
       "totalMinor": 3535,
       "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL BoRSS\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 1.5999999642372131,
-        "decodeMs": 5,
-        "preprocessMs": 7,
+        "hashMs": 0.6000000238418579,
+        "decodeMs": 5.099999964237213,
+        "preprocessMs": 11.900000035762787,
         "ocrInitMs": 0,
-        "ocrMs": 117,
-        "parseMs": 0.7999999523162842,
-        "totalMs": 131.79999995231628
+        "ocrMs": 114.80000001192093,
+        "parseMs": 0.8999999761581421,
+        "totalMs": 133.5
       },
       "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
       "bytes": 25462,
@@ -1133,13 +1133,13 @@
       "totalMinor": 4770,
       "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER SOR00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
       "timings": {
-        "hashMs": 1.300000011920929,
-        "decodeMs": 5.300000011920929,
-        "preprocessMs": 8.5,
+        "hashMs": 1.199999988079071,
+        "decodeMs": 5.5,
+        "preprocessMs": 8.900000035762787,
         "ocrInitMs": 0,
-        "ocrMs": 171.39999997615814,
-        "parseMs": 1.2999999523162842,
-        "totalMs": 188.0999999642372
+        "ocrMs": 170.39999997615814,
+        "parseMs": 1.5,
+        "totalMs": 187.9000000357628
       },
       "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
       "bytes": 34024,
@@ -1163,12 +1163,12 @@
       "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
       "timings": {
         "hashMs": 1.399999976158142,
-        "decodeMs": 3.700000047683716,
-        "preprocessMs": 3.899999976158142,
+        "decodeMs": 3.900000035762787,
+        "preprocessMs": 5.299999952316284,
         "ocrInitMs": 0,
-        "ocrMs": 94.30000001192093,
+        "ocrMs": 93.10000002384186,
         "parseMs": 0.699999988079071,
-        "totalMs": 104.19999998807907
+        "totalMs": 104.69999998807907
       },
       "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
       "bytes": 18479,
@@ -1191,13 +1191,13 @@
       "totalMinor": 1215,
       "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA 179\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
       "timings": {
-        "hashMs": 1.5,
-        "decodeMs": 4.399999976158142,
-        "preprocessMs": 2.199999988079071,
+        "hashMs": 1.399999976158142,
+        "decodeMs": 4.599999964237213,
+        "preprocessMs": 2.300000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 121.10000002384186,
+        "ocrMs": 115.90000003576279,
         "parseMs": 1.0999999642372131,
-        "totalMs": 130.5999999642372
+        "totalMs": 125.59999996423721
       },
       "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
       "bytes": 24401,
@@ -1218,13 +1218,13 @@
       "totalMinor": 1813,
       "ocrText": "WALMART\n\n12/11/2026 19:47\n\nLAUNDRY pops 13.97\nSPONGES 2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.13\nRETURN By 03/11/2027\n",
       "timings": {
-        "hashMs": 1.300000011920929,
-        "decodeMs": 6.800000011920929,
-        "preprocessMs": 4.399999976158142,
+        "hashMs": 1.399999976158142,
+        "decodeMs": 7.5,
+        "preprocessMs": 6,
         "ocrInitMs": 0,
-        "ocrMs": 111.5,
+        "ocrMs": 104.90000003576279,
         "parseMs": 1,
-        "totalMs": 125.30000001192093
+        "totalMs": 121
       },
       "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
       "bytes": 73823,
@@ -1247,13 +1247,13 @@
       "totalMinor": 2401,
       "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
       "timings": {
-        "hashMs": 1.399999976158142,
-        "decodeMs": 7.600000023841858,
-        "preprocessMs": 7.199999988079071,
+        "hashMs": 1.4000000357627869,
+        "decodeMs": 6.200000047683716,
+        "preprocessMs": 3.799999952316284,
         "ocrInitMs": 0,
-        "ocrMs": 172.80000001192093,
-        "parseMs": 1.699999988079071,
-        "totalMs": 191
+        "ocrMs": 163.10000002384186,
+        "parseMs": 2.199999988079071,
+        "totalMs": 177.19999998807907
       },
       "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
       "bytes": 41041,
@@ -1277,12 +1277,12 @@
       "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
       "timings": {
         "hashMs": 1.5,
-        "decodeMs": 4,
-        "preprocessMs": 4.800000011920929,
+        "decodeMs": 3.899999976158142,
+        "preprocessMs": 8.5,
         "ocrInitMs": 0,
-        "ocrMs": 118.5,
-        "parseMs": 1.7000000476837158,
-        "totalMs": 130.60000002384186
+        "ocrMs": 105,
+        "parseMs": 0.800000011920929,
+        "totalMs": 119.80000001192093
       },
       "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
       "bytes": 21110,
@@ -1307,13 +1307,13 @@
       "totalMinor": null,
       "ocrText": "COSTCO WHOLESALE\n\nBROOKHAVEN #1234\n\n12/01/2026 17:30\n\nKS WATER 40PK 4.49\nROTISSERIE CHKN 4.99\nPAPER TOWEL 12 21.99\nSUBTOTAL 31.47\n\nTAX 0.70\n\nERS QROAUNL $2 117\n\nMEMBER SINCE 01/01/2019\n\nTOTAL NUMBER OF ITEMS SOLD = 3\n",
       "timings": {
-        "hashMs": 2.399999976158142,
-        "decodeMs": 7.600000023841858,
-        "preprocessMs": 14.599999964237213,
+        "hashMs": 1.9000000357627869,
+        "decodeMs": 5.299999952316284,
+        "preprocessMs": 9.600000023841858,
         "ocrInitMs": 0,
-        "ocrMs": 280.89999997615814,
-        "parseMs": 2.199999988079071,
-        "totalMs": 307.89999997615814
+        "ocrMs": 216.39999997615814,
+        "parseMs": 2.400000035762787,
+        "totalMs": 235.60000002384186
       },
       "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
       "bytes": 41558,
@@ -1339,12 +1339,12 @@
       "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
       "timings": {
         "hashMs": 1.399999976158142,
-        "decodeMs": 7.099999964237213,
-        "preprocessMs": 10.400000035762787,
+        "decodeMs": 7,
+        "preprocessMs": 8.299999952316284,
         "ocrInitMs": 0,
-        "ocrMs": 213.4000000357628,
-        "parseMs": 2.099999964237213,
-        "totalMs": 234.5999999642372
+        "ocrMs": 206,
+        "parseMs": 2,
+        "totalMs": 224.89999997615814
       },
       "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
       "bytes": 50628,
@@ -1367,13 +1367,13 @@
       "totalMinor": 12730,
       "ocrText": "HOMEDEPOT .COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
       "timings": {
-        "hashMs": 1.699999988079071,
+        "hashMs": 1.5,
         "decodeMs": 5.100000023841858,
-        "preprocessMs": 9.699999988079071,
+        "preprocessMs": 9.5,
         "ocrInitMs": 0,
-        "ocrMs": 184.69999998807907,
-        "parseMs": 1.600000023841858,
-        "totalMs": 202.80000001192093
+        "ocrMs": 192.60000002384186,
+        "parseMs": 1.2999999523162842,
+        "totalMs": 210.0999999642372
       },
       "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
       "bytes": 34942,
@@ -1396,13 +1396,13 @@
       "totalMinor": 4552,
       "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 1.699999988079071,
-        "decodeMs": 6.199999988079071,
-        "preprocessMs": 5.900000035762787,
+        "hashMs": 1.600000023841858,
+        "decodeMs": 5.800000011920929,
+        "preprocessMs": 6.299999952316284,
         "ocrInitMs": 0,
-        "ocrMs": 181.5999999642372,
-        "parseMs": 1.600000023841858,
-        "totalMs": 197
+        "ocrMs": 187.30000001192093,
+        "parseMs": 2.199999988079071,
+        "totalMs": 203.19999998807907
       },
       "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
       "bytes": 38162,
@@ -1425,13 +1425,13 @@
       "totalMinor": 2724,
       "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
       "timings": {
-        "hashMs": 1.699999988079071,
-        "decodeMs": 6.199999988079071,
-        "preprocessMs": 9.300000011920929,
+        "hashMs": 1.600000023841858,
+        "decodeMs": 5.300000011920929,
+        "preprocessMs": 11.299999952316284,
         "ocrInitMs": 0,
-        "ocrMs": 124.20000004768372,
-        "parseMs": 1.800000011920929,
-        "totalMs": 143.39999997615814
+        "ocrMs": 120,
+        "parseMs": 1,
+        "totalMs": 139.19999998807907
       },
       "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
       "bytes": 25837,
@@ -1454,13 +1454,13 @@
       "totalMinor": -2497,
       "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
       "timings": {
-        "hashMs": 1.600000023841858,
-        "decodeMs": 5.100000023841858,
-        "preprocessMs": 3.899999976158142,
+        "hashMs": 1.699999988079071,
+        "decodeMs": 5.300000011920929,
+        "preprocessMs": 5.900000035762787,
         "ocrInitMs": 0,
-        "ocrMs": 142.0999999642372,
-        "parseMs": 1,
-        "totalMs": 153.80000001192093
+        "ocrMs": 131.30000001192093,
+        "parseMs": 1.100000023841858,
+        "totalMs": 145.4000000357628
       },
       "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
       "bytes": 27564,
@@ -1483,13 +1483,13 @@
       "totalMinor": 1459,
       "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
       "timings": {
-        "hashMs": 1.5,
-        "decodeMs": 6.800000011920929,
-        "preprocessMs": 11.300000011920929,
+        "hashMs": 1.7000000476837158,
+        "decodeMs": 6.099999964237213,
+        "preprocessMs": 9.5,
         "ocrInitMs": 0,
-        "ocrMs": 231.19999998807907,
-        "parseMs": 1.600000023841858,
-        "totalMs": 252.4000000357628
+        "ocrMs": 223.10000002384186,
+        "parseMs": 1.800000011920929,
+        "totalMs": 242.20000004768372
       },
       "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
       "bytes": 42721,
@@ -1512,13 +1512,13 @@
       "totalMinor": 33079,
       "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 SENS)\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2.95\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 SIO)\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 SESS)\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 20ST\nCHEESE CHED 36 3.94\nYOGURT 37 Sod\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 SENS)\nPASTA 50 SodlZ\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 OPIS\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 So 7d\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 1.800000011920929,
-        "decodeMs": 20.80000001192093,
-        "preprocessMs": 23.100000023841858,
+        "hashMs": 2,
+        "decodeMs": 21.100000023841858,
+        "preprocessMs": 20,
         "ocrInitMs": 0,
-        "ocrMs": 1134.8999999761581,
-        "parseMs": 10.800000011920929,
-        "totalMs": 1191.4000000357628
+        "ocrMs": 1136.199999988079,
+        "parseMs": 10.600000023841858,
+        "totalMs": 1190.1000000238419
       },
       "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
       "bytes": 199445,
@@ -1541,13 +1541,13 @@
       "totalMinor": null,
       "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
       "timings": {
-        "hashMs": 1.5,
-        "decodeMs": 3.100000023841858,
-        "preprocessMs": 2.800000011920929,
+        "hashMs": 1.5999999642372131,
+        "decodeMs": 3.300000011920929,
+        "preprocessMs": 11.399999976158142,
         "ocrInitMs": 0,
-        "ocrMs": 54.69999998807907,
+        "ocrMs": 54.30000001192093,
         "parseMs": 0.5999999642372131,
-        "totalMs": 62.799999952316284
+        "totalMs": 71.29999995231628
       },
       "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
       "bytes": 11235,
@@ -1572,13 +1572,13 @@
       "totalMinor": 3535,
       "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL SOS\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 0.699999988079071,
-        "decodeMs": 4.599999964237213,
-        "preprocessMs": 6.300000011920929,
+        "hashMs": 1.7999999523162842,
+        "decodeMs": 5,
+        "preprocessMs": 6.800000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 114.19999998807907,
-        "parseMs": 1.100000023841858,
-        "totalMs": 127
+        "ocrMs": 122.30000001192093,
+        "parseMs": 0.8999999761581421,
+        "totalMs": 136.79999995231628
       },
       "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
       "bytes": 25462,
@@ -1601,13 +1601,13 @@
       "totalMinor": 4770,
       "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER =5, 00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
       "timings": {
-        "hashMs": 1.5999999642372131,
-        "decodeMs": 5.400000035762787,
-        "preprocessMs": 10.699999988079071,
+        "hashMs": 1.800000011920929,
+        "decodeMs": 7.399999976158142,
+        "preprocessMs": 5.699999988079071,
         "ocrInitMs": 0,
-        "ocrMs": 173.60000002384186,
-        "parseMs": 1.399999976158142,
-        "totalMs": 192.69999998807907
+        "ocrMs": 185.5,
+        "parseMs": 2.300000011920929,
+        "totalMs": 202.69999998807907
       },
       "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
       "bytes": 34024,
@@ -1630,13 +1630,13 @@
       "totalMinor": 0,
       "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
       "timings": {
-        "hashMs": 1.699999988079071,
-        "decodeMs": 3.899999976158142,
-        "preprocessMs": 3.800000011920929,
+        "hashMs": 2.399999976158142,
+        "decodeMs": 5.199999988079071,
+        "preprocessMs": 13.800000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 102.40000003576279,
-        "parseMs": 0.5999999642372131,
-        "totalMs": 112.39999997615814
+        "ocrMs": 105.69999998807907,
+        "parseMs": 0.8999999761581421,
+        "totalMs": 128.0999999642372
       },
       "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
       "bytes": 18479,
@@ -1659,13 +1659,13 @@
       "totalMinor": 1215,
       "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA Lo 7S\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
       "timings": {
-        "hashMs": 1.899999976158142,
-        "decodeMs": 6.199999988079071,
-        "preprocessMs": 4.600000023841858,
+        "hashMs": 2,
+        "decodeMs": 5.399999976158142,
+        "preprocessMs": 7.400000035762787,
         "ocrInitMs": 0,
-        "ocrMs": 118.19999998807907,
-        "parseMs": 1,
-        "totalMs": 131.89999997615814
+        "ocrMs": 126.89999997615814,
+        "parseMs": 1.5,
+        "totalMs": 143.19999998807907
       },
       "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
       "bytes": 24401,
@@ -1686,13 +1686,13 @@
       "totalMinor": 1813,
       "ocrText": "WALMART\n\n12/11/2026 19:47\n\nSAUNDRY. PODS 13.97\n2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.13\nRETURN BY 03/11/2027\n",
       "timings": {
-        "hashMs": 1.800000011920929,
-        "decodeMs": 7.199999988079071,
-        "preprocessMs": 11.300000011920929,
+        "hashMs": 2.099999964237213,
+        "decodeMs": 8.100000023841858,
+        "preprocessMs": 7.199999988079071,
         "ocrInitMs": 0,
-        "ocrMs": 97.80000001192093,
-        "parseMs": 1.5,
-        "totalMs": 119.69999998807907
+        "ocrMs": 108,
+        "parseMs": 1.300000011920929,
+        "totalMs": 126.69999998807907
       },
       "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
       "bytes": 73823,
@@ -1715,13 +1715,13 @@
       "totalMinor": 2401,
       "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
       "timings": {
-        "hashMs": 1.800000011920929,
-        "decodeMs": 5.900000035762787,
-        "preprocessMs": 5.799999952316284,
+        "hashMs": 1.9000000357627869,
+        "decodeMs": 6.699999988079071,
+        "preprocessMs": 5.600000023841858,
         "ocrInitMs": 0,
-        "ocrMs": 162.89999997615814,
-        "parseMs": 1.600000023841858,
-        "totalMs": 178.20000004768372
+        "ocrMs": 180.0999999642372,
+        "parseMs": 1.800000011920929,
+        "totalMs": 196.30000001192093
       },
       "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
       "bytes": 41041,
@@ -1744,13 +1744,13 @@
       "totalMinor": 2345,
       "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
       "timings": {
-        "hashMs": 1.699999988079071,
-        "decodeMs": 3.900000035762787,
-        "preprocessMs": 7.799999952316284,
+        "hashMs": 1.9000000357627869,
+        "decodeMs": 4.800000011920929,
+        "preprocessMs": 7.599999964237213,
         "ocrInitMs": 0,
-        "ocrMs": 102.60000002384186,
-        "parseMs": 0.8999999761581421,
-        "totalMs": 116.89999997615814
+        "ocrMs": 114.80000001192093,
+        "parseMs": 1.0999999642372131,
+        "totalMs": 130.30000001192093
       },
       "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
       "bytes": 21110,
@@ -1775,13 +1775,13 @@
       "totalMinor": 3217,
       "ocrText": "COSTCO WHOLESALE\n\nBROOKHAVEN #1234\n\n12/01/2026 17:30\n\nKS WATER 40PK 4.49\nROTISSERIE CHKN 4.99\nPAPER TOWEL 12 21.99\nSUBTOTAL 31.47\n\nTAX 0.70\n\n**kx TOTAL 32.17\n\nMEMBER SINCE 01/01/2019\n\nTOTAL NUMBER OF ITEMS SOLD = 3\n",
       "timings": {
-        "hashMs": 2.800000011920929,
-        "decodeMs": 6,
-        "preprocessMs": 8.600000023841858,
+        "hashMs": 3.199999988079071,
+        "decodeMs": 5.900000035762787,
+        "preprocessMs": 14,
         "ocrInitMs": 0,
-        "ocrMs": 203.19999998807907,
-        "parseMs": 1.7000000476837158,
-        "totalMs": 222.4000000357628
+        "ocrMs": 213.69999998807907,
+        "parseMs": 2.199999988079071,
+        "totalMs": 239.19999998807907
       },
       "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
       "bytes": 41558,
@@ -1804,13 +1804,13 @@
       "totalMinor": 8752,
       "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
       "timings": {
-        "hashMs": 1.9000000357627869,
-        "decodeMs": 6,
-        "preprocessMs": 12.699999988079071,
+        "hashMs": 2.100000023841858,
+        "decodeMs": 7.099999964237213,
+        "preprocessMs": 12.600000023841858,
         "ocrInitMs": 0,
-        "ocrMs": 202.60000002384186,
-        "parseMs": 2.5,
-        "totalMs": 225.70000004768372
+        "ocrMs": 213.30000001192093,
+        "parseMs": 2.199999988079071,
+        "totalMs": 237.30000001192093
       },
       "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
       "bytes": 50628,
@@ -1834,12 +1834,12 @@
       "ocrText": "HOMEDEPOT .COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
       "timings": {
         "hashMs": 1.899999976158142,
-        "decodeMs": 5.100000023841858,
-        "preprocessMs": 8.100000023841858,
+        "decodeMs": 5.5,
+        "preprocessMs": 10.5,
         "ocrInitMs": 0,
-        "ocrMs": 171,
-        "parseMs": 1.199999988079071,
-        "totalMs": 187.30000001192093
+        "ocrMs": 177.30000001192093,
+        "parseMs": 1.300000011920929,
+        "totalMs": 196.5
       },
       "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
       "bytes": 34942,
@@ -1862,13 +1862,13 @@
       "totalMinor": 4552,
       "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 2.100000023841858,
-        "decodeMs": 5.5,
-        "preprocessMs": 8,
+        "hashMs": 2.099999964237213,
+        "decodeMs": 5.699999988079071,
+        "preprocessMs": 14.600000023841858,
         "ocrInitMs": 0,
-        "ocrMs": 174.5999999642372,
-        "parseMs": 1.4000000357627869,
-        "totalMs": 191.60000002384186
+        "ocrMs": 170.79999995231628,
+        "parseMs": 1.5,
+        "totalMs": 194.79999995231628
       },
       "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
       "bytes": 38162,
@@ -1891,13 +1891,13 @@
       "totalMinor": 2724,
       "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
       "timings": {
-        "hashMs": 1.7999999523162842,
-        "decodeMs": 4.400000035762787,
-        "preprocessMs": 12.099999964237213,
+        "hashMs": 1.800000011920929,
+        "decodeMs": 4.299999952316284,
+        "preprocessMs": 9.600000023841858,
         "ocrInitMs": 0,
-        "ocrMs": 115.5,
-        "parseMs": 1,
-        "totalMs": 134.79999995231628
+        "ocrMs": 115.60000002384186,
+        "parseMs": 1.300000011920929,
+        "totalMs": 132.69999998807907
       },
       "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
       "bytes": 25837,
@@ -1920,13 +1920,13 @@
       "totalMinor": -2497,
       "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
       "timings": {
-        "hashMs": 1.9000000357627869,
-        "decodeMs": 4.399999976158142,
-        "preprocessMs": 10.300000011920929,
+        "hashMs": 1.699999988079071,
+        "decodeMs": 4.300000011920929,
+        "preprocessMs": 6.100000023841858,
         "ocrInitMs": 0,
-        "ocrMs": 129.19999998807907,
-        "parseMs": 1,
-        "totalMs": 146.80000001192093
+        "ocrMs": 132.39999997615814,
+        "parseMs": 1.199999988079071,
+        "totalMs": 145.69999998807907
       },
       "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
       "bytes": 27564,
@@ -1949,13 +1949,13 @@
       "totalMinor": 1459,
       "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
       "timings": {
-        "hashMs": 1.800000011920929,
-        "decodeMs": 5.900000035762787,
-        "preprocessMs": 12.099999964237213,
+        "hashMs": 3.300000011920929,
+        "decodeMs": 5.800000011920929,
+        "preprocessMs": 8.599999964237213,
         "ocrInitMs": 0,
-        "ocrMs": 225.30000001192093,
-        "parseMs": 2,
-        "totalMs": 247.39999997615814
+        "ocrMs": 232,
+        "parseMs": 1.4000000357627869,
+        "totalMs": 251.10000002384186
       },
       "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
       "bytes": 42721,
@@ -1978,13 +1978,13 @@
       "totalMinor": 33079,
       "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 3.73\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2.95\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 1.39\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 3.35\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 2.57\nCHEESE CHED 36 3.94\nYOGURT 37 5.31\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 3.75\nPASTA 50 5.12\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 9.23\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 5.71\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 2.399999976158142,
-        "decodeMs": 20.5,
-        "preprocessMs": 32.69999998807907,
+        "hashMs": 2.300000011920929,
+        "decodeMs": 20.099999964237213,
+        "preprocessMs": 33.10000002384186,
         "ocrInitMs": 0,
-        "ocrMs": 1093.9000000357628,
-        "parseMs": 10.799999952316284,
-        "totalMs": 1160.2999999523163
+        "ocrMs": 1180.300000011921,
+        "parseMs": 11.899999976158142,
+        "totalMs": 1247.699999988079
       },
       "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
       "bytes": 199445,
@@ -2008,12 +2008,12 @@
       "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
       "timings": {
         "hashMs": 2,
-        "decodeMs": 4,
-        "preprocessMs": 4.800000011920929,
+        "decodeMs": 3.5,
+        "preprocessMs": 7,
         "ocrInitMs": 0,
-        "ocrMs": 52.30000001192093,
-        "parseMs": 0.800000011920929,
-        "totalMs": 63.90000003576279
+        "ocrMs": 57.19999998807907,
+        "parseMs": 0.5,
+        "totalMs": 70.30000001192093
       },
       "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
       "bytes": 11235,
@@ -2039,12 +2039,12 @@
       "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL 35.35\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
       "timings": {
         "hashMs": 2,
-        "decodeMs": 4.599999964237213,
-        "preprocessMs": 6.699999988079071,
+        "decodeMs": 5,
+        "preprocessMs": 6.800000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 110.60000002384186,
+        "ocrMs": 124,
         "parseMs": 1,
-        "totalMs": 124.89999997615814
+        "totalMs": 138.80000001192093
       },
       "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
       "bytes": 25462,
@@ -2067,13 +2067,13 @@
       "totalMinor": 4770,
       "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER -5.00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
       "timings": {
-        "hashMs": 2,
-        "decodeMs": 6,
-        "preprocessMs": 14.199999988079071,
+        "hashMs": 2.400000035762787,
+        "decodeMs": 6.5,
+        "preprocessMs": 11.199999988079071,
         "ocrInitMs": 0,
-        "ocrMs": 166.89999997615814,
-        "parseMs": 2,
-        "totalMs": 191.30000001192093
+        "ocrMs": 187.5,
+        "parseMs": 1.600000023841858,
+        "totalMs": 209.4000000357628
       },
       "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
       "bytes": 34024,
@@ -2096,13 +2096,13 @@
       "totalMinor": 0,
       "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
       "timings": {
-        "hashMs": 2.100000023841858,
-        "decodeMs": 3.599999964237213,
-        "preprocessMs": 6.900000035762787,
+        "hashMs": 1.899999976158142,
+        "decodeMs": 4.700000047683716,
+        "preprocessMs": 5.799999952316284,
         "ocrInitMs": 0,
-        "ocrMs": 95,
-        "parseMs": 0.699999988079071,
-        "totalMs": 108.30000001192093
+        "ocrMs": 100.40000003576279,
+        "parseMs": 0.800000011920929,
+        "totalMs": 113.69999998807907
       },
       "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
       "bytes": 18479,
@@ -2125,13 +2125,13 @@
       "totalMinor": 1215,
       "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA 1.75\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
       "timings": {
-        "hashMs": 2,
-        "decodeMs": 4.799999952316284,
-        "preprocessMs": 12.800000011920929,
+        "hashMs": 2.099999964237213,
+        "decodeMs": 4.699999988079071,
+        "preprocessMs": 7.100000023841858,
         "ocrInitMs": 0,
-        "ocrMs": 112.30000001192093,
-        "parseMs": 1.199999988079071,
-        "totalMs": 133.19999998807907
+        "ocrMs": 124.29999995231628,
+        "parseMs": 1.600000023841858,
+        "totalMs": 140
       },
       "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
       "bytes": 24401,
@@ -2152,13 +2152,13 @@
       "totalMinor": 1813,
       "ocrText": "WALMART\n\n12/11/2026 19:47\n\nSAUNDRY. PODS 13.97\nSPONGES 2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.13\nRETURN BY 03/11/2027\n",
       "timings": {
-        "hashMs": 2,
-        "decodeMs": 7.600000023841858,
-        "preprocessMs": 11.699999988079071,
+        "hashMs": 2.100000023841858,
+        "decodeMs": 7.299999952316284,
+        "preprocessMs": 7.400000035762787,
         "ocrInitMs": 0,
-        "ocrMs": 95.69999998807907,
-        "parseMs": 1.100000023841858,
-        "totalMs": 118.19999998807907
+        "ocrMs": 98.90000003576279,
+        "parseMs": 1.0999999642372131,
+        "totalMs": 116.89999997615814
       },
       "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
       "bytes": 73823,
@@ -2181,13 +2181,13 @@
       "totalMinor": 2401,
       "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
       "timings": {
-        "hashMs": 2.199999988079071,
-        "decodeMs": 7.100000023841858,
-        "preprocessMs": 10,
+        "hashMs": 2.399999976158142,
+        "decodeMs": 6.699999988079071,
+        "preprocessMs": 7.900000035762787,
         "ocrInitMs": 0,
-        "ocrMs": 162.5,
+        "ocrMs": 162.30000001192093,
         "parseMs": 1.699999988079071,
-        "totalMs": 183.60000002384186
+        "totalMs": 181
       },
       "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
       "bytes": 41041,
@@ -2210,13 +2210,13 @@
       "totalMinor": 2345,
       "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
       "timings": {
-        "hashMs": 2,
-        "decodeMs": 4.599999964237213,
-        "preprocessMs": 13.100000023841858,
+        "hashMs": 2.199999988079071,
+        "decodeMs": 3.899999976158142,
+        "preprocessMs": 9.199999988079071,
         "ocrInitMs": 0,
-        "ocrMs": 102.89999997615814,
-        "parseMs": 1.399999976158142,
-        "totalMs": 124.09999996423721
+        "ocrMs": 103.30000001192093,
+        "parseMs": 0.9000000357627869,
+        "totalMs": 119.5
       },
       "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
       "bytes": 21110,
@@ -2243,11 +2243,11 @@
       "timings": {
         "hashMs": 2.699999988079071,
         "decodeMs": 5.699999988079071,
-        "preprocessMs": 29.80000001192093,
+        "preprocessMs": 22.30000001192093,
         "ocrInitMs": 0,
-        "ocrMs": 201.0999999642372,
-        "parseMs": 1.699999988079071,
-        "totalMs": 241.19999998807907
+        "ocrMs": 202.19999998807907,
+        "parseMs": 2.300000011920929,
+        "totalMs": 235.19999998807907
       },
       "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
       "bytes": 41558,
@@ -2270,13 +2270,13 @@
       "totalMinor": 8752,
       "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
       "timings": {
-        "hashMs": 2.400000035762787,
-        "decodeMs": 7.5,
-        "preprocessMs": 18.399999976158142,
+        "hashMs": 2,
+        "decodeMs": 6.699999988079071,
+        "preprocessMs": 18.80000001192093,
         "ocrInitMs": 0,
-        "ocrMs": 199,
-        "parseMs": 2.300000011920929,
-        "totalMs": 229.60000002384186
+        "ocrMs": 201.5,
+        "parseMs": 2,
+        "totalMs": 231.19999998807907
       },
       "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
       "bytes": 50628,
@@ -2299,13 +2299,13 @@
       "totalMinor": 12730,
       "ocrText": "HOMEDEPOT .COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
       "timings": {
-        "hashMs": 2.100000023841858,
-        "decodeMs": 5.600000023841858,
-        "preprocessMs": 16.099999964237213,
+        "hashMs": 2.299999952316284,
+        "decodeMs": 5.800000011920929,
+        "preprocessMs": 12.5,
         "ocrInitMs": 0,
-        "ocrMs": 169.69999998807907,
-        "parseMs": 1.800000011920929,
-        "totalMs": 195.30000001192093
+        "ocrMs": 170,
+        "parseMs": 1.300000011920929,
+        "totalMs": 191.89999997615814
       },
       "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
       "bytes": 34942,
@@ -2328,13 +2328,13 @@
       "totalMinor": 4552,
       "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 2.100000023841858,
-        "decodeMs": 5.699999988079071,
-        "preprocessMs": 17.899999976158142,
+        "hashMs": 2.300000011920929,
+        "decodeMs": 6.099999964237213,
+        "preprocessMs": 15.5,
         "ocrInitMs": 0,
-        "ocrMs": 172,
-        "parseMs": 1.600000023841858,
-        "totalMs": 199.30000001192093
+        "ocrMs": 173.5,
+        "parseMs": 1.5,
+        "totalMs": 199
       },
       "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
       "bytes": 38162,
@@ -2357,13 +2357,13 @@
       "totalMinor": 2724,
       "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
       "timings": {
-        "hashMs": 2.100000023841858,
-        "decodeMs": 4.5,
-        "preprocessMs": 11.899999976158142,
+        "hashMs": 3.099999964237213,
+        "decodeMs": 5,
+        "preprocessMs": 11.699999988079071,
         "ocrInitMs": 0,
-        "ocrMs": 114.80000001192093,
-        "parseMs": 1.100000023841858,
-        "totalMs": 134.60000002384186
+        "ocrMs": 117.60000002384186,
+        "parseMs": 1.300000011920929,
+        "totalMs": 138.80000001192093
       },
       "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
       "bytes": 25837,
@@ -2386,13 +2386,13 @@
       "totalMinor": -2497,
       "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
       "timings": {
-        "hashMs": 2.200000047683716,
-        "decodeMs": 5.099999964237213,
-        "preprocessMs": 11.800000011920929,
+        "hashMs": 2.199999988079071,
+        "decodeMs": 4.300000011920929,
+        "preprocessMs": 11.899999976158142,
         "ocrInitMs": 0,
-        "ocrMs": 128.80000001192093,
-        "parseMs": 1.2000000476837158,
-        "totalMs": 149.30000001192093
+        "ocrMs": 136.5,
+        "parseMs": 1,
+        "totalMs": 156.10000002384186
       },
       "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
       "bytes": 27564,
@@ -2416,12 +2416,12 @@
       "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
       "timings": {
         "hashMs": 2.399999976158142,
-        "decodeMs": 6.5,
-        "preprocessMs": 18.900000035762787,
+        "decodeMs": 8.400000035762787,
+        "preprocessMs": 16.099999964237213,
         "ocrInitMs": 0,
-        "ocrMs": 225.80000001192093,
-        "parseMs": 1.5,
-        "totalMs": 255.10000002384186
+        "ocrMs": 228.70000004768372,
+        "parseMs": 2.299999952316284,
+        "totalMs": 257.89999997615814
       },
       "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
       "bytes": 42721,
@@ -2445,12 +2445,12 @@
       "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 3.73\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2.95\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 1.39\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 3.35\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 2.57\nCHEESE CHED 36 3.94\nYOGURT 37 5.31\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 3.75\nPASTA 50 5.12\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 9.23\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 5.71\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
       "timings": {
         "hashMs": 2.5,
-        "decodeMs": 21.80000001192093,
-        "preprocessMs": 67.60000002384186,
+        "decodeMs": 19.100000023841858,
+        "preprocessMs": 63,
         "ocrInitMs": 0,
-        "ocrMs": 1091.3999999761581,
-        "parseMs": 9.900000035762787,
-        "totalMs": 1193.2000000476837
+        "ocrMs": 1079.8999999761581,
+        "parseMs": 10.199999988079071,
+        "totalMs": 1174.800000011921
       },
       "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
       "bytes": 199445,
@@ -2473,13 +2473,13 @@
       "totalMinor": null,
       "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
       "timings": {
-        "hashMs": 2.099999964237213,
-        "decodeMs": 3.400000035762787,
-        "preprocessMs": 7.599999964237213,
+        "hashMs": 2.199999988079071,
+        "decodeMs": 6.600000023841858,
+        "preprocessMs": 7.5,
         "ocrInitMs": 0,
-        "ocrMs": 51.39999997615814,
-        "parseMs": 0.5,
-        "totalMs": 65.09999996423721
+        "ocrMs": 51.59999996423721,
+        "parseMs": 0.699999988079071,
+        "totalMs": 68.69999998807907
       },
       "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
       "bytes": 11235,
@@ -2504,13 +2504,13 @@
       "totalMinor": 3535,
       "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL 35.35\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
       "timings": {
-        "hashMs": 0.699999988079071,
-        "decodeMs": 4.5,
-        "preprocessMs": 13.800000011920929,
+        "hashMs": 2.199999988079071,
+        "decodeMs": 5,
+        "preprocessMs": 12.199999988079071,
         "ocrInitMs": 0,
-        "ocrMs": 111.69999998807907,
-        "parseMs": 1,
-        "totalMs": 131.69999998807907
+        "ocrMs": 108.60000002384186,
+        "parseMs": 1.0999999642372131,
+        "totalMs": 129.0999999642372
       },
       "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
       "bytes": 25462,
@@ -2533,13 +2533,13 @@
       "totalMinor": 4770,
       "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER -5.00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
       "timings": {
-        "hashMs": 2.399999976158142,
-        "decodeMs": 6,
-        "preprocessMs": 15.600000023841858,
+        "hashMs": 2.100000023841858,
+        "decodeMs": 5.600000023841858,
+        "preprocessMs": 17.5,
         "ocrInitMs": 0,
-        "ocrMs": 167.19999998807907,
-        "parseMs": 1.5,
-        "totalMs": 192.80000001192093
+        "ocrMs": 168.5,
+        "parseMs": 2,
+        "totalMs": 195.70000004768372
       },
       "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
       "bytes": 34024,
@@ -2562,13 +2562,13 @@
       "totalMinor": 0,
       "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
       "timings": {
-        "hashMs": 2.300000011920929,
-        "decodeMs": 4.399999976158142,
-        "preprocessMs": 11.300000011920929,
+        "hashMs": 2.299999952316284,
+        "decodeMs": 4.300000011920929,
+        "preprocessMs": 13.300000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 91.80000001192093,
-        "parseMs": 0.699999988079071,
-        "totalMs": 110.5
+        "ocrMs": 90.80000001192093,
+        "parseMs": 0.5999999642372131,
+        "totalMs": 111.29999995231628
       },
       "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
       "bytes": 18479,
@@ -2591,13 +2591,13 @@
       "totalMinor": 1215,
       "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA 1.75\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
       "timings": {
-        "hashMs": 2.199999988079071,
+        "hashMs": 2.100000023841858,
         "decodeMs": 4.300000011920929,
-        "preprocessMs": 11.599999964237213,
+        "preprocessMs": 11.300000011920929,
         "ocrInitMs": 0,
-        "ocrMs": 113.5,
+        "ocrMs": 112.60000002384186,
         "parseMs": 1,
-        "totalMs": 132.5999999642372
+        "totalMs": 131.4000000357628
       },
       "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
       "bytes": 24401,
@@ -2618,13 +2618,13 @@
       "totalMinor": 1833,
       "ocrText": "WALMART\n\n12/11/2026 19:47\n\nSAINDRY PODS 13.97\nSPONGES 2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.33\nRETURN BY 03/11/2927\n",
       "timings": {
-        "hashMs": 2.399999976158142,
-        "decodeMs": 7.5,
-        "preprocessMs": 22.30000001192093,
+        "hashMs": 2.299999952316284,
+        "decodeMs": 6.900000035762787,
+        "preprocessMs": 13.5,
         "ocrInitMs": 0,
-        "ocrMs": 90,
-        "parseMs": 1.5,
-        "totalMs": 123.79999995231628
+        "ocrMs": 91.40000003576279,
+        "parseMs": 1.0999999642372131,
+        "totalMs": 115.29999995231628
       },
       "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
       "bytes": 73823,
@@ -2650,12 +2650,12 @@
       "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
       "timings": {
         "hashMs": 2.300000011920929,
-        "decodeMs": 6.100000023841858,
-        "preprocessMs": 16.69999998807907,
+        "decodeMs": 5.699999988079071,
+        "preprocessMs": 16.099999964237213,
         "ocrInitMs": 0,
-        "ocrMs": 160.80000001192093,
-        "parseMs": 1.699999988079071,
-        "totalMs": 187.60000002384186
+        "ocrMs": 161.9000000357628,
+        "parseMs": 2,
+        "totalMs": 188
       },
       "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
       "bytes": 41041,

@@ -1,9 +1,9 @@
 import { parseMoneyToMinor, type CurrencyCode, type Money } from '@receipts/domain';
 import type { Candidate, ReceiptLine } from './lines.ts';
-import { containsPhrase, type TotalRules } from './rules.ts';
+import { phraseSpans, type TotalRules } from './rules.ts';
 
 /** Amount tokens, tolerant of OCR O/S-for-digit confusion (repaired by parseMoneyToMinor). */
-const AMOUNT = /(?<![A-Z\d/.,])\(?-?\$?\s?[\dOS]+(?:,[\dOS]{3})*[.,][\dOS]{2}(?![\dOS]|[.,/]\d)-?\)?/g;
+const AMOUNT = /(?<![A-Z\d/.,])\(?-?\$?\s?[\dOS]+(?:,[\dOS]{3})*[.,][\dOS]{2}(?![\dOS]|[.,/]\d|\s?%)-?\)?/g;
 
 /** Labels are matched with OCR zeros read as the letter O ("T0TAL" → "TOTAL"). */
 export function labelText(normalized: string): string {
@@ -32,15 +32,29 @@ export function findLabeledAmountCandidates(
   currency: CurrencyCode,
 ): Candidate<Money>[] {
   const positives = longestFirst(rules.positiveLabels);
-  const out: Candidate<Money>[] = [];
+  const out: (Candidate<Money> & { label: string })[] = [];
   lines.forEach((line, i) => {
     const text = labelText(line.normalized);
-    if (rules.excludeLabels.some((l) => containsPhrase(text, l))) return;
-    const label = positives.find((l) => containsPhrase(text, l));
-    if (!label) return;
+    let label: string | undefined;
+    let span: [number, number] | undefined;
+    for (const l of positives) {
+      span = phraseSpans(text, l)[0];
+      if (span) {
+        label = l;
+        break;
+      }
+    }
+    if (!label || !span) return;
+    // An exclude label only counts outside the matched positive label, so
+    // "TOTAL INCL TAX" is a total while "TOTAL TAX" and "SUB-TOTAL" are not.
+    const [ps, pe] = span;
+    const excluded = rules.excludeLabels.some((l) =>
+      phraseSpans(text, l).some(([s, e]) => s < ps || e > pe),
+    );
+    if (excluded) return;
     let value = lastAmount(line.normalized, currency);
     const next = lines[i + 1];
-    if (!value && next && !/[A-Z]{2,}/.test(labelText(next.normalized).replace(/\b(USD|CAD|EUR|GBP)\b/, ''))) {
+    if (!value && next && !/[A-Z]{2,}/.test(next.normalized.replace(/\b(USD|CAD|EUR|GBP)\b/, ''))) {
       value = lastAmount(next.normalized, currency);
     }
     if (!value || (!rules.allowNegative && value.minor < 0)) return;
@@ -50,14 +64,19 @@ export function findLabeledAmountCandidates(
       score += 1;
       reasons.push(`in ${line.region}`);
     }
-    out.push({ value, lineIndex: line.index, score, reasons });
+    out.push({ value, lineIndex: line.index, score, reasons, label });
   });
-  const lastSummary = out.filter((c) => lines[c.lineIndex]?.region === 'summary').at(-1);
+  // "... DUE" lines are often the balance left after another tender (gift card, split
+  // payment), so the last-total bonus prefers a non-DUE total when one exists.
+  const inSummary = out.filter((c) => lines[c.lineIndex]?.region === 'summary');
+  const lastSummary = inSummary.filter((c) => !c.label.endsWith(' DUE')).at(-1) ?? inSummary.at(-1);
   if (lastSummary) {
     lastSummary.score += 0.5;
     lastSummary.reasons.push('last summary total');
   }
-  return out.sort((a, b) => b.score - a.score || b.lineIndex - a.lineIndex);
+  return out
+    .sort((a, b) => b.score - a.score || b.lineIndex - a.lineIndex)
+    .map(({ label: _label, ...c }) => c);
 }
 
 export function findTotalCandidates(lines: ReceiptLine[], rules: TotalRules, currency: CurrencyCode): Candidate<Money>[] {

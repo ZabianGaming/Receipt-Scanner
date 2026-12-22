@@ -23,6 +23,11 @@ describe('findTotalCandidates', () => {
   });
   test('ranks the last summary total highest', () => {
     const c = totals('ITEM 10.00\nSUBTOTAL 10.00\nTOTAL 10.70\nBALANCE DUE 10.70');
-    expect(c[0]?.lineIndex).toBe(3);
+    // The bonus prefers a non-"DUE" total: DUE lines are often a balance after another tender.
+    expect(c[0]?.lineIndex).toBe(2);
+    expect(c[0]?.value.minor).toBe(1070);
+  });
+  test('a next-line amount containing zeros is used', () => {
+    expect(totals('ITEM 10.00\nTOTAL\n10.00')[0]?.value.minor).toBe(1000);
   });
 });

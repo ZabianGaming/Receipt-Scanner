@@ -23,7 +23,7 @@ export interface Candidate<T> {
 const MAX_HEADER_LINES = 8;
 
 /** A money-looking amount: digits with a two-digit decimal part, not part of a date or longer number. */
-export const MONEY_TOKEN = /(?<![\d/:.,])\(?-?\$?\s?\d{1,3}(?:,\d{3})*[.,]\d{2}(?![\d/:]|[.,]\d)-?\)?/g;
+export const MONEY_TOKEN = /(?<![\d/:.,])\(?-?\$?\s?\d{1,3}(?:,\d{3})*[.,]\d{2}(?![\d/:]|[.,]\d|\s?%)-?\)?/g;
 const SUMMARY_LABEL = /\b(SUBTOTAL|SUB TOTAL|TOTAL|TAX|BALANCE)\b/;
 
 export function normalizeLineText(text: string): string {
