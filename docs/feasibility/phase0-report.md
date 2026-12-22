@@ -4,7 +4,7 @@ Status: **desktop baseline complete; iPhone run pending (owner)**.
 
 ## Method
 
-The OCR lab (`apps/ocr-lab`) runs the full pipeline in the browser: SHA-256 of the original → decode (EXIF orientation, bounded size) → preprocessing → Tesseract.js 7.0.0 (LSTM, `eng` best_int, self-hosted assets) → generic parser + merchant matching. It scores merchant, date and total against `labels.json`. "Compare all" runs every image with each preprocessing method.
+The OCR lab (`apps/ocr-lab`) runs the full pipeline in the browser: SHA-256 of the original → decode (EXIF orientation, bounded size) → preprocessing → Tesseract.js 7.0.0 (LSTM, `eng` best_int, self-hosted assets) → generic parser + merchant matching. It scores merchant, date and total against `labels.json`. With **Also test the archive copy** (on by default), it also makes the copy that would be stored (ADR 0004), reads it again and reports it as `<method> · archive copy`, with sizes and field agreement. "Compare all" runs every image with each preprocessing method.
 
 ## Desktop baseline — synthetic corpus
 
@@ -24,16 +24,18 @@ Machine: Windows 11 desktop, headless Playwright 1.65.2. Raw exports: `results/d
 
 Engine start (worker + WASM + model from local cache) took about 120–140 ms on desktop. Each failure was attributed to the OCR stage. The parser is 100% correct on every synthetic receipt's clean text (unit-tested in `packages/fixtures/src/corpus.test.ts`).
 
+**Archive copy (desktop, gray-contrast):** grayscale JPEG copies got all three fields right on 15/16 receipts in both browsers, against 16/16 for the originals. Color JPEG got 12/16. Details and the iPhone gate are in ADR 0004.
+
 **Interpretation:** synthetic images are much easier than real photos. These numbers show the pipeline works end to end with no network access. They are **not** a target. The provisional default preprocessing is **gray-contrast**, pending iPhone data.
 
 ## iPhone run — to do (owner)
 
 1. Put 30–50 real receipt photos in `fixtures/private/` with a `labels.json` (format: `packages/ocr-eval/src/labels.ts`; tag each entry, e.g. `faded`, `angled`, `long`, `return`, `gas`, `online`). Add any merchants not in `apps/ocr-lab/src/catalog.ts` to `OWNER_MERCHANTS`.
 2. On the PC: `pnpm --filter @receipts/ocr-lab dev`. It prints `https://<pc-ip>:5173`.
-3. On the iPhone (same Wi-Fi), open that URL in Safari and accept the self-signed certificate warning. Run "Compare all" with the photos and `labels.json`, then tap **Export results JSON**. Repeat once from a Home Screen shortcut.
+3. On the iPhone (same Wi-Fi), open that URL in Safari and accept the self-signed certificate warning. Run "Compare all" with the photos and `labels.json`, keeping **Also test the archive copy** on, then tap **Export results JSON**. Open **View copy** on several faded and long receipts and check every printed line is readable. Repeat once from a Home Screen shortcut.
 4. Copy the exported JSON into `fixtures/private/results/` and ask the agent to finish this report.
 
-To fill in from the iPhone exports: device/iOS version, accuracy per field and preprocessing method, accuracy by tag, failures by stage, cold-start vs warm OCR timings, behavior with 48 MP / HEIC images, memory/crash observations, the final default preprocessing, realistic M2 targets and a go/no-go for the M2 OCR experience.
+To fill in from the iPhone exports: device/iOS version, accuracy per field and preprocessing method, accuracy by tag, failures by stage, cold-start vs warm OCR timings, behavior with 48 MP / HEIC images, memory/crash observations, the archive copy's accuracy, size ratio and readability against the ADR 0004 gate, the final default preprocessing, realistic M2 targets and a go/no-go for the M2 OCR experience.
 
 ## Known limitations going into M2
 

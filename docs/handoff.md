@@ -2,7 +2,9 @@
 
 ## 1. Project overview
 
-Build a personal, cloud-hosted receipt archive that provides the convenience of a modern receipt-scanning application without surrendering ownership of the original scans or receipt database.
+Build a personal, cloud-hosted receipt archive that provides the convenience of a modern receipt-scanning application without surrendering ownership of the receipt images or receipt database.
+
+> **Amendment (2026-12-22, owner decision, ADR 0004):** the archive stores a cropped, resized grayscale JPEG of each receipt (about 1100 px across the receipt, roughly 300 DPI) instead of the uploaded original. The original is used on the device for OCR and then discarded. "Original" requirements below are amended in place to refer to this **archive copy**, which is stored and exported byte-for-byte and verified by SHA-256.
 
 The primary client will be a mobile-first web application installed on an iPhone home screen as a Progressive Web App (PWA). It must also work well in a desktop browser. The application should be usable by a household, including multiple authorized family members sharing a receipt library.
 
@@ -17,7 +19,7 @@ Use Fetch's receipt organization and ease of browsing as functional inspiration,
 - Automatically identify the merchant, purchase date, and total whenever possible.
 - Learn and improve recognition of repeat merchants using configurable merchant-specific profiles.
 - Provide fast chronological browsing, merchant filtering, search, and sorting.
-- Store the original uploaded image or file without overwriting or recompressing it.
+- Store a readable archive copy of each receipt (cropped, resized, grayscale JPEG; ADR 0004) instead of the uploaded original, and never overwrite or recompress the stored copy.
 - Keep the complete receipt archive and its metadata portable, independently backed up, and restorable.
 - Prefer inexpensive managed cloud services without a dedicated server or always-on PC.
 - Design the technology stack around replaceable components, avoiding coupling to a particular OCR engine, database, storage service, or frontend framework wherever practical.
@@ -45,7 +47,7 @@ These are initial implementation choices, not permanent dependencies. Validate c
 | Image preparation | Browser Canvas; optionally OpenCV.js | Crop, straighten, and enhance receipt images locally |
 | Parser | Custom pure TypeScript modules | No AI API; testable, re-runnable merchant logic |
 | Database | Cloudflare D1 (SQLite-compatible) | Initial default for metadata and search |
-| Object storage | Private Cloudflare R2 bucket | Original images, processed derivatives, thumbnails |
+| Object storage | Private Cloudflare R2 bucket | Archive copies (ADR 0004), thumbnails |
 | Authentication | Managed authentication (evaluate Cloudflare Access or Supabase Auth) | Avoid building insecure password handling |
 | Device persistence | IndexedDB | Local capture drafts and offline upload queue |
 | Testing | Vitest, Playwright, real iPhone testing | Unit, integration, browser and device validation |
@@ -59,7 +61,7 @@ Supabase Postgres and/or Storage are acceptable alternatives if their benefits j
 - Cloudflare hosts and synchronizes the archive, but does not have to perform heavy image recognition.
 - Receipt images and OCR text must never be sent to third-party analytics, model APIs, or telemetry.
 - The PWA must support the latest relevant iOS Safari / home-screen web app behavior and common desktop browsers.
-- Retain original files byte-for-byte as received by the application. iOS may transform an image before handing it to a browser; do not claim preservation of the camera's pre-browser file.
+- Retain each archive copy byte-for-byte once created. The uploaded original is not kept (ADR 0004); the user keeps the full photo or scan in their own Photos library or scan folder if they want it.
 
 ## 3. System design and modularity
 
@@ -136,7 +138,7 @@ The normalized OCR result should contain plain text, lines and words with option
 - Allow selection of installed engines in Settings, display available languages/status, and support a controlled reprocessing operation.
 - Keep a future PaddleOCR adapter independent of Tesseract and the parser. It must run locally and be validated on actual target devices before inclusion.
 - Handle cancellation, initialization errors, memory pressure, worker termination, and incompatible devices. Disposing or switching engines must never delete draft images or stored receipts.
-- If OCR fails, allow the user to enter receipt information manually and still save the original.
+- If OCR fails, allow the user to enter receipt information manually and still save the archive copy.
 
 ## 4. Capture and processing workflow
 
@@ -145,17 +147,17 @@ Design for a one-handed, low-friction workflow:
 1. Open the PWA and tap **Scan**.
 2. Photograph a receipt using a browser camera/file input (use a rear-camera hint where supported), or choose an image from Photos/Files.
 3. Save the received original to a local draft before processing. Show a preview.
-4. Offer automatic crop/deskew where reliable; allow manual corner/rotation adjustment. Preserve the original and create a separate OCR-ready derivative.
+4. Offer automatic crop where reliable (a padded rectangle; never warp the content); allow manual crop/rotation adjustment. Run OCR on the full-resolution original, then create the archive copy from it (ADR 0004).
 5. Optionally improve contrast, grayscale, sharpen, and reduce noise. Avoid destructive changes or aggressive scaling that erases small characters.
 6. Run Tesseract locally; show stage-specific progress and a cancel option. Use bounded image dimensions and tiling/overlap for very long receipts if needed, with deduplication at page/tile boundaries.
 7. Identify the merchant, apply the relevant merchant recognition profile, and parse transaction metadata.
 8. Present a compact review screen with editable fields (merchant, date, total; additional fields expandable). Highlight uncertain or inconsistent values with clear reasons.
-9. Tap **Save receipt**. If connected, upload the original and metadata; otherwise retain a pending draft in IndexedDB and sync when possible.
+9. Tap **Save receipt**. If connected, upload the archive copy and metadata; otherwise retain a pending draft in IndexedDB and sync when possible.
 10. Return to the receipt archive with the newly saved record visible. Show an explicit status for pending sync, synced, and failed uploads.
 
 Support multiple photos belonging to the same receipt, ordered as pages, without treating each photo as a separate purchase. Include controls to retake/delete a draft page and add another page. Single-image scanning is the first implementation milestone; multi-page capture is important for long receipts.
 
-Accept JPEG and PNG initially, and investigate WebP, HEIC/HEIF and PDF support. Feature-detect decoding, report unsupported formats clearly, and preserve original uploads. PDF import may require a local PDF rendering adapter and is a follow-on feature. Desktop file upload receives the same processing workflow.
+Accept JPEG and PNG initially, and investigate WebP, HEIC/HEIF and PDF support. Feature-detect decoding, report unsupported formats clearly, and keep the received file in the local draft until the archive copy is saved. PDF import may require a local PDF rendering adapter and is a follow-on feature. Desktop file upload receives the same processing workflow.
 
 Do not depend on iOS background synchronization or background execution. Retry queued uploads when the app becomes active, comes online, or the user requests it. Local storage can be evicted by the OS; communicate that an unsynced draft is not a durable cloud backup.
 
@@ -251,7 +253,7 @@ The default landing screen should be a receipt timeline:
 - Provide quick year/month navigation, date-range filters, and visible receipt counts.
 - Distinguish unknown purchase dates in an explicit group; do not masquerade the scan date as purchase date.
 - Preserve list scroll position and active filters when returning from receipt detail.
-- Use paginated/virtualized lists and lazy thumbnails. Do not download every original scan when browsing.
+- Use paginated/virtualized lists and lazy thumbnails. Do not download every archive image when browsing.
 
 ### Merchant browsing
 
@@ -270,13 +272,13 @@ Make search accessible from the main archive, with a simple search bar and filte
 - Apply filters together with stable sorting, deterministic tie-breaking (receipt ID), and pagination.
 - Keep filters visible as chips and allow one-tap clearing.
 - Clearly label date filters, missing amounts/dates, and empty results.
-- Highlight matching text where feasible and allow tapping a receipt to inspect the original.
+- Highlight matching text where feasible and allow tapping a receipt to inspect its archive copy.
 
 ### Receipt detail
 
 - Display merchant, purchase date, total, receipt type, optional store address/number, taxes, payment method (non-sensitive summary), tags and notes.
-- Show receipt images with zoom/pan, page navigation and an option to download the exact original.
-- Toggle original vs enhanced preview.
+- Show receipt images with zoom/pan, page navigation and an option to download the archive copy.
+- Toggle the archive copy vs an enhanced (contrast) view.
 - Provide edit, reprocess, archive/delete, and restore actions. Confirm destructive actions.
 - Show parsed line items when available and expandable raw OCR text.
 - Avoid unnecessarily exposing payment identifiers. Never collect full card numbers as structured fields.
@@ -297,7 +299,7 @@ Use stable UUIDs, UTC timestamps for system events, explicit nullable fields for
 | merchant_aliases | merchant ID, raw and normalized alias, provenance, status |
 | merchant_profiles | merchant ID, profile key, version, validated rules JSON, enabled status |
 | receipts | household ID, merchant ID nullable, raw merchant text, purchase date/time, currency, subtotal/tax/discount/tip/total, receipt type, store ID/address, transaction ID, notes, review/sync status, created/updated timestamps, submitted-by user, revision |
-| receipt_files | receipt ID, page index, kind (original/preview/thumbnail), object key, SHA-256, MIME type, byte count, original filename |
+| receipt_files | receipt ID, page index, kind (archive/thumbnail), object key, SHA-256, MIME type, byte count, width/height, crop box, source file SHA-256, original filename |
 | ocr_runs | receipt/page IDs, engine ID/version, model/language, normalized output, duration, status, created timestamp |
 | parse_runs | receipt ID, OCR run IDs, parser/profile versions, candidates/confidence/evidence, status |
 | receipt_items | receipt ID, row order, item description, OCR raw text, quantity, unit price, line amount, currency optional |
@@ -315,33 +317,33 @@ Design versioned endpoints or equivalent typed RPC for:
 - Authentication/session identity and household membership.
 - Paginated receipt list/search, receipt detail and CRUD.
 - Initiate/complete receipt uploads with idempotency keys.
-- Authorized original/preview retrieval.
+- Authorized archive-copy/thumbnail retrieval.
 - Merchants, aliases, profiles, merges and tags.
 - Reprocessing metadata and review changes.
 - Archive export/import and restore validation.
 
 Use private object storage; never expose unrestricted public receipt URLs. Workers may proxy small uploads or issue short-lived scoped upload/download URLs with server-side checks. Verify object size, type, hash and ownership before committing metadata. Bound upload size and process one page or bounded chunk at a time. Do not embed secrets in the PWA.
 
-Suggested object keys: `households/{householdId}/receipts/{receiptId}/original/{fileId}.{ext}` and corresponding preview/thumbnail paths. Storage keys are stable identities independent of merchant/date edits; friendly names and year/month paths are generated on export.
+Suggested object keys: `households/{householdId}/receipts/{receiptId}/archive/{fileId}.jpg` and corresponding preview/thumbnail paths. Storage keys are stable identities independent of merchant/date edits; friendly names and year/month paths are generated on export.
 
 Handle partial uploads explicitly: create a pending record, upload/verifiably complete files, then finalize. Object storage and DB operations are not one atomic transaction; implement idempotent retries, reconciliation, and cleanup of abandoned uploads after a safe grace period. Preserve valid files during failures. Each draft has a client-generated UUID reused during retries.
 
-Use SHA-256 of original bytes to flag exact duplicates within a household; optionally add a perceptual hash and merchant/date/amount similarity to warn about repeated photographs. Similarity is advisory, not automatic deletion. Support re-upload and legitimate repeated purchases.
+Use the SHA-256 of the received source file (computed on the device before it is discarded) to flag exact duplicates within a household; optionally add a perceptual hash and merchant/date/amount similarity to warn about repeated photographs. Similarity is advisory, not automatic deletion. Support re-upload and legitimate repeated purchases.
 
-For shared use, avoid silent last-write-wins overwrites: use a revision/optimistic concurrency check and a conflict review when another device has modified a receipt. Maintain local retry status; distinguish local capture, cloud original uploaded, committed metadata, and complete sync.
+For shared use, avoid silent last-write-wins overwrites: use a revision/optimistic concurrency check and a conflict review when another device has modified a receipt. Maintain local retry status; distinguish local capture, archive copy uploaded, committed metadata, and complete sync.
 
 ## 9. Data ownership and export (non-negotiable)
 
 A usable archive must survive the application's discontinuation and be able to migrate to another host.
 
-- Preserve each original as immutable bytes; generate derivatives separately.
-- Export a single receipt or a filtered selection as original files.
-- Export the entire household library with all originals, receipt metadata, raw OCR text, line items, merchant aliases/profiles, tags, notes, and processing versions.
+- Preserve each archive copy as immutable bytes; generate thumbnails separately.
+- Export a single receipt or a filtered selection as archive image files.
+- Export the entire household library with all archive images, receipt metadata, raw OCR text, line items, merchant aliases/profiles, tags, notes, and processing versions.
 - Provide readable CSV files for standard receipt and item tables plus versioned JSON/JSONL as the canonical portable archive. Offer a database-native SQL dump as an administrative operation if supported, but never require one to restore.
 - Include manifest with format version, export timestamp, receipt/file IDs, relative paths, hashes, MIME types and record counts.
 - Document import format. Restore must validate hashes/references, offer dry-run summary, handle conflicts and duplicates, and never overwrite existing confirmed data without permission.
 - For large archives use streamed or segmented downloads, with resumable exports and no attempt to hold the whole dataset in iPhone memory. Verify that export implementation fits Workers resource limits.
-- Support easy download to local storage or another backup provider such as pCloud, without making any provider mandatory. Backups must include database plus originals, not merely screenshots or CSV.
+- Support easy download to local storage or another backup provider such as pCloud, without making any provider mandatory. Backups must include database plus archive images, not merely screenshots or CSV.
 
 Example exported structure:
 
@@ -355,7 +357,7 @@ receipts-export/
   profiles.json
   ocr/
     receipt-id.json
-  originals/
+  images/
     2026/
       12 - December/
         2026-12-12 - Home Depot - USD 87.52 - short-id - p01.jpg
@@ -363,9 +365,9 @@ receipts-export/
   previews/                  # Optional derived files
 ```
 
-Use sanitized filenames and stable IDs to avoid collisions. Even if merchant or date metadata changes, the manifest must map the exact original files to their records.
+Use sanitized filenames and stable IDs to avoid collisions. Even if merchant or date metadata changes, the manifest must map the exact archive files to their records.
 
-Document data deletion, retention and recovery behavior. Favor a recoverable trash/soft-delete period before permanent deletion of all derivatives and originals; clearly distinguish soft delete from permanent removal and from backups already exported.
+Document data deletion, retention and recovery behavior. Favor a recoverable trash/soft-delete period before permanent deletion of archive copies and thumbnails; clearly distinguish soft delete from permanent removal and from backups already exported.
 
 ## 10. Security, privacy and PWA behavior
 
@@ -374,7 +376,7 @@ Document data deletion, retention and recovery behavior. Favor a recoverable tra
 - Use HTTPS, secure session handling, appropriate CSRF protection when using cookies, strict CORS, sensible CSP, input validation, rate limits and upload size limits.
 - Keep credentials and service tokens in managed secrets, not Git, frontend bundles or logs.
 - Do not log full receipt contents, raw images, or payment data. Avoid third-party trackers and external logo requests that reveal purchase activity.
-- Cache static assets and pinned OCR models deliberately; do not indiscriminately cache authenticated API responses or original images in a service worker.
+- Cache static assets and pinned OCR models deliberately; do not indiscriminately cache authenticated API responses or receipt images in a service worker.
 - Provide a documented sign-out/device cleanup policy for synced cached data and unsynced drafts (warn before discarding pending captures).
 - Installability: HTTPS manifest, standalone display, correctly sized app icons, iOS-compatible home-screen behavior, safe areas and service-worker update handling.
 - Explain initial internet requirements and offline readiness; local models may need to download on first use. Test reconnect/restart behavior instead of assuming browser background APIs are reliable.
@@ -382,7 +384,7 @@ Document data deletion, retention and recovery behavior. Favor a recoverable tra
 
 ## 11. Hosting and sustainability
 
-At 1–2 receipts per day, annual volume is roughly 365–730. At a planning assumption of 2 MB per original image and one image per receipt, original storage grows by 0.73–1.46 GB/year, excluding previews, multiple pages and backups.
+At 1–2 receipts per day, annual volume is roughly 365–730. At a planning assumption of 2 MB per original image and one image per receipt, original storage would grow by 0.73–1.46 GB/year. With archive copies instead of originals (ADR 0004, about 0.3–0.7 MB each), storage grows by roughly 0.1–0.5 GB/year, excluding multiple pages and backups.
 
 - Design to fit modest managed-service quotas; do not promise perpetual free hosting.
 - OCR has no per-scan API charge since computation happens on the user's device.
@@ -403,12 +405,12 @@ Record failures by stage (capture, preprocessing, OCR, parser, profile). Evaluat
 ### Phase 1 — end-to-end MVP
 
 - PWA shell, authentication and private household library.
-- Camera/file import, retained original, Tesseract adapter, basic preprocessing.
+- Camera/file import, archive copy (ADR 0004), Tesseract adapter, basic preprocessing.
 - Generic merchant/date/total parsing and editable review.
 - D1 repository, R2 storage and reliable upload/finalization.
 - Chronological archive, date/month picker, merchant search/filter and sort options.
-- Receipt detail and original download; basic merchant alias management.
-- Full machine-readable export of metadata with original scans and documented import validation.
+- Receipt detail and archive-copy download; basic merchant alias management.
+- Full machine-readable export of metadata with archive images and documented import validation.
 
 ### Phase 2 — merchant intelligence and reliability
 
@@ -433,7 +435,7 @@ The development agent should demonstrate the following with repeatable tests and
 |---|---|
 | Scan with Tesseract | Local OCR works with no third-party recognition service or API key. |
 | Offline capture | After assets are cached, capture/review works offline and draft survives reload under normal storage conditions. Unsynced status remains visible. |
-| Original preservation | SHA-256 of received original matches downloaded/exported original byte-for-byte. |
+| Archive copy preservation | SHA-256 of the stored archive copy matches the downloaded/exported copy byte-for-byte; every printed line of the receipt is readable in the copy. |
 | Receipt review | User can change merchant, date, and total; confirmed edits persist. |
 | Merchant grouping | Variants of a Home Depot header match one canonical merchant; unrelated merchant names do not. |
 | Merchant search | Searching Home Depot returns its receipts across all months, including past aliases. |
@@ -441,10 +443,10 @@ The development agent should demonstrate the following with repeatable tests and
 | Combined filtering | Merchant + date range + amount range + sorting produce stable, correctly scoped results. |
 | Unknown data | Unrecognized date or total remains unknown and can be manually filled. |
 | Profiles | A user-approved alias improves recognition on later scans; invalid profiles are rejected; edits retain history. |
-| Reprocessing | Switching an OCR adapter or parser version doesn't discard originals, history, or confirmed values. |
+| Reprocessing | Switching an OCR adapter or parser version doesn't discard archive copies, history, or confirmed values. |
 | Retry | Interrupted upload resumes/retries without duplicate committed receipts or invisible file loss. |
 | Household sharing | Authorized users see their shared archive; other households and unauthenticated requests cannot access it. |
-| Portability | Export then import into a fresh instance restores receipts, merchants, profiles and exact original files. |
+| Portability | Export then import into a fresh instance restores receipts, merchants, profiles and byte-identical archive files. |
 | Device usability | Safari and installed iOS PWA can capture, review, save and open images without unusable layout or unhandled errors. |
 
 Test date ambiguities, duplicate photos, legitimate repeated purchases, missing totals, subtotal/savings/change labels, negative refunds, multiple dates, OCR digit confusion, profile ambiguity, long receipts, multiple currencies, zero totals, network dropouts, session expiration, access-control bypass attempts, and large export jobs. Benchmark performance separately from accuracy and report the device and test dataset used.
@@ -473,4 +475,4 @@ Test date ambiguities, duplicate photos, legitimate repeated purchases, missing 
 
 Use upstream projects as dependencies or implementation references only after checking current licensing, compatibility and maintenance. Do not depend on Receipt Scanner's paid AI pipeline or any unavailable repository. This specification describes the proposed design, rather than an already validated implementation.
 
-**Definition of success:** A receipt scanned today on an iPhone can be retrieved years later by merchant (including all Home Depot receipts), date or searchable contents, with the untouched original and complete database export independently available, with no mandatory OCR API fees or dependence on an always-on household computer.
+**Definition of success:** A receipt scanned today on an iPhone can be retrieved years later by merchant (including all Home Depot receipts), date or searchable contents, with a readable archive copy and complete database export independently available, with no mandatory OCR API fees or dependence on an always-on household computer.

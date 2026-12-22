@@ -16,6 +16,9 @@ Record the device, iOS version, date and result for each run. Don't mark an item
 | 8 | Cancel during a run | Stops within a few seconds; next run works | | |
 | 9 | Export results JSON | File saves to Files | | |
 | 10 | Home Screen shortcut launch | Lab works the same | | |
+| 11 | Archive copy comparison on (default) | Summary shows a `· archive copy` row and a size line; no archive errors | | |
+| 12 | "View copy" on faded and long receipts | Every printed line readable; nothing cut off at the edges | | |
+| 13 | Archive accuracy vs original | Archive copy all-three count ≥ original's (ADR 0004 gate) | | |
 
 ## M2 — upload formats and multi-receipt scans (planned)
 

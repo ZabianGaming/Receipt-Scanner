@@ -4,6 +4,9 @@
 
 ### Planning
 
+- Archive stores a cropped, resized grayscale JPEG instead of the uploaded original (ADR 0004); spec, roadmap and ADR 0003 updated.
+- `@receipts/image-processing`: receipt bounds detection, padded crop, width-based archive sizing and a browser archive-copy encoder.
+- OCR lab: "Also test the archive copy" reads the copy again and reports accuracy, size and field agreement against the original; "View copy" link per result.
 - Roadmap: PDF and HEIC import moved from M7 to M2; multi-receipt splitting for flatbed scans added to M2, with source files stored separately from the receipts cut from them. Device checklist gains planned M2 upload checks.
 
 ### M0 — foundation and OCR feasibility
