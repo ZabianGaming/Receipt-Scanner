@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>OCR Lab</title>
+  </head>
+  <body>
+    <main>
+      <h1>OCR Lab</h1>
+      <p class="lead">Runs receipt OCR entirely on this device and scores merchant, date and total against your labels. Nothing is uploaded.</p>
+      <section class="panel" aria-label="Run settings">
+        <div class="field">
+          <label for="images">Receipt images</label>
+          <input id="images" type="file" accept="image/*" multiple />
+          <p class="hint">Pick photos from Photos or Files. Originals are hashed exactly as received and never modified.</p>
+        </div>
+        <div class="field">
+          <label for="labels">Labels (labels.json)</label>
+          <input id="labels" type="file" accept="application/json,.json" />
+          <p class="hint">Optional ground truth, used to compute accuracy. Format: see packages/ocr-eval.</p>
+        </div>
+        <div class="field">
+          <label for="variant">Preprocessing</label>
+          <select id="variant">
+            <option value="gray-contrast">Grayscale + contrast</option>
+            <option value="none">None</option>
+            <option value="gray">Grayscale</option>
+            <option value="otsu">Black and white (Otsu)</option>
+            <option value="all">Compare all</option>
+          </select>
+          <p class="hint">"Compare all" runs every image once per method so they can be compared.</p>
+        </div>
+        <div class="actions">
+          <button id="run" class="primary" type="button">Run OCR</button>
+          <button id="cancel" type="button">Cancel</button>
+          <button id="export" type="button">Export results JSON</button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+      </section>
+      <h2>Summary</h2>
+      <div id="summary" class="table-wrap" data-testid="summary"></div>
+      <h2>Results</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>File</th><th>Merchant</th><th>Date</th><th>Total</th><th>Expected</th><th>OCR ms</th><th>Total ms</th></tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <p class="hint">The first run downloads the OCR engine (about 8 MB) from this site; later runs use the cached copy.</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,2672 @@
+{
+  "generatedAt": "2026-12-22T02:22:58.010Z",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+  "engine": {
+    "id": "tesseract",
+    "version": "7.0.0"
+  },
+  "memory": null,
+  "labelsProvided": 16,
+  "reports": {
+    "none": {
+      "n": 16,
+      "merchant": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "date": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "total": {
+        "correct": 15,
+        "total": 16,
+        "rate": 0.9375
+      },
+      "allThree": {
+        "correct": 15,
+        "total": 16,
+        "rate": 0.9375
+      },
+      "failuresByStage": {
+        "decode": 0,
+        "preprocess": 0,
+        "ocr": 1,
+        "parser": 0,
+        "profile": 0
+      },
+      "timings": {
+        "hashMs": {
+          "p50": 21,
+          "p90": 28,
+          "max": 30
+        },
+        "decodeMs": {
+          "p50": 19,
+          "p90": 20,
+          "max": 29
+        },
+        "preprocessMs": {
+          "p50": 10,
+          "p90": 13,
+          "max": 49
+        },
+        "ocrInitMs": {
+          "p50": 0,
+          "p90": 0,
+          "max": 134
+        },
+        "ocrMs": {
+          "p50": 147,
+          "p90": 259,
+          "max": 1233
+        },
+        "parseMs": {
+          "p50": 2,
+          "p90": 4,
+          "max": 9
+        },
+        "totalMs": {
+          "p50": 238,
+          "p90": 333,
+          "max": 1340
+        }
+      },
+      "byTag": {
+        "clean": {
+          "n": 15,
+          "allThree": {
+            "correct": 14,
+            "total": 15,
+            "rate": 0.9333333333333333
+          }
+        },
+        "foreign-currency": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-date": {
+          "n": 2,
+          "allThree": {
+            "correct": 1,
+            "total": 2,
+            "rate": 0.5
+          }
+        },
+        "hardware": {
+          "n": 3,
+          "allThree": {
+            "correct": 3,
+            "total": 3,
+            "rate": 1
+          }
+        },
+        "online": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "two-digit-year": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "refund": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "grocery": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "long": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "missing-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "gas": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "savings": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "zero-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "unknown-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "degraded": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        }
+      }
+    },
+    "gray": {
+      "n": 16,
+      "merchant": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "date": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "total": {
+        "correct": 15,
+        "total": 16,
+        "rate": 0.9375
+      },
+      "allThree": {
+        "correct": 15,
+        "total": 16,
+        "rate": 0.9375
+      },
+      "failuresByStage": {
+        "decode": 0,
+        "preprocess": 0,
+        "ocr": 1,
+        "parser": 0,
+        "profile": 0
+      },
+      "timings": {
+        "hashMs": {
+          "p50": 23,
+          "p90": 28,
+          "max": 28
+        },
+        "decodeMs": {
+          "p50": 19,
+          "p90": 20,
+          "max": 29
+        },
+        "preprocessMs": {
+          "p50": 13,
+          "p90": 18,
+          "max": 64
+        },
+        "ocrInitMs": {
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "ocrMs": {
+          "p50": 144,
+          "p90": 253,
+          "max": 1207
+        },
+        "parseMs": {
+          "p50": 2,
+          "p90": 2,
+          "max": 8
+        },
+        "totalMs": {
+          "p50": 203,
+          "p90": 318,
+          "max": 1326
+        }
+      },
+      "byTag": {
+        "clean": {
+          "n": 15,
+          "allThree": {
+            "correct": 14,
+            "total": 15,
+            "rate": 0.9333333333333333
+          }
+        },
+        "foreign-currency": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-date": {
+          "n": 2,
+          "allThree": {
+            "correct": 1,
+            "total": 2,
+            "rate": 0.5
+          }
+        },
+        "hardware": {
+          "n": 3,
+          "allThree": {
+            "correct": 3,
+            "total": 3,
+            "rate": 1
+          }
+        },
+        "online": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "two-digit-year": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "refund": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "grocery": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "long": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "missing-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "gas": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "savings": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "zero-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "unknown-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "degraded": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        }
+      }
+    },
+    "gray-contrast": {
+      "n": 16,
+      "merchant": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "date": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "total": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "allThree": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "failuresByStage": {
+        "decode": 0,
+        "preprocess": 0,
+        "ocr": 0,
+        "parser": 0,
+        "profile": 0
+      },
+      "timings": {
+        "hashMs": {
+          "p50": 24,
+          "p90": 30,
+          "max": 30
+        },
+        "decodeMs": {
+          "p50": 18,
+          "p90": 21,
+          "max": 30
+        },
+        "preprocessMs": {
+          "p50": 18,
+          "p90": 24,
+          "max": 84
+        },
+        "ocrInitMs": {
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "ocrMs": {
+          "p50": 153,
+          "p90": 248,
+          "max": 1176
+        },
+        "parseMs": {
+          "p50": 1,
+          "p90": 2,
+          "max": 9
+        },
+        "totalMs": {
+          "p50": 214,
+          "p90": 316,
+          "max": 1318
+        }
+      },
+      "byTag": {
+        "clean": {
+          "n": 15,
+          "allThree": {
+            "correct": 15,
+            "total": 15,
+            "rate": 1
+          }
+        },
+        "foreign-currency": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-date": {
+          "n": 2,
+          "allThree": {
+            "correct": 2,
+            "total": 2,
+            "rate": 1
+          }
+        },
+        "hardware": {
+          "n": 3,
+          "allThree": {
+            "correct": 3,
+            "total": 3,
+            "rate": 1
+          }
+        },
+        "online": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "two-digit-year": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "refund": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "grocery": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "long": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "missing-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "gas": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "savings": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "zero-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "unknown-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "degraded": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        }
+      }
+    },
+    "otsu": {
+      "n": 16,
+      "merchant": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "date": {
+        "correct": 16,
+        "total": 16,
+        "rate": 1
+      },
+      "total": {
+        "correct": 15,
+        "total": 16,
+        "rate": 0.9375
+      },
+      "allThree": {
+        "correct": 15,
+        "total": 16,
+        "rate": 0.9375
+      },
+      "failuresByStage": {
+        "decode": 0,
+        "preprocess": 0,
+        "ocr": 1,
+        "parser": 0,
+        "profile": 0
+      },
+      "timings": {
+        "hashMs": {
+          "p50": 25,
+          "p90": 29,
+          "max": 31
+        },
+        "decodeMs": {
+          "p50": 19,
+          "p90": 21,
+          "max": 30
+        },
+        "preprocessMs": {
+          "p50": 20,
+          "p90": 28,
+          "max": 97
+        },
+        "ocrInitMs": {
+          "p50": 0,
+          "p90": 0,
+          "max": 0
+        },
+        "ocrMs": {
+          "p50": 152,
+          "p90": 246,
+          "max": 1182
+        },
+        "parseMs": {
+          "p50": 2,
+          "p90": 4,
+          "max": 10
+        },
+        "totalMs": {
+          "p50": 219,
+          "p90": 320,
+          "max": 1350
+        }
+      },
+      "byTag": {
+        "clean": {
+          "n": 15,
+          "allThree": {
+            "correct": 15,
+            "total": 15,
+            "rate": 1
+          }
+        },
+        "foreign-currency": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-date": {
+          "n": 2,
+          "allThree": {
+            "correct": 2,
+            "total": 2,
+            "rate": 1
+          }
+        },
+        "hardware": {
+          "n": 3,
+          "allThree": {
+            "correct": 3,
+            "total": 3,
+            "rate": 1
+          }
+        },
+        "online": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "two-digit-year": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "refund": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "grocery": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "distractor-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "long": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "missing-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "gas": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "savings": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "zero-total": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "unknown-merchant": {
+          "n": 1,
+          "allThree": {
+            "correct": 1,
+            "total": 1,
+            "rate": 1
+          }
+        },
+        "degraded": {
+          "n": 1,
+          "allThree": {
+            "correct": 0,
+            "total": 1,
+            "rate": 0
+          }
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "file": "canadian-tire-cad.png",
+      "merchantKey": "canadian-tire",
+      "date": "2026-12-01",
+      "totalMinor": 2345,
+      "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
+      "timings": {
+        "hashMs": 21,
+        "decodeMs": 18,
+        "preprocessMs": 8,
+        "ocrInitMs": 134,
+        "ocrMs": 147,
+        "parseMs": 4,
+        "totalMs": 333
+      },
+      "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
+      "bytes": 21110,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 478
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"CANADIAN TIRE\" on header line 0"
+      ],
+      "parseWarnings": [
+        "currency differs from default"
+      ]
+    },
+    {
+      "file": "costco-member-since.png",
+      "merchantKey": "costco",
+      "date": "2026-12-01",
+      "totalMinor": null,
+      "ocrText": "COSTCO WHOLESALE\n\nBROOKHAVEN #1234\n\n12/01/2026 17:30\n\nKS WATER 40PK 4.49\nROTISSERIE CHKN 4.99\nPAPER TOWEL 12 21.99\nSUBTOTAL 31.47\n\nTAX 0.70\n\nLAT QHOAVNG $2117)\n\nMEMBER SINCE 01/01/2019\n\nTOTAL NUMBER OF ITEMS SOLD = 3\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 18,
+        "preprocessMs": 12,
+        "ocrInitMs": 0,
+        "ocrMs": 259,
+        "parseMs": 3,
+        "totalMs": 320
+      },
+      "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
+      "bytes": 41558,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"COSTCO\" on header line 0"
+      ],
+      "parseWarnings": [
+        "total not found"
+      ]
+    },
+    {
+      "file": "home-depot-basic.png",
+      "merchantKey": "home-depot",
+      "date": "2026-12-12",
+      "totalMinor": 8752,
+      "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 20,
+        "preprocessMs": 13,
+        "ocrInitMs": 0,
+        "ocrMs": 243,
+        "parseMs": 2,
+        "totalMs": 306
+      },
+      "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
+      "bytes": 50628,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 822
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-online.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-30",
+      "totalMinor": 12730,
+      "ocrText": "HOMEDEPOT . COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
+      "timings": {
+        "hashMs": 30,
+        "decodeMs": 19,
+        "preprocessMs": 10,
+        "ocrInitMs": 0,
+        "ocrMs": 197,
+        "parseMs": 2,
+        "totalMs": 260
+      },
+      "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
+      "bytes": 34942,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 596
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-store-number.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-02",
+      "totalMinor": 4552,
+      "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 21,
+        "decodeMs": 20,
+        "preprocessMs": 11,
+        "ocrInitMs": 0,
+        "ocrMs": 208,
+        "parseMs": 2,
+        "totalMs": 263
+      },
+      "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
+      "bytes": 38162,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-basic.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-07",
+      "totalMinor": 2724,
+      "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
+      "timings": {
+        "hashMs": 20,
+        "decodeMs": 19,
+        "preprocessMs": 8,
+        "ocrInitMs": 0,
+        "ocrMs": 134,
+        "parseMs": 1,
+        "totalMs": 182
+      },
+      "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
+      "bytes": 25837,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-refund.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-14",
+      "totalMinor": -2497,
+      "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
+      "timings": {
+        "hashMs": 24,
+        "decodeMs": 18,
+        "preprocessMs": 9,
+        "ocrInitMs": 0,
+        "ocrMs": 146,
+        "parseMs": 1,
+        "totalMs": 198
+      },
+      "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
+      "bytes": 27564,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 520
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-giftcard-footer.png",
+      "merchantKey": "publix",
+      "date": "2026-12-05",
+      "totalMinor": 1459,
+      "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
+      "timings": {
+        "hashMs": 23,
+        "decodeMs": 19,
+        "preprocessMs": 13,
+        "ocrInitMs": 0,
+        "ocrMs": 258,
+        "parseMs": 2,
+        "totalMs": 315
+      },
+      "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
+      "bytes": 42721,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-long-grocery.png",
+      "merchantKey": "publix",
+      "date": "2026-12-16",
+      "totalMinor": 33079,
+      "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 SINS)\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2439.5)\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 1.39\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 SENSIS)\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 220}\nCHEESE CHED 36 3.94\nYOGURT 37 Soll\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 SINS)\nPASTA 50 oil\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 ORS)\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 So 7k\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 18,
+        "decodeMs": 29,
+        "preprocessMs": 49,
+        "ocrInitMs": 0,
+        "ocrMs": 1233,
+        "parseMs": 9,
+        "totalMs": 1340
+      },
+      "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
+      "bytes": 199445,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 2786
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-missing-total.png",
+      "merchantKey": "publix",
+      "date": "2026-12-03",
+      "totalMinor": null,
+      "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
+      "timings": {
+        "hashMs": 17,
+        "decodeMs": 17,
+        "preprocessMs": 8,
+        "ocrInitMs": 0,
+        "ocrMs": 63,
+        "parseMs": 1,
+        "totalMs": 106
+      },
+      "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
+      "bytes": 11235,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 322
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": [
+        "total not found"
+      ]
+    },
+    {
+      "file": "shell-cash-change.png",
+      "merchantKey": "shell",
+      "date": "2026-12-10",
+      "totalMinor": 3535,
+      "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL BoRSS\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 19,
+        "decodeMs": 18,
+        "preprocessMs": 10,
+        "ocrInitMs": 0,
+        "ocrMs": 134,
+        "parseMs": 2,
+        "totalMs": 183
+      },
+      "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
+      "bytes": 25462,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 558
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"SHELL\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-savings.png",
+      "merchantKey": "target",
+      "date": "2026-11-28",
+      "totalMinor": 4770,
+      "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER SOR00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
+      "timings": {
+        "hashMs": 19,
+        "decodeMs": 19,
+        "preprocessMs": 11,
+        "ocrInitMs": 0,
+        "ocrMs": 187,
+        "parseMs": 2,
+        "totalMs": 238
+      },
+      "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
+      "bytes": 34024,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-zero-total.png",
+      "merchantKey": "target",
+      "date": "2026-12-18",
+      "totalMinor": 0,
+      "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 19,
+        "preprocessMs": 7,
+        "ocrInitMs": 0,
+        "ocrMs": 109,
+        "parseMs": 0,
+        "totalMs": 163
+      },
+      "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
+      "bytes": 18479,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 440
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "unknown-deli.png",
+      "merchantKey": null,
+      "date": "2026-12-19",
+      "totalMinor": 1215,
+      "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA 179\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
+      "timings": {
+        "hashMs": 20,
+        "decodeMs": 18,
+        "preprocessMs": 8,
+        "ocrInitMs": 0,
+        "ocrMs": 134,
+        "parseMs": 1,
+        "totalMs": 181
+      },
+      "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
+      "bytes": 24401,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "none",
+      "merchantStatus": "unknown",
+      "merchantEvidence": [],
+      "parseWarnings": []
+    },
+    {
+      "file": "walmart-faded-rotated.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-11",
+      "totalMinor": 1813,
+      "ocrText": "WALMART\n\n12/11/2026 19:47\n\nLAUNDRY pops 13.97\nSPONGES 2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.13\nRETURN By 03/11/2027\n",
+      "timings": {
+        "hashMs": 26,
+        "decodeMs": 20,
+        "preprocessMs": 13,
+        "ocrInitMs": 0,
+        "ocrMs": 134,
+        "parseMs": 2,
+        "totalMs": 196
+      },
+      "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
+      "bytes": 73823,
+      "mime": "image/png",
+      "decoded": {
+        "width": 832,
+        "height": 654
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "walmart-return-by.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-05",
+      "totalMinor": 2401,
+      "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
+      "timings": {
+        "hashMs": 17,
+        "decodeMs": 18,
+        "preprocessMs": 13,
+        "ocrInitMs": 0,
+        "ocrMs": 198,
+        "parseMs": 1,
+        "totalMs": 247
+      },
+      "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
+      "bytes": 41041,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "none",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "canadian-tire-cad.png",
+      "merchantKey": "canadian-tire",
+      "date": "2026-12-01",
+      "totalMinor": 2345,
+      "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 19,
+        "preprocessMs": 12,
+        "ocrInitMs": 0,
+        "ocrMs": 117,
+        "parseMs": 1,
+        "totalMs": 177
+      },
+      "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
+      "bytes": 21110,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 478
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"CANADIAN TIRE\" on header line 0"
+      ],
+      "parseWarnings": [
+        "currency differs from default"
+      ]
+    },
+    {
+      "file": "costco-member-since.png",
+      "merchantKey": "costco",
+      "date": "2026-12-01",
+      "totalMinor": null,
+      "ocrText": "COSTCO WHOLESALE\n\nBROOKHAVEN #1234\n\n12/01/2026 17:30\n\nKS WATER 40PK 4.49\nROTISSERIE CHKN 4.99\nPAPER TOWEL 12 21.99\nSUBTOTAL 31.47\n\nTAX 0.70\n\nERS QROAUNL $2 117\n\nMEMBER SINCE 01/01/2019\n\nTOTAL NUMBER OF ITEMS SOLD = 3\n",
+      "timings": {
+        "hashMs": 22,
+        "decodeMs": 19,
+        "preprocessMs": 15,
+        "ocrInitMs": 0,
+        "ocrMs": 249,
+        "parseMs": 2,
+        "totalMs": 307
+      },
+      "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
+      "bytes": 41558,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"COSTCO\" on header line 0"
+      ],
+      "parseWarnings": [
+        "total not found"
+      ]
+    },
+    {
+      "file": "home-depot-basic.png",
+      "merchantKey": "home-depot",
+      "date": "2026-12-12",
+      "totalMinor": 8752,
+      "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 20,
+        "preprocessMs": 18,
+        "ocrInitMs": 0,
+        "ocrMs": 230,
+        "parseMs": 2,
+        "totalMs": 298
+      },
+      "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
+      "bytes": 50628,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 822
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-online.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-30",
+      "totalMinor": 12730,
+      "ocrText": "HOMEDEPOT .COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 18,
+        "preprocessMs": 13,
+        "ocrInitMs": 0,
+        "ocrMs": 200,
+        "parseMs": 2,
+        "totalMs": 261
+      },
+      "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
+      "bytes": 34942,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 596
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-store-number.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-02",
+      "totalMinor": 4552,
+      "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 25,
+        "decodeMs": 19,
+        "preprocessMs": 14,
+        "ocrInitMs": 0,
+        "ocrMs": 203,
+        "parseMs": 1,
+        "totalMs": 263
+      },
+      "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
+      "bytes": 38162,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-basic.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-07",
+      "totalMinor": 2724,
+      "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
+      "timings": {
+        "hashMs": 23,
+        "decodeMs": 18,
+        "preprocessMs": 11,
+        "ocrInitMs": 0,
+        "ocrMs": 128,
+        "parseMs": 1,
+        "totalMs": 181
+      },
+      "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
+      "bytes": 25837,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-refund.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-14",
+      "totalMinor": -2497,
+      "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 18,
+        "preprocessMs": 11,
+        "ocrInitMs": 0,
+        "ocrMs": 143,
+        "parseMs": 2,
+        "totalMs": 203
+      },
+      "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
+      "bytes": 27564,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 520
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-giftcard-footer.png",
+      "merchantKey": "publix",
+      "date": "2026-12-05",
+      "totalMinor": 1459,
+      "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
+      "timings": {
+        "hashMs": 26,
+        "decodeMs": 20,
+        "preprocessMs": 17,
+        "ocrInitMs": 0,
+        "ocrMs": 253,
+        "parseMs": 2,
+        "totalMs": 318
+      },
+      "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
+      "bytes": 42721,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-long-grocery.png",
+      "merchantKey": "publix",
+      "date": "2026-12-16",
+      "totalMinor": 33079,
+      "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 SENS)\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2.95\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 SIO)\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 SESS)\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 20ST\nCHEESE CHED 36 3.94\nYOGURT 37 Sod\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 SENS)\nPASTA 50 SodlZ\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 OPIS\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 So 7d\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 18,
+        "decodeMs": 29,
+        "preprocessMs": 64,
+        "ocrInitMs": 0,
+        "ocrMs": 1207,
+        "parseMs": 8,
+        "totalMs": 1326
+      },
+      "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
+      "bytes": 199445,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 2786
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-missing-total.png",
+      "merchantKey": "publix",
+      "date": "2026-12-03",
+      "totalMinor": null,
+      "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
+      "timings": {
+        "hashMs": 20,
+        "decodeMs": 17,
+        "preprocessMs": 7,
+        "ocrInitMs": 0,
+        "ocrMs": 65,
+        "parseMs": 2,
+        "totalMs": 111
+      },
+      "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
+      "bytes": 11235,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 322
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": [
+        "total not found"
+      ]
+    },
+    {
+      "file": "shell-cash-change.png",
+      "merchantKey": "shell",
+      "date": "2026-12-10",
+      "totalMinor": 3535,
+      "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL SOS\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 17,
+        "decodeMs": 19,
+        "preprocessMs": 11,
+        "ocrInitMs": 0,
+        "ocrMs": 136,
+        "parseMs": 2,
+        "totalMs": 185
+      },
+      "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
+      "bytes": 25462,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 558
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"SHELL\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-savings.png",
+      "merchantKey": "target",
+      "date": "2026-11-28",
+      "totalMinor": 4770,
+      "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER =5, 00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
+      "timings": {
+        "hashMs": 18,
+        "decodeMs": 19,
+        "preprocessMs": 15,
+        "ocrInitMs": 0,
+        "ocrMs": 201,
+        "parseMs": 2,
+        "totalMs": 255
+      },
+      "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
+      "bytes": 34024,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-zero-total.png",
+      "merchantKey": "target",
+      "date": "2026-12-18",
+      "totalMinor": 0,
+      "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
+      "timings": {
+        "hashMs": 23,
+        "decodeMs": 18,
+        "preprocessMs": 9,
+        "ocrInitMs": 0,
+        "ocrMs": 104,
+        "parseMs": 1,
+        "totalMs": 156
+      },
+      "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
+      "bytes": 18479,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 440
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "unknown-deli.png",
+      "merchantKey": null,
+      "date": "2026-12-19",
+      "totalMinor": 1215,
+      "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA Lo 7S\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
+      "timings": {
+        "hashMs": 22,
+        "decodeMs": 18,
+        "preprocessMs": 12,
+        "ocrInitMs": 0,
+        "ocrMs": 144,
+        "parseMs": 1,
+        "totalMs": 197
+      },
+      "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
+      "bytes": 24401,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "gray",
+      "merchantStatus": "unknown",
+      "merchantEvidence": [],
+      "parseWarnings": []
+    },
+    {
+      "file": "walmart-faded-rotated.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-11",
+      "totalMinor": 1813,
+      "ocrText": "WALMART\n\n12/11/2026 19:47\n\nSAUNDRY. PODS 13.97\n2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.13\nRETURN BY 03/11/2027\n",
+      "timings": {
+        "hashMs": 20,
+        "decodeMs": 19,
+        "preprocessMs": 16,
+        "ocrInitMs": 0,
+        "ocrMs": 123,
+        "parseMs": 1,
+        "totalMs": 179
+      },
+      "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
+      "bytes": 73823,
+      "mime": "image/png",
+      "decoded": {
+        "width": 832,
+        "height": 654
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "walmart-return-by.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-05",
+      "totalMinor": 2401,
+      "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
+      "timings": {
+        "hashMs": 26,
+        "decodeMs": 18,
+        "preprocessMs": 16,
+        "ocrInitMs": 0,
+        "ocrMs": 191,
+        "parseMs": 2,
+        "totalMs": 253
+      },
+      "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
+      "bytes": 41041,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "gray",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "canadian-tire-cad.png",
+      "merchantKey": "canadian-tire",
+      "date": "2026-12-01",
+      "totalMinor": 2345,
+      "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
+      "timings": {
+        "hashMs": 20,
+        "decodeMs": 18,
+        "preprocessMs": 14,
+        "ocrInitMs": 0,
+        "ocrMs": 130,
+        "parseMs": 1,
+        "totalMs": 184
+      },
+      "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
+      "bytes": 21110,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 478
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"CANADIAN TIRE\" on header line 0"
+      ],
+      "parseWarnings": [
+        "currency differs from default"
+      ]
+    },
+    {
+      "file": "costco-member-since.png",
+      "merchantKey": "costco",
+      "date": "2026-12-01",
+      "totalMinor": 3217,
+      "ocrText": "COSTCO WHOLESALE\n\nBROOKHAVEN #1234\n\n12/01/2026 17:30\n\nKS WATER 40PK 4.49\nROTISSERIE CHKN 4.99\nPAPER TOWEL 12 21.99\nSUBTOTAL 31.47\n\nTAX 0.70\n\n**kx TOTAL 32.17\n\nMEMBER SINCE 01/01/2019\n\nTOTAL NUMBER OF ITEMS SOLD = 3\n",
+      "timings": {
+        "hashMs": 23,
+        "decodeMs": 19,
+        "preprocessMs": 20,
+        "ocrInitMs": 0,
+        "ocrMs": 226,
+        "parseMs": 2,
+        "totalMs": 290
+      },
+      "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
+      "bytes": 41558,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"COSTCO\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-basic.png",
+      "merchantKey": "home-depot",
+      "date": "2026-12-12",
+      "totalMinor": 8752,
+      "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
+      "timings": {
+        "hashMs": 24,
+        "decodeMs": 21,
+        "preprocessMs": 24,
+        "ocrInitMs": 0,
+        "ocrMs": 222,
+        "parseMs": 2,
+        "totalMs": 293
+      },
+      "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
+      "bytes": 50628,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 822
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-online.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-30",
+      "totalMinor": 12730,
+      "ocrText": "HOMEDEPOT .COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
+      "timings": {
+        "hashMs": 29,
+        "decodeMs": 18,
+        "preprocessMs": 18,
+        "ocrInitMs": 0,
+        "ocrMs": 194,
+        "parseMs": 1,
+        "totalMs": 260
+      },
+      "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
+      "bytes": 34942,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 596
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-store-number.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-02",
+      "totalMinor": 4552,
+      "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 30,
+        "decodeMs": 17,
+        "preprocessMs": 20,
+        "ocrInitMs": 0,
+        "ocrMs": 197,
+        "parseMs": 1,
+        "totalMs": 265
+      },
+      "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
+      "bytes": 38162,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-basic.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-07",
+      "totalMinor": 2724,
+      "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
+      "timings": {
+        "hashMs": 23,
+        "decodeMs": 18,
+        "preprocessMs": 15,
+        "ocrInitMs": 0,
+        "ocrMs": 142,
+        "parseMs": 1,
+        "totalMs": 199
+      },
+      "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
+      "bytes": 25837,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-refund.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-14",
+      "totalMinor": -2497,
+      "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
+      "timings": {
+        "hashMs": 26,
+        "decodeMs": 18,
+        "preprocessMs": 16,
+        "ocrInitMs": 0,
+        "ocrMs": 153,
+        "parseMs": 1,
+        "totalMs": 214
+      },
+      "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
+      "bytes": 27564,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 520
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-giftcard-footer.png",
+      "merchantKey": "publix",
+      "date": "2026-12-05",
+      "totalMinor": 1459,
+      "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
+      "timings": {
+        "hashMs": 25,
+        "decodeMs": 19,
+        "preprocessMs": 23,
+        "ocrInitMs": 0,
+        "ocrMs": 248,
+        "parseMs": 1,
+        "totalMs": 316
+      },
+      "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
+      "bytes": 42721,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-long-grocery.png",
+      "merchantKey": "publix",
+      "date": "2026-12-16",
+      "totalMinor": 33079,
+      "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 3.73\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2.95\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 1.39\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 3.35\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 2.57\nCHEESE CHED 36 3.94\nYOGURT 37 5.31\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 3.75\nPASTA 50 5.12\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 9.23\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 5.71\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 19,
+        "decodeMs": 30,
+        "preprocessMs": 84,
+        "ocrInitMs": 0,
+        "ocrMs": 1176,
+        "parseMs": 9,
+        "totalMs": 1318
+      },
+      "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
+      "bytes": 199445,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 2786
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-missing-total.png",
+      "merchantKey": "publix",
+      "date": "2026-12-03",
+      "totalMinor": null,
+      "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
+      "timings": {
+        "hashMs": 26,
+        "decodeMs": 18,
+        "preprocessMs": 9,
+        "ocrInitMs": 0,
+        "ocrMs": 61,
+        "parseMs": 1,
+        "totalMs": 115
+      },
+      "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
+      "bytes": 11235,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 322
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": [
+        "total not found"
+      ]
+    },
+    {
+      "file": "shell-cash-change.png",
+      "merchantKey": "shell",
+      "date": "2026-12-10",
+      "totalMinor": 3535,
+      "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL 35.35\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 18,
+        "decodeMs": 19,
+        "preprocessMs": 17,
+        "ocrInitMs": 0,
+        "ocrMs": 132,
+        "parseMs": 1,
+        "totalMs": 187
+      },
+      "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
+      "bytes": 25462,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 558
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"SHELL\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-savings.png",
+      "merchantKey": "target",
+      "date": "2026-11-28",
+      "totalMinor": 4770,
+      "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER -5.00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
+      "timings": {
+        "hashMs": 17,
+        "decodeMs": 19,
+        "preprocessMs": 19,
+        "ocrInitMs": 0,
+        "ocrMs": 193,
+        "parseMs": 1,
+        "totalMs": 250
+      },
+      "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
+      "bytes": 34024,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-zero-total.png",
+      "merchantKey": "target",
+      "date": "2026-12-18",
+      "totalMinor": 0,
+      "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
+      "timings": {
+        "hashMs": 30,
+        "decodeMs": 18,
+        "preprocessMs": 12,
+        "ocrInitMs": 0,
+        "ocrMs": 118,
+        "parseMs": 1,
+        "totalMs": 179
+      },
+      "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
+      "bytes": 18479,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 440
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "unknown-deli.png",
+      "merchantKey": null,
+      "date": "2026-12-19",
+      "totalMinor": 1215,
+      "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA 1.75\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
+      "timings": {
+        "hashMs": 19,
+        "decodeMs": 18,
+        "preprocessMs": 15,
+        "ocrInitMs": 0,
+        "ocrMs": 138,
+        "parseMs": 1,
+        "totalMs": 191
+      },
+      "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
+      "bytes": 24401,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "unknown",
+      "merchantEvidence": [],
+      "parseWarnings": []
+    },
+    {
+      "file": "walmart-faded-rotated.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-11",
+      "totalMinor": 1813,
+      "ocrText": "WALMART\n\n12/11/2026 19:47\n\nSAUNDRY. PODS 13.97\nSPONGES 2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.13\nRETURN BY 03/11/2027\n",
+      "timings": {
+        "hashMs": 27,
+        "decodeMs": 19,
+        "preprocessMs": 22,
+        "ocrInitMs": 0,
+        "ocrMs": 116,
+        "parseMs": 1,
+        "totalMs": 185
+      },
+      "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
+      "bytes": 73823,
+      "mime": "image/png",
+      "decoded": {
+        "width": 832,
+        "height": 654
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "walmart-return-by.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-05",
+      "totalMinor": 2401,
+      "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
+      "timings": {
+        "hashMs": 27,
+        "decodeMs": 18,
+        "preprocessMs": 22,
+        "ocrInitMs": 0,
+        "ocrMs": 182,
+        "parseMs": 1,
+        "totalMs": 250
+      },
+      "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
+      "bytes": 41041,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "gray-contrast",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "canadian-tire-cad.png",
+      "merchantKey": "canadian-tire",
+      "date": "2026-12-01",
+      "totalMinor": 2345,
+      "ocrText": "CANADIAN TIRE\n\nTORONTO ON\n\n2026-12-01 13:13\n\nWIPER BLADES 20.75\nSUBTOTAL 20.75\n\nHST 2.70\n\nTOTAL CAD 23.45\n",
+      "timings": {
+        "hashMs": 21,
+        "decodeMs": 19,
+        "preprocessMs": 18,
+        "ocrInitMs": 0,
+        "ocrMs": 125,
+        "parseMs": 1,
+        "totalMs": 184
+      },
+      "sha256": "4d9052caf82697bea585f9fb62f77cc1a6e2aff8c907cda055f605686c5b2306",
+      "bytes": 21110,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 478
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"CANADIAN TIRE\" on header line 0"
+      ],
+      "parseWarnings": [
+        "currency differs from default"
+      ]
+    },
+    {
+      "file": "costco-member-since.png",
+      "merchantKey": "costco",
+      "date": "2026-12-01",
+      "totalMinor": 3217,
+      "ocrText": "COSTCO WHOLESALE\n\nBROOKHAVEN #1234\n\n12/01/2026 17:30\n\nKS WATER 40PK 4.49\nROTISSERIE CHKN 4.99\nPAPER TOWEL 12 21.99\nSUBTOTAL 31.47\n\nTAX 0.70\n\nF&A x TOTAL 32.17\n\nMEMBER SINCE 01/01/2019\n\nTOTAL NUMBER OF ITEMS SOLD = 3\n",
+      "timings": {
+        "hashMs": 24,
+        "decodeMs": 18,
+        "preprocessMs": 24,
+        "ocrInitMs": 0,
+        "ocrMs": 221,
+        "parseMs": 2,
+        "totalMs": 289
+      },
+      "sha256": "76eb8d257dc83475b35dccb3aa8501c64d2e2775907ff42c6086393e72de259e",
+      "bytes": 41558,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"COSTCO\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-basic.png",
+      "merchantKey": "home-depot",
+      "date": "2026-12-12",
+      "totalMinor": 8752,
+      "ocrText": "THE HOME DEPOT\n\n2455 PACES FERRY RD\n\nATLANTA, GA 30339\n\n(770) 555-0100\n\nSTORE #0117\n\n12/12/2026 14:05\n\nHAMMER 160% 12.97\nWOOD SCREWS 1LB 29.98\nPAINT ROLLER 37.05\nSUBTOTAL 80.00\n\nSALES TAX 7.52\n\nTOTAL 87.52\n\nVISA 87.52\n\nTHANK YOU FOR SHOPPING\n\nRETURN POLICY 90 DAYS\n",
+      "timings": {
+        "hashMs": 25,
+        "decodeMs": 21,
+        "preprocessMs": 28,
+        "ocrInitMs": 0,
+        "ocrMs": 232,
+        "parseMs": 2,
+        "totalMs": 308
+      },
+      "sha256": "3d8245638062c8c9165edfa12d6161d4558a1478f4ff3ed9d79cf2b29fd48e87",
+      "bytes": 50628,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 822
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-online.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-30",
+      "totalMinor": 12730,
+      "ocrText": "HOMEDEPOT .COM\n\nORDER CONFIRMATION\n\nORDER DATE: 11/30/2026\n\nCORDLESS DRILL KIT 99.00\nDRILL BIT SET 19.97\nSUBTOTAL 118.97\n\nTAX 8.33\n\nORDER TOTAL 127.30\n\nVISIT HOMEDEPOT.COM/RETURNS\n",
+      "timings": {
+        "hashMs": 29,
+        "decodeMs": 20,
+        "preprocessMs": 20,
+        "ocrInitMs": 0,
+        "ocrMs": 190,
+        "parseMs": 2,
+        "totalMs": 261
+      },
+      "sha256": "822b2c5907c24b51b1afa1515330215dd0094a146fef300ed6ac535250039bca",
+      "bytes": 34942,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 596
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "home-depot-store-number.png",
+      "merchantKey": "home-depot",
+      "date": "2026-11-02",
+      "totalMinor": 4552,
+      "ocrText": "HOME DEPOT #0254\n\n100 MAIN ST\n\nMARIETTA, GA 30060\n\n11/02/26 09:41 AM\n\n2X4 STUD 8FT 3.98\n2X4 STUD 8FT 3.98\nDECK STAIN GAL 34.98\nSUBTOTAL 42.94\n\nSALES TAX 2.58\n\nTOTAL 45.52\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 18,
+        "decodeMs": 18,
+        "preprocessMs": 22,
+        "ocrInitMs": 0,
+        "ocrMs": 195,
+        "parseMs": 4,
+        "totalMs": 257
+      },
+      "sha256": "bb239bfd3df50651fd68ee66aa3bc65c84c3dc2c6b1bb0d00b800d4c9ff1672b",
+      "bytes": 38162,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"HOME DEPOT\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-basic.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-07",
+      "totalMinor": 2724,
+      "ocrText": "LOWE'S\n\n850 COBB PKWY\n\n12/07/2026 08:15\n\nLIGHT BULB 4PK 9.98\nEXTENSION CORD 15.48\nSUBTOTAL 25.46\n\nTAX 1.78\n\nTOTAL 27.24\n",
+      "timings": {
+        "hashMs": 23,
+        "decodeMs": 18,
+        "preprocessMs": 17,
+        "ocrInitMs": 0,
+        "ocrMs": 135,
+        "parseMs": 2,
+        "totalMs": 196
+      },
+      "sha256": "25ffa8b220a860ff75d6348b900e12fb8f6ff55f142d48c362ca3ba43cc667d2",
+      "bytes": 25837,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "lowes-refund.png",
+      "merchantKey": "lowes",
+      "date": "2026-12-14",
+      "totalMinor": -2497,
+      "ocrText": "LOWE'S HOME CENTERS\n\nSTORE 0602\n\n12/14/2026 11:00\n\nRETURN: CAULK GUN -24.97\nREFUND TOTAL -24.97\n\nVISA CREDIT 24.97\n\nRETURN COMPLETED\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 18,
+        "preprocessMs": 17,
+        "ocrInitMs": 0,
+        "ocrMs": 152,
+        "parseMs": 2,
+        "totalMs": 219
+      },
+      "sha256": "de7005136ae6fd94fef672f362cc137431f3198be88c4c13993a5deb455573f3",
+      "bytes": 27564,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 520
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"LOWES\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-giftcard-footer.png",
+      "merchantKey": "publix",
+      "date": "2026-12-05",
+      "totalMinor": 1459,
+      "ocrText": "PUBLIX\n\n3500 PEACHTREE RD\n\nATLANTA GA\n\nDEC 05, 2026 6:12 PM\n\nPUBLIX 2% MILK 3.89\nDELI SUB 8.99\nBANANAS 1.42\nORDER TOTAL 14.30\n\nSALES TAX 0.29\n\nGRAND TOTAL 14.59\n\nCREDIT 14.59\n\nHOME DEPOT GIFT CARDS ACCEPTED HERE\nSAVE ON EVERY VISIT\n",
+      "timings": {
+        "hashMs": 28,
+        "decodeMs": 19,
+        "preprocessMs": 25,
+        "ocrInitMs": 0,
+        "ocrMs": 246,
+        "parseMs": 2,
+        "totalMs": 320
+      },
+      "sha256": "f924295da937516d4b47fc0829f3e7092a5d3cfc42aa69a54880e185e2ce0397",
+      "bytes": 42721,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-long-grocery.png",
+      "merchantKey": "publix",
+      "date": "2026-12-16",
+      "totalMinor": 33079,
+      "ocrText": "PUBLIX SUPER MARKETS\n\n1 FOOD WAY\n\n12/16/2026 18:02\n\nMILK 2% 1 0.99\nBREAD WHEAT 2 2.36\nEGGS LG 12CT 3 3.73\nBANANAS 4 5.10\nAPPLES GALA 5 6.47\nCHEESE CHED 6 7.84\nYOGURT 7 9.21\nCOFFEE 8 1.58\nRICE 2LB 9 2.95\nPASTA 10 4.32\nMILK 2% 11 5.69\nBREAD WHEAT 12 7.06\nEGGS LG 12CT 13 8.43\nBANANAS 14 9.80\nAPPLES GALA 15 2.17\nCHEESE CHED 16 3.54\nYOGURT 17 4.91\nCOFFEE 18 6.28\nRICE 2LB 19 7.65\nPASTA 20 9.02\nMILK 2% 21 1.39\nBREAD WHEAT 22 2.76\nEGGS LG 12CT 23 4.13\nBANANAS 24 5.50\nAPPLES GALA 25 6.87\nCHEESE CHED 26 8.24\nYOGURT 27 9.61\nCOFFEE 28 1.98\nRICE 2LB 29 3.35\nPASTA 30 4.72\nMILK 2% 31 6.09\nBREAD WHEAT 32 7.46\nEGGS LG 12CT 33 8.83\nBANANAS 34 1.20\nAPPLES GALA 35 2.57\nCHEESE CHED 36 3.94\nYOGURT 37 5.31\nCOFFEE 38 6.68\nRICE 2LB 39 8.05\nPASTA 40 9.42\nMILK 2% 41 1.79\nBREAD WHEAT 42 3.16\nEGGS LG 12CT 43 4.53\nBANANAS 44 5.90\nAPPLES GALA 45 7.27\nCHEESE CHED 46 8.64\nYOGURT 47 1.01\nCOFFEE 48 2.38\nRICE 2LB 49 3.75\nPASTA 50 5.12\nMILK 2% 51 6.49\nBREAD WHEAT 52 7.86\nEGGS LG 12CT 53 9.23\nBANANAS 54 1.60\nAPPLES GALA 55 2.97\nCHEESE CHED 56 4.34\nYOGURT 57 5.71\nCOFFEE 58 7.08\nRICE 2LB 59 8.45\nPASTA 60 9.82\nSUBTOTAL 324.30\n\nTAX 6.49\n\nTOTAL 330.79\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 31,
+        "decodeMs": 30,
+        "preprocessMs": 97,
+        "ocrInitMs": 0,
+        "ocrMs": 1182,
+        "parseMs": 10,
+        "totalMs": 1350
+      },
+      "sha256": "24eb71f6ebf7c933aa0d81255e02e000e41b4e5a471c48ca3c18db6c47a3dbc4",
+      "bytes": 199445,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 2786
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "publix-missing-total.png",
+      "merchantKey": "publix",
+      "date": "2026-12-03",
+      "totalMinor": null,
+      "ocrText": "PUBLIX\n\n12/03/2026 12:01 PM\n\nBREAD 2.99\nEGGS 3.49\n",
+      "timings": {
+        "hashMs": 26,
+        "decodeMs": 17,
+        "preprocessMs": 12,
+        "ocrInitMs": 0,
+        "ocrMs": 65,
+        "parseMs": 1,
+        "totalMs": 121
+      },
+      "sha256": "1101f019d0db0984223bffc8805e6c3e2a764ac77fa55825cd73869c1241304b",
+      "bytes": 11235,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 322
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"PUBLIX\" on header line 0"
+      ],
+      "parseWarnings": [
+        "total not found"
+      ]
+    },
+    {
+      "file": "shell-cash-change.png",
+      "merchantKey": "shell",
+      "date": "2026-12-10",
+      "totalMinor": 3535,
+      "ocrText": "SHELL\n\nSTATION 0042\n\n12/10/2026 07:55\n\nUNLEADED 10.123 GAL 35.35\nTOTAL 35.35\n\nCASH 40.00\n\nCHANGE 4.65\n\nTHANK YOU\n",
+      "timings": {
+        "hashMs": 27,
+        "decodeMs": 19,
+        "preprocessMs": 20,
+        "ocrInitMs": 0,
+        "ocrMs": 135,
+        "parseMs": 1,
+        "totalMs": 202
+      },
+      "sha256": "02e718b98444a2c947fb973dbebcd32e0aea826193bfa8cda6640a23d5753793",
+      "bytes": 25462,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 558
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"SHELL\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-savings.png",
+      "merchantKey": "target",
+      "date": "2026-11-28",
+      "totalMinor": 4770,
+      "ocrText": "TARGET\n\nEXPECT MORE. PAY LESS.\n11/28/2026 03:15 PM\n\nTOWEL SET 25.00\nPILLOW 25.00\nCIRCLE OFFER -5.00\nSUBTOTAL 45.00\n\nTOTAL SAVINGS 5.00\n\nTAX 2.70\n\nTOTAL 47.70\n\nREDCARD SAVE 5%\n",
+      "timings": {
+        "hashMs": 25,
+        "decodeMs": 19,
+        "preprocessMs": 23,
+        "ocrInitMs": 0,
+        "ocrMs": 188,
+        "parseMs": 1,
+        "totalMs": 256
+      },
+      "sha256": "4c4b7d7f71776f1ff6f500224c39201a163706ccfb53737fe21213c2d9d13723",
+      "bytes": 34024,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 670
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "target-zero-total.png",
+      "merchantKey": "target",
+      "date": "2026-12-18",
+      "totalMinor": 0,
+      "ocrText": "TARGET\n\n12/18/2026 16:40\n\nGIFT ITEM 10.00\nGIFT CARD REDEEMED -10.00\nSUBTOTAL 0.00\n\nTOTAL 0.00\n",
+      "timings": {
+        "hashMs": 16,
+        "decodeMs": 18,
+        "preprocessMs": 14,
+        "ocrInitMs": 0,
+        "ocrMs": 115,
+        "parseMs": 0,
+        "totalMs": 164
+      },
+      "sha256": "b1d06c700ab90bbb35859f10ea30c89ce87f99a365e2944ad6830d157cad8d02",
+      "bytes": 18479,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 440
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"TARGET\" on header line 0"
+      ],
+      "parseWarnings": []
+    },
+    {
+      "file": "unknown-deli.png",
+      "merchantKey": null,
+      "date": "2026-12-19",
+      "totalMinor": 1215,
+      "ocrText": "JOE'S CORNER DELI\n\n12 OAK ST\n\n12/19/2026 12:30\n\nTURKEY SANDWICH 9.50\nSODA 1.75\nSUBTOTAL 11.25\n\nTAX 0.90\n\nTOTAL 12.15\n",
+      "timings": {
+        "hashMs": 21,
+        "decodeMs": 19,
+        "preprocessMs": 17,
+        "ocrInitMs": 0,
+        "ocrMs": 134,
+        "parseMs": 2,
+        "totalMs": 193
+      },
+      "sha256": "5c1b1d50d44f8072c9ce401813bcc534743f6a23ea6b708367eb5aeda2a23f68",
+      "bytes": 24401,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 516
+      },
+      "variant": "otsu",
+      "merchantStatus": "unknown",
+      "merchantEvidence": [],
+      "parseWarnings": []
+    },
+    {
+      "file": "walmart-faded-rotated.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-11",
+      "totalMinor": 1833,
+      "ocrText": "WALMART\n\n12/11/2026 19:47\n\nSAINDRY PODS 13.97\nSPONGES 2.97\nSUBTOTAL 16.94\n\nTAX 1.19\nTOTAL 18.33\nRETURN BY 03/11/2927\n",
+      "timings": {
+        "hashMs": 27,
+        "decodeMs": 18,
+        "preprocessMs": 21,
+        "ocrInitMs": 0,
+        "ocrMs": 111,
+        "parseMs": 1,
+        "totalMs": 178
+      },
+      "sha256": "dcbdba026076577abbf9c3967b38477393778c08c734364ff4510f796af0f5e1",
+      "bytes": 73823,
+      "mime": "image/png",
+      "decoded": {
+        "width": 832,
+        "height": 654
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": [
+        "total does not equal subtotal + tax"
+      ]
+    },
+    {
+      "file": "walmart-return-by.png",
+      "merchantKey": "walmart",
+      "date": "2026-12-05",
+      "totalMinor": 2401,
+      "ocrText": "WALMART\n\nSAVE MONEY. LIVE BETTER.\n\n(404) 555-0199\n\n12/05/2026 10:22\n\nPAPER TOWELS 18.97\nDISH SOAP 3.47\nSUBTOTAL 22.44\n\nTAX 1.57\n\nTOTAL 24.01\n\nDEBIT TEND 24.01\n\nCHANGE DUE 0.00\n\nRETURN BY 03/05/2027\n\nITEMS SOLD 2\n",
+      "timings": {
+        "hashMs": 18,
+        "decodeMs": 19,
+        "preprocessMs": 25,
+        "ocrInitMs": 0,
+        "ocrMs": 180,
+        "parseMs": 1,
+        "totalMs": 244
+      },
+      "sha256": "073998ee32bd95270c2bb400eea4f8c18fe953d52d33f5e78a869c92d7c51407",
+      "bytes": 41041,
+      "mime": "image/png",
+      "decoded": {
+        "width": 896,
+        "height": 746
+      },
+      "variant": "otsu",
+      "merchantStatus": "matched",
+      "merchantEvidence": [
+        "exact \"WALMART\" on header line 0"
+      ],
+      "parseWarnings": []
+    }
+  ]
+}

@@ -2,4 +2,15 @@
 
 ## Unreleased
 
-- Monorepo scaffold with import-boundary and private-fixture guards.
+### M0 — foundation and OCR feasibility
+
+- Monorepo scaffold (pnpm, TypeScript 7, Vitest, Playwright) with import-boundary and private-fixture guards.
+- `@receipts/domain`: integer-minor-unit money, date-only purchase dates, SHA-256, normalized OCR document types.
+- `@receipts/ocr-core`: OCR engine contract, registry and document validation.
+- `@receipts/receipt-parser`: line regions, date/total/subtotal/tax/store-number candidates, reconciliation warnings, refunds and explicit currencies.
+- `@receipts/merchant-profiles`: merchant normalization, conservative exact/fuzzy matching with exclusion contexts, safe declarative profile schema.
+- `@receipts/image-processing`: grayscale, contrast stretch, Otsu, bounded decoding.
+- `@receipts/ocr-tesseract`: Tesseract.js 7 adapter with self-hosted worker, WASM and model.
+- `@receipts/fixtures`, `@receipts/ocr-eval`: 16 synthetic receipts, labels and accuracy scoring by stage.
+- `apps/ocr-lab`: on-device OCR lab with variant comparison and JSON export; desktop baseline recorded.
+- ADRs 0001–0003, Phase 0 report (desktop part), device checklist.
