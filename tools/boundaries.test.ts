@@ -40,7 +40,9 @@ describe('architecture boundaries', () => {
     for (const pkg of PURE_PACKAGES) {
       for (const file of tsFiles(join(ROOT, 'packages', pkg, 'src'))) {
         if (file.endsWith('.test.ts')) continue;
-        const code = readFileSync(file, 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+        const code = readFileSync(file, 'utf8')
+          .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+          .replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, "''");
         if (DOM_GLOBALS.test(code)) offenders.push(file);
       }
     }

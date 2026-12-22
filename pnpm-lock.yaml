@@ -20,6 +20,12 @@ importers:
 
   packages/domain: {}
 
+  packages/ocr-core:
+    dependencies:
+      '@receipts/domain':
+        specifier: workspace:*
+        version: link:../domain
+
 packages:
 
   '@jridgewell/resolve-uri@3.1.3':
