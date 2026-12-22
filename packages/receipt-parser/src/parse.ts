@@ -1,0 +1,149 @@
+import type { CurrencyCode, Money, NormalizedOcrDocument, PurchaseDate } from '@receipts/domain';
+import { findDateCandidates, type DateValue } from './dates.ts';
+import { assembleLines, type Candidate, type ReceiptLine } from './lines.ts';
+import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
+import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
+
+export const PARSER_VERSION = '0.1.0';
+
+export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
+
+export interface ParsedField<T> {
+  value: T | null;
+  confidence: FieldConfidence;
+  candidates: Candidate<T>[];
+  warnings: string[];
+}
+
+export interface ParseResult {
+  parserVersion: string;
+  merchantText: ParsedField<string>;
+  date: ParsedField<DateValue>;
+  total: ParsedField<Money>;
+  subtotal: ParsedField<Money>;
+  tax: ParsedField<Money>;
+  storeNumber: ParsedField<string>;
+  isRefund: boolean;
+  warnings: string[];
+}
+
+export interface ParseOptions {
+  rules?: FieldRules;
+  currency?: CurrencyCode;
+  scanDate?: PurchaseDate;
+}
+
+/** Candidates must be sorted best first. A best score <= 0 is too weak to use as a value. */
+function toField<T>(name: string, candidates: Candidate<T>[]): ParsedField<T> {
+  const [best, second] = candidates;
+  if (!best || best.score <= 0) {
+    return {
+      value: null,
+      confidence: 'none',
+      candidates,
+      warnings: [best ? `${name}: no reliable candidate` : `${name} not found`],
+    };
+  }
+  const lead = best.score - (second?.score ?? 0);
+  const confidence: FieldConfidence = best.score >= 3 && lead >= 1 ? 'high' : best.score >= 2 ? 'medium' : 'low';
+  return { value: best.value, confidence, candidates, warnings: [] };
+}
+
+const FOREIGN_MARKERS: [RegExp, CurrencyCode][] = [
+  [/(?<![A-Z])(CAD|C\$)/, 'CAD'],
+  [/€|(?<![A-Z])EUR(?![A-Z])/, 'EUR'],
+  [/£|(?<![A-Z])GBP(?![A-Z])/, 'GBP'],
+];
+
+/** An explicit currency marker on the receipt wins over the default; never converted. */
+function detectCurrency(lines: ReceiptLine[], fallback: CurrencyCode): CurrencyCode {
+  const found = new Set<CurrencyCode>();
+  for (const line of lines) {
+    for (const [re, code] of FOREIGN_MARKERS) if (re.test(line.normalized)) found.add(code);
+  }
+  return found.size === 1 ? [...found][0]! : fallback;
+}
+
+const PHONE = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}/;
+const STREET = /^\d+\s+\S/;
+const URL = /^(HTTPS?:|WWW\.)/;
+
+function merchantCandidates(lines: ReceiptLine[], rules: FieldRules): Candidate<string>[] {
+  const header = lines.filter((l) => l.region === 'header');
+  const out: Candidate<string>[] = [];
+  for (const line of header) {
+    const n = line.normalized;
+    if ((n.match(/[A-Z]/g) ?? []).length < 3) continue;
+    if (PHONE.test(n) || STREET.test(n) || URL.test(n)) continue;
+    if (findDateCandidates([line], rules.date).length > 0) continue;
+    out.push({
+      value: line.text.trim().replace(/\s+/g, ' '),
+      lineIndex: line.index,
+      score: out.length === 0 ? 2 : 1,
+      reasons: [out.length === 0 ? 'first header text line' : 'header text line'],
+    });
+  }
+  return out;
+}
+
+function storeNumberCandidates(lines: ReceiptLine[], labels: string[]): Candidate<string>[] {
+  const out: Candidate<string>[] = [];
+  for (const line of lines) {
+    for (const label of labels) {
+      const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const m = new RegExp(`(?<![A-Z])${escaped}\\s*#?\\s*:?\\s*(\\d{1,6})(?!\\d)`).exec(line.normalized);
+      if (m) {
+        out.push({ value: m[1]!, lineIndex: line.index, score: 2, reasons: [`label "${label}"`] });
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** Generic receipt interpretation of an OCR document. Never invents values. */
+export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}): ParseResult {
+  const rules = opts.rules ?? DEFAULT_FIELD_RULES;
+  const lines = assembleLines(doc);
+  const defaultCurrency = opts.currency ?? 'USD';
+  const currency = detectCurrency(lines, defaultCurrency);
+  const warnings: string[] = [];
+  if (lines.length === 0) warnings.push('no text recognized');
+  if (currency !== defaultCurrency) warnings.push('currency differs from default');
+
+  const total = toField('total', findTotalCandidates(lines, rules.total, currency));
+  const subtotal = toField(
+    'subtotal',
+    findLabeledAmountCandidates(lines, { ...rules.total, positiveLabels: rules.subtotalLabels, excludeLabels: [] }, currency),
+  );
+  const tax = toField(
+    'tax',
+    findLabeledAmountCandidates(
+      lines,
+      { ...rules.total, positiveLabels: rules.taxLabels, excludeLabels: ['TAX EXEMPT', 'BEFORE TAX', 'PRE TAX'] },
+      currency,
+    ),
+  );
+  const date = toField('date', findDateCandidates(lines, rules.date, opts.scanDate));
+  const merchantText = toField('merchant', merchantCandidates(lines, rules));
+  const storeNumber = toField('store number', storeNumberCandidates(lines, rules.storeNumberLabels));
+
+  for (const f of [merchantText, date, total]) warnings.push(...f.warnings);
+
+  if (total.value && subtotal.value && tax.value) {
+    const diff = subtotal.value.minor + tax.value.minor - total.value.minor;
+    if (Math.abs(diff) > 1) warnings.push('total does not equal subtotal + tax');
+  }
+
+  return {
+    parserVersion: PARSER_VERSION,
+    merchantText,
+    date,
+    total,
+    subtotal,
+    tax,
+    storeNumber,
+    isRefund: (total.value?.minor ?? 0) < 0,
+    warnings,
+  };
+}
