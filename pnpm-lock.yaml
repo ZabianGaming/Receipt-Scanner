@@ -26,6 +26,16 @@ importers:
         specifier: workspace:*
         version: link:../domain
 
+  packages/receipt-parser:
+    dependencies:
+      '@receipts/domain':
+        specifier: workspace:*
+        version: link:../domain
+    devDependencies:
+      '@receipts/ocr-core':
+        specifier: workspace:*
+        version: link:../ocr-core
+
 packages:
 
   '@jridgewell/resolve-uri@3.1.3':
