@@ -1,1 +1,13 @@
 .superpowers/
+node_modules/
+dist/
+coverage/
+fixtures/private/
+apps/ocr-lab/public/ocr/
+test-results/
+playwright-report/
+.env
+.env.*
+.dev.vars
+.wrangler/
+*.log
