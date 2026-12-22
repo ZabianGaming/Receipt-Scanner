@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Planning
+
+- Roadmap: PDF and HEIC import moved from M7 to M2; multi-receipt splitting for flatbed scans added to M2, with source files stored separately from the receipts cut from them. Device checklist gains planned M2 upload checks.
+
 ### M0 — foundation and OCR feasibility
 
 - Monorepo scaffold (pnpm, TypeScript 7, Vitest, Playwright) with import-boundary and private-fixture guards.

@@ -16,3 +16,17 @@ Record the device, iOS version, date and result for each run. Don't mark an item
 | 8 | Cancel during a run | Stops within a few seconds; next run works | | |
 | 9 | Export results JSON | File saves to Files | | |
 | 10 | Home Screen shortcut launch | Lab works the same | | |
+
+## M2 — upload formats and multi-receipt scans (planned)
+
+Fill in the device column with the computer/browser for desktop rows.
+
+| # | Check | Expected | Device / browser | Result |
+|---|---|---|---|---|
+| 1 | Upload an iPhone HEIC photo in Chrome on Windows | Converted in the browser and processed; original HEIC preserved | | |
+| 2 | Upload an iPhone HEIC photo in Edge on Windows | Same as above | | |
+| 3 | Upload a multi-page scanner PDF | Each page rendered locally; choose one receipt per page or one multi-page receipt | | |
+| 4 | Upload a digital e-receipt PDF with real text | Text used without OCR; fields filled | | |
+| 5 | Flatbed scan of 3 receipts, lid open or dark backing | Three crop boxes proposed; three receipts saved, each linked to the one source scan | | |
+| 6 | Flatbed scan with the white lid closed | Detection may miss receipts; boxes can be added/adjusted by hand | | |
+| 7 | Same multi-receipt scan on iPhone Safari | Same as rows 5–6 | | |
