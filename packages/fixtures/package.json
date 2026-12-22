@@ -1,0 +1,23 @@
+{
+  "name": "@receipts/fixtures",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "render-images": "node scripts/render-images.mjs"
+  },
+  "dependencies": {
+    "@receipts/merchant-profiles": "workspace:*",
+    "@receipts/ocr-eval": "workspace:*",
+    "@receipts/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@receipts/ocr-core": "workspace:*"
+  }
+}

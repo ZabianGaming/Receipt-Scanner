@@ -1,0 +1,31 @@
+{
+  "id": "canadian-tire-cad",
+  "headerLines": [
+    "CANADIAN TIRE",
+    "TORONTO ON",
+    "2026-12-01 13:13"
+  ],
+  "items": [
+    {
+      "name": "WIPER BLADES",
+      "amount": "20.75"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 20.75",
+    "HST 2.70",
+    "TOTAL CAD 23.45"
+  ],
+  "footerLines": [],
+  "expected": {
+    "file": "canadian-tire-cad.png",
+    "merchantKey": "canadian-tire",
+    "date": "2026-12-01",
+    "totalMinor": 2345,
+    "currency": "CAD",
+    "tags": [
+      "clean",
+      "foreign-currency"
+    ]
+  }
+}

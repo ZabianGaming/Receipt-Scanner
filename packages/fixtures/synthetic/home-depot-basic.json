@@ -1,0 +1,46 @@
+{
+  "id": "home-depot-basic",
+  "headerLines": [
+    "THE HOME DEPOT",
+    "2455 PACES FERRY RD",
+    "ATLANTA, GA 30339",
+    "(770) 555-0100",
+    "STORE #0117",
+    "12/12/2026 14:05"
+  ],
+  "items": [
+    {
+      "name": "HAMMER 16OZ",
+      "amount": "12.97"
+    },
+    {
+      "name": "WOOD SCREWS 1LB",
+      "amount": "29.98"
+    },
+    {
+      "name": "PAINT ROLLER",
+      "amount": "37.05"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 80.00",
+    "SALES TAX 7.52",
+    "TOTAL 87.52",
+    "VISA 87.52"
+  ],
+  "footerLines": [
+    "THANK YOU FOR SHOPPING",
+    "RETURN POLICY 90 DAYS"
+  ],
+  "expected": {
+    "file": "home-depot-basic.png",
+    "merchantKey": "home-depot",
+    "date": "2026-12-12",
+    "totalMinor": 8752,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "hardware"
+    ]
+  }
+}

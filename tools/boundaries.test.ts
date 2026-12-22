@@ -27,8 +27,9 @@ describe('architecture boundaries', () => {
     const offenders: string[] = [];
     for (const pkg of PURE_PACKAGES) {
       for (const file of tsFiles(join(ROOT, 'packages', pkg, 'src'))) {
+        const isTest = file.endsWith('.test.ts');
         for (const spec of importSpecifiers(readFileSync(file, 'utf8'))) {
-          if (FORBIDDEN.test(spec)) offenders.push(`${file}: ${spec}`);
+          if (FORBIDDEN.test(spec) || (!isTest && spec.startsWith('node:'))) offenders.push(`${file}: ${spec}`);
         }
       }
     }

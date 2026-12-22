@@ -1,0 +1,42 @@
+{
+  "id": "target-savings",
+  "headerLines": [
+    "TARGET",
+    "EXPECT MORE. PAY LESS.",
+    "11/28/2026 03:15 PM"
+  ],
+  "items": [
+    {
+      "name": "TOWEL SET",
+      "amount": "25.00"
+    },
+    {
+      "name": "PILLOW",
+      "amount": "25.00"
+    },
+    {
+      "name": "CIRCLE OFFER",
+      "amount": "-5.00"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 45.00",
+    "TOTAL SAVINGS 5.00",
+    "TAX 2.70",
+    "TOTAL 47.70"
+  ],
+  "footerLines": [
+    "REDCARD SAVE 5%"
+  ],
+  "expected": {
+    "file": "target-savings.png",
+    "merchantKey": "target",
+    "date": "2026-11-28",
+    "totalMinor": 4770,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "savings"
+    ]
+  }
+}

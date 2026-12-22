@@ -1,0 +1,179 @@
+[
+  {
+    "file": "canadian-tire-cad.png",
+    "merchantKey": "canadian-tire",
+    "date": "2026-12-01",
+    "totalMinor": 2345,
+    "currency": "CAD",
+    "tags": [
+      "clean",
+      "foreign-currency"
+    ]
+  },
+  {
+    "file": "costco-member-since.png",
+    "merchantKey": "costco",
+    "date": "2026-12-01",
+    "totalMinor": 3217,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "distractor-date"
+    ]
+  },
+  {
+    "file": "home-depot-basic.png",
+    "merchantKey": "home-depot",
+    "date": "2026-12-12",
+    "totalMinor": 8752,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "hardware"
+    ]
+  },
+  {
+    "file": "home-depot-online.png",
+    "merchantKey": "home-depot",
+    "date": "2026-11-30",
+    "totalMinor": 12730,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "online"
+    ]
+  },
+  {
+    "file": "home-depot-store-number.png",
+    "merchantKey": "home-depot",
+    "date": "2026-11-02",
+    "totalMinor": 4552,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "hardware",
+      "two-digit-year"
+    ]
+  },
+  {
+    "file": "lowes-basic.png",
+    "merchantKey": "lowes",
+    "date": "2026-12-07",
+    "totalMinor": 2724,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "hardware"
+    ]
+  },
+  {
+    "file": "lowes-refund.png",
+    "merchantKey": "lowes",
+    "date": "2026-12-14",
+    "totalMinor": -2497,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "refund"
+    ]
+  },
+  {
+    "file": "publix-giftcard-footer.png",
+    "merchantKey": "publix",
+    "date": "2026-12-05",
+    "totalMinor": 1459,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "grocery",
+      "distractor-merchant"
+    ]
+  },
+  {
+    "file": "publix-long-grocery.png",
+    "merchantKey": "publix",
+    "date": "2026-12-16",
+    "totalMinor": 33079,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "long"
+    ]
+  },
+  {
+    "file": "publix-missing-total.png",
+    "merchantKey": "publix",
+    "date": "2026-12-03",
+    "totalMinor": null,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "missing-total"
+    ]
+  },
+  {
+    "file": "shell-cash-change.png",
+    "merchantKey": "shell",
+    "date": "2026-12-10",
+    "totalMinor": 3535,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "gas"
+    ]
+  },
+  {
+    "file": "target-savings.png",
+    "merchantKey": "target",
+    "date": "2026-11-28",
+    "totalMinor": 4770,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "savings"
+    ]
+  },
+  {
+    "file": "target-zero-total.png",
+    "merchantKey": "target",
+    "date": "2026-12-18",
+    "totalMinor": 0,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "zero-total"
+    ]
+  },
+  {
+    "file": "unknown-deli.png",
+    "merchantKey": null,
+    "date": "2026-12-19",
+    "totalMinor": 1215,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "unknown-merchant"
+    ]
+  },
+  {
+    "file": "walmart-faded-rotated.png",
+    "merchantKey": "walmart",
+    "date": "2026-12-11",
+    "totalMinor": 1813,
+    "currency": "USD",
+    "tags": [
+      "degraded"
+    ]
+  },
+  {
+    "file": "walmart-return-by.png",
+    "merchantKey": "walmart",
+    "date": "2026-12-05",
+    "totalMinor": 2401,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "distractor-date"
+    ]
+  }
+]

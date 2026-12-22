@@ -1,0 +1,30 @@
+{
+  "id": "publix-missing-total",
+  "headerLines": [
+    "PUBLIX",
+    "12/03/2026 12:01 PM"
+  ],
+  "items": [
+    {
+      "name": "BREAD",
+      "amount": "2.99"
+    },
+    {
+      "name": "EGGS",
+      "amount": "3.49"
+    }
+  ],
+  "summaryLines": [],
+  "footerLines": [],
+  "expected": {
+    "file": "publix-missing-total.png",
+    "merchantKey": "publix",
+    "date": "2026-12-03",
+    "totalMinor": null,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "missing-total"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "unknown-deli",
+  "headerLines": [
+    "JOE'S CORNER DELI",
+    "12 OAK ST",
+    "12/19/2026 12:30"
+  ],
+  "items": [
+    {
+      "name": "TURKEY SANDWICH",
+      "amount": "9.50"
+    },
+    {
+      "name": "SODA",
+      "amount": "1.75"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 11.25",
+    "TAX 0.90",
+    "TOTAL 12.15"
+  ],
+  "footerLines": [],
+  "expected": {
+    "file": "unknown-deli.png",
+    "merchantKey": null,
+    "date": "2026-12-19",
+    "totalMinor": 1215,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "unknown-merchant"
+    ]
+  }
+}

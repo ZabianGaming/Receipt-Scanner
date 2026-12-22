@@ -1,0 +1,35 @@
+{
+  "id": "lowes-basic",
+  "headerLines": [
+    "LOWE'S",
+    "850 COBB PKWY",
+    "12/07/2026 08:15"
+  ],
+  "items": [
+    {
+      "name": "LIGHT BULB 4PK",
+      "amount": "9.98"
+    },
+    {
+      "name": "EXTENSION CORD",
+      "amount": "15.48"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 25.46",
+    "TAX 1.78",
+    "TOTAL 27.24"
+  ],
+  "footerLines": [],
+  "expected": {
+    "file": "lowes-basic.png",
+    "merchantKey": "lowes",
+    "date": "2026-12-07",
+    "totalMinor": 2724,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "hardware"
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "shell-cash-change",
+  "headerLines": [
+    "SHELL",
+    "STATION 0042",
+    "12/10/2026 07:55"
+  ],
+  "items": [
+    {
+      "name": "UNLEADED 10.123 GAL",
+      "amount": "35.35"
+    }
+  ],
+  "summaryLines": [
+    "TOTAL 35.35",
+    "CASH 40.00",
+    "CHANGE 4.65"
+  ],
+  "footerLines": [
+    "THANK YOU"
+  ],
+  "expected": {
+    "file": "shell-cash-change.png",
+    "merchantKey": "shell",
+    "date": "2026-12-10",
+    "totalMinor": 3535,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "gas"
+    ]
+  }
+}

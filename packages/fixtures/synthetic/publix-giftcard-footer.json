@@ -1,0 +1,45 @@
+{
+  "id": "publix-giftcard-footer",
+  "headerLines": [
+    "PUBLIX",
+    "3500 PEACHTREE RD",
+    "ATLANTA GA",
+    "DEC 05, 2026 6:12 PM"
+  ],
+  "items": [
+    {
+      "name": "PUBLIX 2% MILK",
+      "amount": "3.89"
+    },
+    {
+      "name": "DELI SUB",
+      "amount": "8.99"
+    },
+    {
+      "name": "BANANAS",
+      "amount": "1.42"
+    }
+  ],
+  "summaryLines": [
+    "ORDER TOTAL 14.30",
+    "SALES TAX 0.29",
+    "GRAND TOTAL 14.59",
+    "CREDIT 14.59"
+  ],
+  "footerLines": [
+    "HOME DEPOT GIFT CARDS ACCEPTED HERE",
+    "SAVE ON EVERY VISIT"
+  ],
+  "expected": {
+    "file": "publix-giftcard-footer.png",
+    "merchantKey": "publix",
+    "date": "2026-12-05",
+    "totalMinor": 1459,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "grocery",
+      "distractor-merchant"
+    ]
+  }
+}

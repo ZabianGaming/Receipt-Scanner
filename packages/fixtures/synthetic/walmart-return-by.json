@@ -1,0 +1,41 @@
+{
+  "id": "walmart-return-by",
+  "headerLines": [
+    "WALMART",
+    "SAVE MONEY. LIVE BETTER.",
+    "(404) 555-0199",
+    "12/05/2026 10:22"
+  ],
+  "items": [
+    {
+      "name": "PAPER TOWELS",
+      "amount": "18.97"
+    },
+    {
+      "name": "DISH SOAP",
+      "amount": "3.47"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 22.44",
+    "TAX 1.57",
+    "TOTAL 24.01",
+    "DEBIT TEND 24.01",
+    "CHANGE DUE 0.00"
+  ],
+  "footerLines": [
+    "RETURN BY 03/05/2027",
+    "ITEMS SOLD 2"
+  ],
+  "expected": {
+    "file": "walmart-return-by.png",
+    "merchantKey": "walmart",
+    "date": "2026-12-05",
+    "totalMinor": 2401,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "distractor-date"
+    ]
+  }
+}

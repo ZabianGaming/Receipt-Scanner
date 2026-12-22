@@ -1,0 +1,33 @@
+{
+  "id": "target-zero-total",
+  "headerLines": [
+    "TARGET",
+    "12/18/2026 16:40"
+  ],
+  "items": [
+    {
+      "name": "GIFT ITEM",
+      "amount": "10.00"
+    },
+    {
+      "name": "GIFT CARD REDEEMED",
+      "amount": "-10.00"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 0.00",
+    "TOTAL 0.00"
+  ],
+  "footerLines": [],
+  "expected": {
+    "file": "target-zero-total.png",
+    "merchantKey": "target",
+    "date": "2026-12-18",
+    "totalMinor": 0,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "zero-total"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "home-depot-store-number",
+  "headerLines": [
+    "HOME DEPOT #0254",
+    "100 MAIN ST",
+    "MARIETTA, GA 30060",
+    "11/02/26 09:41 AM"
+  ],
+  "items": [
+    {
+      "name": "2X4 STUD 8FT",
+      "amount": "3.98"
+    },
+    {
+      "name": "2X4 STUD 8FT",
+      "amount": "3.98"
+    },
+    {
+      "name": "DECK STAIN GAL",
+      "amount": "34.98"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 42.94",
+    "SALES TAX 2.58",
+    "TOTAL 45.52"
+  ],
+  "footerLines": [
+    "THANK YOU"
+  ],
+  "expected": {
+    "file": "home-depot-store-number.png",
+    "merchantKey": "home-depot",
+    "date": "2026-11-02",
+    "totalMinor": 4552,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "hardware",
+      "two-digit-year"
+    ]
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "id": "publix-long-grocery",
+  "headerLines": [
+    "PUBLIX SUPER MARKETS",
+    "1 FOOD WAY",
+    "12/16/2026 18:02"
+  ],
+  "items": [
+    {
+      "name": "MILK 2% 1",
+      "amount": "0.99"
+    },
+    {
+      "name": "BREAD WHEAT 2",
+      "amount": "2.36"
+    },
+    {
+      "name": "EGGS LG 12CT 3",
+      "amount": "3.73"
+    },
+    {
+      "name": "BANANAS 4",
+      "amount": "5.10"
+    },
+    {
+      "name": "APPLES GALA 5",
+      "amount": "6.47"
+    },
+    {
+      "name": "CHEESE CHED 6",
+      "amount": "7.84"
+    },
+    {
+      "name": "YOGURT 7",
+      "amount": "9.21"
+    },
+    {
+      "name": "COFFEE 8",
+      "amount": "1.58"
+    },
+    {
+      "name": "RICE 2LB 9",
+      "amount": "2.95"
+    },
+    {
+      "name": "PASTA 10",
+      "amount": "4.32"
+    },
+    {
+      "name": "MILK 2% 11",
+      "amount": "5.69"
+    },
+    {
+      "name": "BREAD WHEAT 12",
+      "amount": "7.06"
+    },
+    {
+      "name": "EGGS LG 12CT 13",
+      "amount": "8.43"
+    },
+    {
+      "name": "BANANAS 14",
+      "amount": "9.80"
+    },
+    {
+      "name": "APPLES GALA 15",
+      "amount": "2.17"
+    },
+    {
+      "name": "CHEESE CHED 16",
+      "amount": "3.54"
+    },
+    {
+      "name": "YOGURT 17",
+      "amount": "4.91"
+    },
+    {
+      "name": "COFFEE 18",
+      "amount": "6.28"
+    },
+    {
+      "name": "RICE 2LB 19",
+      "amount": "7.65"
+    },
+    {
+      "name": "PASTA 20",
+      "amount": "9.02"
+    },
+    {
+      "name": "MILK 2% 21",
+      "amount": "1.39"
+    },
+    {
+      "name": "BREAD WHEAT 22",
+      "amount": "2.76"
+    },
+    {
+      "name": "EGGS LG 12CT 23",
+      "amount": "4.13"
+    },
+    {
+      "name": "BANANAS 24",
+      "amount": "5.50"
+    },
+    {
+      "name": "APPLES GALA 25",
+      "amount": "6.87"
+    },
+    {
+      "name": "CHEESE CHED 26",
+      "amount": "8.24"
+    },
+    {
+      "name": "YOGURT 27",
+      "amount": "9.61"
+    },
+    {
+      "name": "COFFEE 28",
+      "amount": "1.98"
+    },
+    {
+      "name": "RICE 2LB 29",
+      "amount": "3.35"
+    },
+    {
+      "name": "PASTA 30",
+      "amount": "4.72"
+    },
+    {
+      "name": "MILK 2% 31",
+      "amount": "6.09"
+    },
+    {
+      "name": "BREAD WHEAT 32",
+      "amount": "7.46"
+    },
+    {
+      "name": "EGGS LG 12CT 33",
+      "amount": "8.83"
+    },
+    {
+      "name": "BANANAS 34",
+      "amount": "1.20"
+    },
+    {
+      "name": "APPLES GALA 35",
+      "amount": "2.57"
+    },
+    {
+      "name": "CHEESE CHED 36",
+      "amount": "3.94"
+    },
+    {
+      "name": "YOGURT 37",
+      "amount": "5.31"
+    },
+    {
+      "name": "COFFEE 38",
+      "amount": "6.68"
+    },
+    {
+      "name": "RICE 2LB 39",
+      "amount": "8.05"
+    },
+    {
+      "name": "PASTA 40",
+      "amount": "9.42"
+    },
+    {
+      "name": "MILK 2% 41",
+      "amount": "1.79"
+    },
+    {
+      "name": "BREAD WHEAT 42",
+      "amount": "3.16"
+    },
+    {
+      "name": "EGGS LG 12CT 43",
+      "amount": "4.53"
+    },
+    {
+      "name": "BANANAS 44",
+      "amount": "5.90"
+    },
+    {
+      "name": "APPLES GALA 45",
+      "amount": "7.27"
+    },
+    {
+      "name": "CHEESE CHED 46",
+      "amount": "8.64"
+    },
+    {
+      "name": "YOGURT 47",
+      "amount": "1.01"
+    },
+    {
+      "name": "COFFEE 48",
+      "amount": "2.38"
+    },
+    {
+      "name": "RICE 2LB 49",
+      "amount": "3.75"
+    },
+    {
+      "name": "PASTA 50",
+      "amount": "5.12"
+    },
+    {
+      "name": "MILK 2% 51",
+      "amount": "6.49"
+    },
+    {
+      "name": "BREAD WHEAT 52",
+      "amount": "7.86"
+    },
+    {
+      "name": "EGGS LG 12CT 53",
+      "amount": "9.23"
+    },
+    {
+      "name": "BANANAS 54",
+      "amount": "1.60"
+    },
+    {
+      "name": "APPLES GALA 55",
+      "amount": "2.97"
+    },
+    {
+      "name": "CHEESE CHED 56",
+      "amount": "4.34"
+    },
+    {
+      "name": "YOGURT 57",
+      "amount": "5.71"
+    },
+    {
+      "name": "COFFEE 58",
+      "amount": "7.08"
+    },
+    {
+      "name": "RICE 2LB 59",
+      "amount": "8.45"
+    },
+    {
+      "name": "PASTA 60",
+      "amount": "9.82"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 324.30",
+    "TAX 6.49",
+    "TOTAL 330.79"
+  ],
+  "footerLines": [
+    "THANK YOU"
+  ],
+  "expected": {
+    "file": "publix-long-grocery.png",
+    "merchantKey": "publix",
+    "date": "2026-12-16",
+    "totalMinor": 33079,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "long"
+    ]
+  }
+}

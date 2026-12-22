@@ -1,0 +1,32 @@
+{
+  "id": "lowes-refund",
+  "headerLines": [
+    "LOWE'S HOME CENTERS",
+    "STORE 0602",
+    "12/14/2026 11:00"
+  ],
+  "items": [
+    {
+      "name": "RETURN: CAULK GUN",
+      "amount": "-24.97"
+    }
+  ],
+  "summaryLines": [
+    "REFUND TOTAL -24.97",
+    "VISA CREDIT 24.97"
+  ],
+  "footerLines": [
+    "RETURN COMPLETED"
+  ],
+  "expected": {
+    "file": "lowes-refund.png",
+    "merchantKey": "lowes",
+    "date": "2026-12-14",
+    "totalMinor": -2497,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "refund"
+    ]
+  }
+}

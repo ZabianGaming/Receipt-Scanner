@@ -1,0 +1,42 @@
+{
+  "id": "costco-member-since",
+  "headerLines": [
+    "COSTCO WHOLESALE",
+    "BROOKHAVEN #1234",
+    "12/01/2026 17:30"
+  ],
+  "items": [
+    {
+      "name": "KS WATER 40PK",
+      "amount": "4.49"
+    },
+    {
+      "name": "ROTISSERIE CHKN",
+      "amount": "4.99"
+    },
+    {
+      "name": "PAPER TOWEL 12",
+      "amount": "21.99"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 31.47",
+    "TAX 0.70",
+    "**** TOTAL 32.17"
+  ],
+  "footerLines": [
+    "MEMBER SINCE 01/01/2019",
+    "TOTAL NUMBER OF ITEMS SOLD = 3"
+  ],
+  "expected": {
+    "file": "costco-member-since.png",
+    "merchantKey": "costco",
+    "date": "2026-12-01",
+    "totalMinor": 3217,
+    "currency": "USD",
+    "tags": [
+      "clean",
+      "distractor-date"
+    ]
+  }
+}

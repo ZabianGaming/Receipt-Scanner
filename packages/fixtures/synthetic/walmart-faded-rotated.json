@@ -1,0 +1,40 @@
+{
+  "id": "walmart-faded-rotated",
+  "headerLines": [
+    "WALMART",
+    "12/11/2026 19:47"
+  ],
+  "items": [
+    {
+      "name": "LAUNDRY PODS",
+      "amount": "13.97"
+    },
+    {
+      "name": "SPONGES",
+      "amount": "2.97"
+    }
+  ],
+  "summaryLines": [
+    "SUBTOTAL 16.94",
+    "TAX 1.19",
+    "TOTAL 18.13"
+  ],
+  "footerLines": [
+    "RETURN BY 03/11/2027"
+  ],
+  "expected": {
+    "file": "walmart-faded-rotated.png",
+    "merchantKey": "walmart",
+    "date": "2026-12-11",
+    "totalMinor": 1813,
+    "currency": "USD",
+    "tags": [
+      "degraded"
+    ]
+  },
+  "style": {
+    "width": "narrow",
+    "faded": true,
+    "rotateDeg": 4
+  }
+}
