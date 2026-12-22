@@ -6,13 +6,14 @@ import { parseLabels, type FixtureLabel } from '@receipts/ocr-eval';
 import { TESSERACT_JS_VERSION, tesseractFactory } from '@receipts/ocr-tesseract';
 import { LAB_CATALOG } from './catalog.ts';
 import { runPipeline } from './pipeline.ts';
-import { reportsByVariant, type LabRunRecord } from './report.ts';
-import { resultRow, summaryTable } from './ui.ts';
+import { archiveSummary, reportsByVariant, type LabRunRecord } from './report.ts';
+import { archiveSummaryLine, resultRow, summaryTable } from './ui.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const imagesInput = $<HTMLInputElement>('images');
 const labelsInput = $<HTMLInputElement>('labels');
 const variantSelect = $<HTMLSelectElement>('variant');
+const archiveInput = $<HTMLInputElement>('archive');
 const runButton = $<HTMLButtonElement>('run');
 const cancelButton = $<HTMLButtonElement>('cancel');
 const exportButton = $<HTMLButtonElement>('export');
@@ -29,6 +30,7 @@ const assetBaseUrl = `${import.meta.env.BASE_URL}ocr/tesseract/${TESSERACT_JS_VE
 let records: LabRunRecord[] = [];
 let labels: FixtureLabel[] = [];
 let controller: AbortController | null = null;
+let archiveUrls: string[] = [];
 
 function today(): PurchaseDate {
   const d = new Date();
@@ -50,7 +52,8 @@ async function readLabels(): Promise<FixtureLabel[]> {
 }
 
 function renderSummary(): void {
-  summary.replaceChildren(summaryTable(reportsByVariant(records, labels, LAB_CATALOG.merchants)));
+  const line = archiveSummaryLine(archiveSummary(records));
+  summary.replaceChildren(summaryTable(reportsByVariant(records, labels, LAB_CATALOG.merchants)), ...(line ? [line] : []));
 }
 
 function setRunning(running: boolean): void {
@@ -75,6 +78,8 @@ async function run(): Promise<void> {
   const variants: PreprocessVariant[] = choice === 'all' ? PREPROCESS_VARIANTS : [choice];
   const byFile = new Map(labels.map((l) => [l.file, l]));
   records = [];
+  for (const url of archiveUrls) URL.revokeObjectURL(url);
+  archiveUrls = [];
   tbody.replaceChildren();
   renderSummary();
   controller = new AbortController();
@@ -85,7 +90,13 @@ async function run(): Promise<void> {
     for (const file of files) {
       if (controller.signal.aborted) break outer;
       const prefix = `${done + 1}/${total} ${file.name} (${variant})`;
+      let archiveUrl: string | undefined;
       const record = await runPipeline(file, {
+        archive: archiveInput.checked,
+        onArchive: (blob) => {
+          archiveUrl = URL.createObjectURL(blob);
+          archiveUrls.push(archiveUrl);
+        },
         engine,
         variant,
         catalog: LAB_CATALOG,
@@ -96,7 +107,7 @@ async function run(): Promise<void> {
       });
       if (record.error?.stage === 'ocr') engineReady = false;
       records.push(record);
-      const row = resultRow(record, byFile.get(record.file));
+      const row = resultRow(record, byFile.get(record.file), archiveUrl);
       tbody.append(row, row.detailRow);
       done += 1;
       renderSummary();
@@ -116,6 +127,7 @@ function exportResults(): void {
     memory: memory ? { usedJSHeapSize: memory.usedJSHeapSize, jsHeapSizeLimit: memory.jsHeapSizeLimit } : null,
     labelsProvided: labels.length,
     reports: reportsByVariant(records, labels, LAB_CATALOG.merchants),
+    archive: archiveSummary(records),
     runs: records.map(({ ocr: _ocr, recognition, ...rest }) => ({
       ...rest,
       merchantStatus: recognition?.merchant.status ?? null,

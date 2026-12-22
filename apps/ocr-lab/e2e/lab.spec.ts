@@ -19,6 +19,7 @@ test('runs the synthetic corpus locally and exports results', async ({ page, bas
   await page.getByLabel('Receipt images').setInputFiles(pngs);
   await page.getByLabel('Labels (labels.json)').setInputFiles(join(IMAGES, 'labels.json'));
   await page.getByLabel('Preprocessing').selectOption('gray-contrast');
+  await expect(page.getByLabel('Also test the archive copy')).toBeChecked();
   await page.getByRole('button', { name: 'Run OCR' }).click();
 
   const summary = page.getByTestId('summary');
@@ -34,6 +35,15 @@ test('runs the synthetic corpus locally and exports results', async ({ page, bas
   expect(exported.runs).toHaveLength(pngs.length);
   expect(exported.reports['gray-contrast'].n).toBe(pngs.length);
   expect(exported.engine.id).toBe('tesseract');
+
+  // The archive copy (cropped, resized grayscale JPEG) is read again. The synthetic text is
+  // smaller than the archive target (~14 vs ~25 px per character), so one receipt may flip;
+  // the real check is the iPhone run on real receipts (ADR 0004).
+  const archived = exported.reports['gray-contrast · archive copy'];
+  expect(archived.n).toBe(pngs.length);
+  expect(archived.allThree.correct).toBeGreaterThanOrEqual(exported.reports['gray-contrast'].allThree.correct - 1);
+  expect(exported.archive).toMatchObject({ n: pngs.length, errors: 0 });
+  await expect(summary).toContainText('Archive copy');
 
   expect(foreign).toEqual([]);
 });

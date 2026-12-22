@@ -1,6 +1,7 @@
 import type { PreparedReceiptImage } from '@receipts/ocr-core';
+import { ARCHIVE_SETTINGS, archiveTargetSize, findReceiptBounds, padBox, type ArchiveSettings, type CropBox } from './archive.ts';
 import { computeTargetSize, IMAGE_LIMITS, type ImageLimits } from './limits.ts';
-import { applyVariant } from './ops.ts';
+import { applyVariant, toGrayscale } from './ops.ts';
 import type { PreprocessVariant, RasterImage } from './raster.ts';
 
 export class DecodeError extends Error {
@@ -86,4 +87,62 @@ export async function prepareForOcr(
     decodeMs: t1 - t0,
     preprocessMs: t2 - t1,
   };
+}
+
+export interface ArchiveCopy {
+  blob: Blob;
+  width: number;
+  height: number;
+  /** The region of the decoded image that was kept (the whole image when not cropped). */
+  box: CropBox;
+  cropped: boolean;
+  capped: boolean;
+  cropConfidence: number | null;
+  ms: number;
+}
+
+/**
+ * The image that is stored instead of the original (ADR 0004): cropped to the receipt with
+ * padding when the receipt can be found confidently, else the whole frame; the receipt's
+ * width scaled to `targetWidth`; grayscale JPEG. EXIF orientation is applied by the browser.
+ */
+export async function makeArchiveCopy(file: Blob, settings: ArchiveSettings = ARCHIVE_SETTINGS): Promise<ArchiveCopy> {
+  const t0 = performance.now();
+  const decoded = await decodeToRaster(file);
+  const raster = settings.grayscale ? toGrayscale(decoded) : decoded;
+  const found = findReceiptBounds(raster);
+  const box = found ? padBox(found.box, raster.width, raster.height, settings.padFraction) : { x: 0, y: 0, width: raster.width, height: raster.height };
+  const size = archiveTargetSize(box.width, box.height, settings);
+
+  const source = document.createElement('canvas');
+  source.width = raster.width;
+  source.height = raster.height;
+  const target = document.createElement('canvas');
+  target.width = size.width;
+  target.height = size.height;
+  try {
+    const sctx = source.getContext('2d');
+    const tctx = target.getContext('2d');
+    if (!sctx || !tctx) throw new Error('Canvas is unavailable on this device');
+    sctx.putImageData(new ImageData(new Uint8ClampedArray(raster.data), raster.width, raster.height), 0, 0);
+    tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(source, box.x, box.y, box.width, box.height, 0, 0, size.width, size.height);
+    const blob = await new Promise<Blob | null>((resolve) => target.toBlob(resolve, 'image/jpeg', settings.jpegQuality));
+    if (!blob) throw new Error('JPEG encoding failed');
+    return {
+      blob,
+      width: size.width,
+      height: size.height,
+      box,
+      cropped: !!found,
+      capped: size.capped,
+      cropConfidence: found?.confidence ?? null,
+      ms: performance.now() - t0,
+    };
+  } finally {
+    source.width = 0;
+    source.height = 0;
+    target.width = 0;
+    target.height = 0;
+  }
 }

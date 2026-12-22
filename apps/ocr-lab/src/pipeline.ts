@@ -1,9 +1,9 @@
 import { purchaseDateToIso, sha256Hex, type PurchaseDate } from '@receipts/domain';
-import { DecodeError, prepareForOcr, type PreprocessVariant } from '@receipts/image-processing';
+import { DecodeError, makeArchiveCopy, prepareForOcr, type PreprocessVariant } from '@receipts/image-processing';
 import { recognizeReceipt, type MerchantCatalog } from '@receipts/merchant-profiles';
 import type { OcrEngine } from '@receipts/ocr-core';
 import type { Stage } from '@receipts/ocr-eval';
-import type { LabRunRecord } from './report.ts';
+import { textAgreement, type ArchiveRun, type LabRunRecord } from './report.ts';
 
 export interface PipelineContext {
   engine: OcrEngine;
@@ -11,7 +11,11 @@ export interface PipelineContext {
   catalog: MerchantCatalog;
   scanDate: PurchaseDate;
   signal?: AbortSignal;
-  onStage?: (stage: Stage | 'hash' | 'done') => void;
+  onStage?: (stage: Stage | 'hash' | 'archive' | 'done') => void;
+  /** Also make the archive copy (ADR 0004) and read it again, to compare with the original. */
+  archive?: boolean;
+  /** Receives the archive JPEG so the page can show it; it is not part of the exported record. */
+  onArchive?: (blob: Blob) => void;
   /** Called once before the first recognize; its duration is reported as ocrInitMs. */
   ensureEngine: () => Promise<number>;
 }
@@ -75,7 +79,55 @@ export async function runPipeline(file: File, ctx: PipelineContext): Promise<Lab
   } catch (e) {
     record.error = { stage, message: message(e) };
   }
+  if (ctx.archive && !record.error && !ctx.signal?.aborted) record.archive = await runArchive(file, record.ocrText, ctx);
   record.timings.totalMs = performance.now() - start;
   ctx.onStage?.('done');
   return record;
+}
+
+/** Makes the archive copy and runs the same OCR + parse on it. Never throws. */
+async function runArchive(file: File, originalText: string, ctx: PipelineContext): Promise<ArchiveRun> {
+  const run: ArchiveRun = {
+    bytes: 0,
+    width: 0,
+    height: 0,
+    cropped: false,
+    capped: false,
+    cropConfidence: null,
+    merchantKey: null,
+    date: null,
+    totalMinor: null,
+    ocrText: '',
+    timings: {},
+  };
+  let stage: Stage = 'preprocess';
+  try {
+    ctx.onStage?.('archive');
+    const copy = await makeArchiveCopy(file);
+    Object.assign(run, {
+      bytes: copy.blob.size,
+      width: copy.width,
+      height: copy.height,
+      cropped: copy.cropped,
+      capped: copy.capped,
+      cropConfidence: copy.cropConfidence,
+    });
+    run.timings.archiveMs = copy.ms;
+    ctx.onArchive?.(copy.blob);
+    const prepared = await prepareForOcr(copy.blob, ctx.variant);
+    stage = 'ocr';
+    const t0 = performance.now();
+    const ocr = await ctx.engine.recognize(prepared, ctx.signal ? { signal: ctx.signal } : {});
+    run.timings.ocrMs = performance.now() - t0;
+    run.ocrText = ocr.text;
+    run.textAgreement = textAgreement(originalText, ocr.text);
+    stage = 'parser';
+    const recognition = recognizeReceipt(ocr, ctx.catalog, { scanDate: ctx.scanDate });
+    run.merchantKey = recognition.merchant.merchantKey;
+    run.date = recognition.parse.date.value ? purchaseDateToIso(recognition.parse.date.value.date) : null;
+    run.totalMinor = recognition.parse.total.value?.minor ?? null;
+  } catch (e) {
+    run.error = { stage, message: message(e) };
+  }
+  return run;
 }

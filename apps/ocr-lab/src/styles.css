@@ -38,6 +38,8 @@ p.lead { margin: 0 0 16px; color: var(--muted); }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
 .field { display: grid; gap: 4px; margin-bottom: 14px; }
 .field label { font-weight: 600; }
+.field label.check { display: flex; align-items: center; gap: 8px; }
+.field label.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
 input[type="file"], select { font: inherit; color: inherit; max-width: 100%; }
 select { min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }

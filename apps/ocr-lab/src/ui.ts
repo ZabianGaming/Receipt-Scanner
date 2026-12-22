@@ -1,6 +1,6 @@
 import { formatMoney } from '@receipts/domain';
 import type { AccuracyReport, FixtureLabel } from '@receipts/ocr-eval';
-import type { LabRunRecord } from './report.ts';
+import type { ArchiveSummary, LabRunRecord } from './report.ts';
 
 type Attrs = Record<string, string>;
 
@@ -15,6 +15,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+const kb = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`);
 const ms = (v: number | undefined) => (v === undefined ? '' : `${Math.round(v)}`);
 const pct = (r: { rate: number; correct: number; total: number }) =>
   `${Math.round(r.rate * 100)}% (${r.correct}/${r.total})`;
@@ -29,9 +30,25 @@ function mark(ok: boolean | null): HTMLElement {
 }
 
 /** A result row plus its expandable detail row (append both). */
+function archiveCell(r: LabRunRecord, archiveUrl: string | undefined): HTMLElement {
+  const a = r.archive;
+  if (!a) return el('td', { class: 'muted small' }, '—');
+  if (a.error) return el('td', { class: 'small bad' }, `Error in ${a.error.stage}`);
+  const same = a.merchantKey === r.merchantKey && a.date === r.date && a.totalMinor === r.totalMinor;
+  return el(
+    'td',
+    { class: 'small', 'data-testid': 'archive-cell' },
+    `${kb(a.bytes)} of ${kb(r.bytes)}`,
+    el('div', { class: same ? 'ok' : 'bad' }, same ? 'Same fields' : 'Fields differ'),
+    el('div', { class: 'muted' }, `${a.width}×${a.height}${a.cropped ? ', cropped' : ''}${a.capped ? ', scaled to fit' : ''}`),
+    archiveUrl ? el('a', { href: archiveUrl, target: '_blank', rel: 'noopener' }, 'View copy') : null,
+  );
+}
+
 export function resultRow(
   r: LabRunRecord,
   label: FixtureLabel | undefined,
+  archiveUrl?: string,
 ): HTMLTableRowElement & { detailRow: HTMLTableRowElement } {
   const currency = r.recognition?.parse.total.value?.currency ?? label?.currency ?? 'USD';
   const check = (a: unknown, b: unknown) => (label ? a === b : null);
@@ -49,6 +66,7 @@ export function resultRow(
     ),
     el('td', { class: 'num' }, ms(r.timings.ocrMs)),
     el('td', { class: 'num' }, ms(r.timings.totalMs)),
+    archiveCell(r, archiveUrl),
   );
   const details = el(
     'details',
@@ -56,8 +74,16 @@ export function resultRow(
     el('summary', {}, r.error ? `Error in ${r.error.stage}: ${r.error.message}` : 'Raw OCR text'),
     el('pre', {}, r.ocrText || '(none)'),
     r.recognition?.parse.warnings.length ? el('p', { class: 'muted small' }, `Parser warnings: ${r.recognition.parse.warnings.join('; ')}`) : null,
+    r.archive
+      ? el(
+          'details',
+          {},
+          el('summary', {}, r.archive.error ? `Archive copy error: ${r.archive.error.message}` : 'Archive copy OCR text'),
+          el('pre', {}, r.archive.ocrText || '(none)'),
+        )
+      : null,
   );
-  const detailRow = el('tr', { class: 'detail' }, el('td', { colspan: '7' }, details));
+  const detailRow = el('tr', { class: 'detail' }, el('td', { colspan: '8' }, details));
   return Object.assign(row, { detailRow });
 }
 
@@ -91,4 +117,17 @@ export function summaryTable(reports: Partial<Record<string, AccuracyReport>>): 
     ),
   );
   return el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows));
+}
+
+/** One line comparing the archive copies with the originals. */
+export function archiveSummaryLine(s: ArchiveSummary): HTMLElement | null {
+  if (s.n === 0) return null;
+  const agreement = s.medianTextAgreement === null ? '' : `; median OCR text agreement ${Math.round(s.medianTextAgreement * 100)}%`;
+  return el(
+    'p',
+    { class: 'small' },
+    `Archive copy: ${s.n} receipts, ${kb(s.originalBytes)} → ${kb(s.archiveBytes)} (${Math.round(s.ratio * 100)}% of original size); ` +
+      `${s.cropped} cropped, ${s.capped} scaled to fit; same merchant, date and total as the original: ${s.sameFields}/${s.n}` +
+      `${s.errors ? `; ${s.errors} errors` : ''}${agreement}.`,
+  );
 }

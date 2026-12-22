@@ -31,6 +31,10 @@
           </select>
           <p class="hint">"Compare all" runs every image once per method so they can be compared.</p>
         </div>
+        <div class="field">
+          <label class="check"><input id="archive" type="checkbox" checked /> Also test the archive copy</label>
+          <p class="hint">Makes the copy that would be stored (cropped to the receipt, about 1100 px wide, JPEG), reads it again and compares it with the original. Use "View copy" to check it by eye.</p>
+        </div>
         <div class="actions">
           <button id="run" class="primary" type="button">Run OCR</button>
           <button id="cancel" type="button">Cancel</button>
@@ -44,7 +48,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>File</th><th>Merchant</th><th>Date</th><th>Total</th><th>Expected</th><th>OCR ms</th><th>Total ms</th></tr>
+            <tr><th>File</th><th>Merchant</th><th>Date</th><th>Total</th><th>Expected</th><th>OCR ms</th><th>Total ms</th><th>Archive copy</th></tr>
           </thead>
           <tbody id="results"></tbody>
         </table>
