@@ -1,0 +1,20 @@
+{
+  "id": "home-depot-default",
+  "merchantKey": "home-depot",
+  "version": 1,
+  "identity": {
+    "aliases": ["HOME DEPOT", "THE HOME DEPOT", "HOMEDEPOT.COM"],
+    "headerWeight": 3,
+    "excludeContexts": ["coupon", "advertisement"]
+  },
+  "fields": {
+    "date": { "preferRegions": ["header", "transaction"], "formats": ["MM/DD/YYYY", "MM/DD/YY"] },
+    "total": {
+      "positiveLabels": ["TOTAL", "TOTAL SALE", "GRAND TOTAL"],
+      "excludeLabels": ["SUBTOTAL", "TOTAL SAVINGS", "CHANGE"],
+      "preferRegions": ["summary"],
+      "allowNegative": true
+    },
+    "storeNumber": { "labels": ["STORE", "STORE #"] }
+  }
+}

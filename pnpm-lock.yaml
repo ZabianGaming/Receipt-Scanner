@@ -20,6 +20,19 @@ importers:
 
   packages/domain: {}
 
+  packages/merchant-profiles:
+    dependencies:
+      '@receipts/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@receipts/receipt-parser':
+        specifier: workspace:*
+        version: link:../receipt-parser
+    devDependencies:
+      '@receipts/ocr-core':
+        specifier: workspace:*
+        version: link:../ocr-core
+
   packages/ocr-core:
     dependencies:
       '@receipts/domain':
