@@ -1,6 +1,16 @@
 import type { FixtureLabel } from '@receipts/ocr-eval';
 import { describe, expect, test } from 'vitest';
-import { archiveSummary, reportsByVariant, textAgreement, type ArchiveRun, type LabRunRecord } from './report.ts';
+import type { NormalizedOcrDocument } from '@receipts/domain';
+import {
+  archiveSummary,
+  medianCharWidth,
+  readability,
+  reportsByVariant,
+  resolutionSummary,
+  textAgreement,
+  type ArchiveRun,
+  type LabRunRecord,
+} from './report.ts';
 
 const label: FixtureLabel = { file: 'a.png', merchantKey: 'shell', date: '2026-12-10', totalMinor: 3535, currency: 'USD', tags: [] };
 
@@ -85,5 +95,56 @@ describe('archive copy comparison', () => {
     expect(textAgreement('TOTAL 35.35', 'T0TAL 35.36')).toBeCloseTo(1 - 2 / 11);
     expect(textAgreement('', '')).toBe(1);
     expect(textAgreement('abc', '')).toBe(0);
+  });
+});
+
+/** One-page OCR document whose words span the given fractions of a 1000 px wide page. */
+function doc(words: [string, number][], width = 1000): NormalizedOcrDocument {
+  return {
+    schemaVersion: 1,
+    engine: { id: 't', version: '1' },
+    language: 'eng',
+    text: words.map(([t]) => t).join(' '),
+    durationMs: 0,
+    warnings: [],
+    pages: [
+      {
+        index: 0,
+        width,
+        height: 2000,
+        lines: [{ text: '', words: words.map(([text, frac]) => ({ text, bbox: { x0: 0.1, y0: 0, x1: 0.1 + frac, y1: 0.01 } })) }],
+      },
+    ],
+  };
+}
+
+describe('character size', () => {
+  test('median character width in page pixels, from words of 3+ characters', () => {
+    // TOTAL: 0.1 × 1000 / 5 = 20 px; SUBTOTAL: 0.16 × 1000 / 8 = 20 px; CASH: 0.1 × 1000 / 4 = 25 px.
+    expect(medianCharWidth(doc([['TOTAL', 0.1], ['SUBTOTAL', 0.16], ['CASH', 0.1], ['$', 0.5]]))).toBe(20);
+  });
+
+  test('null when no word has a box', () => {
+    expect(medianCharWidth(doc([]))).toBeNull();
+  });
+
+  test('readability bands', () => {
+    expect(readability(null)).toBe('unknown');
+    expect(readability(8)).toBe('too small');
+    expect(readability(12)).toBe('marginal');
+    expect(readability(20)).toBe('ok');
+  });
+
+  test('summarizes capture and archive character sizes', () => {
+    const r = (capture: number | null, archived: number | null): LabRunRecord => ({
+      ...record('gray', 1),
+      charPx: { ocr: capture, capture },
+      archive: archived === null ? null : archive({ charPx: archived }),
+    });
+    expect(resolutionSummary([r(8, 7), r(12, 11), r(30, 22), r(null, null)])).toEqual({
+      n: 3,
+      capture: { 'too small': 1, marginal: 1, ok: 1, median: 12 },
+      archive: { 'too small': 1, marginal: 1, ok: 1, median: 11 },
+    });
   });
 });

@@ -13,8 +13,8 @@ export const ARCHIVE_SETTINGS = {
    * Store grayscale. In the desktop lab run, color JPEG artifacts around small digits caused
    * OCR misreads (12/16 synthetic receipts fully right vs 16/16 for the PNG originals);
    * grayscale at the same quality gave 15/16 and smaller files. Quality 0.9 was not better
-   * (14/16): the synthetic text (~14 px per character) is below the archive target
-   * (~25 px), where single reads flip on small encoding changes. See ADR 0004.
+   * (14/16): the synthetic text (~16 px per character) is below the archive target
+   * (~24 px), where single reads flip on small encoding changes. See ADR 0004.
    */
   grayscale: true,
   /** Padding added on each side of a detected receipt, as a fraction of its size. */

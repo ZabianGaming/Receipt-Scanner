@@ -3,7 +3,7 @@ import { DecodeError, makeArchiveCopy, prepareForOcr, type PreprocessVariant } f
 import { recognizeReceipt, type MerchantCatalog } from '@receipts/merchant-profiles';
 import type { OcrEngine } from '@receipts/ocr-core';
 import type { Stage } from '@receipts/ocr-eval';
-import { textAgreement, type ArchiveRun, type LabRunRecord } from './report.ts';
+import { medianCharWidth, textAgreement, type ArchiveRun, type LabRunRecord } from './report.ts';
 
 export interface PipelineContext {
   engine: OcrEngine;
@@ -66,6 +66,11 @@ export async function runPipeline(file: File, ctx: PipelineContext): Promise<Lab
     record.timings.ocrMs = performance.now() - t1;
     record.ocr = ocr;
     record.ocrText = ocr.text;
+    const charPx = medianCharWidth(ocr);
+    record.charPx = {
+      ocr: charPx,
+      capture: charPx === null ? null : (charPx * prepared.source.width) / prepared.decoded.width,
+    };
 
     stage = 'parser';
     ctx.onStage?.('parser');
@@ -120,6 +125,9 @@ async function runArchive(file: File, originalText: string, ctx: PipelineContext
     const ocr = await ctx.engine.recognize(prepared, ctx.signal ? { signal: ctx.signal } : {});
     run.timings.ocrMs = performance.now() - t0;
     run.ocrText = ocr.text;
+    const charPx = medianCharWidth(ocr);
+    // OCR may read a bounded version of the copy; convert back to archive-copy pixels.
+    run.charPx = charPx === null ? null : (charPx * copy.width) / prepared.width;
     run.textAgreement = textAgreement(originalText, ocr.text);
     stage = 'parser';
     const recognition = recognizeReceipt(ocr, ctx.catalog, { scanDate: ctx.scanDate });

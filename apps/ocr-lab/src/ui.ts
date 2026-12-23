@@ -1,6 +1,6 @@
 import { formatMoney } from '@receipts/domain';
 import type { AccuracyReport, FixtureLabel } from '@receipts/ocr-eval';
-import type { ArchiveSummary, LabRunRecord } from './report.ts';
+import { readability, type ArchiveSummary, type LabRunRecord, type ResolutionSummary } from './report.ts';
 
 type Attrs = Record<string, string>;
 
@@ -30,6 +30,20 @@ function mark(ok: boolean | null): HTMLElement {
 }
 
 /** A result row plus its expandable detail row (append both). */
+const px = (v: number | null | undefined) => (typeof v === 'number' ? `${Math.round(v)} px` : 'unknown');
+
+/** Character width as captured and in the archive copy, with a readability band. */
+function charSizeNote(r: LabRunRecord): HTMLElement | null {
+  if (!r.charPx) return null;
+  const band = readability(r.charPx.capture);
+  const archive = r.archive ? `, copy ${px(r.archive.charPx)}` : '';
+  return el(
+    'div',
+    { class: `small ${band === 'too small' ? 'bad' : 'muted'}` },
+    `Characters ${px(r.charPx.capture)}${archive} (${band})`,
+  );
+}
+
 function archiveCell(r: LabRunRecord, archiveUrl: string | undefined): HTMLElement {
   const a = r.archive;
   if (!a) return el('td', { class: 'muted small' }, '—');
@@ -55,7 +69,7 @@ export function resultRow(
   const row = el(
     'tr',
     { 'data-testid': 'result-row', ...(r.error ? { 'data-error-stage': r.error.stage } : {}) },
-    el('td', {}, r.file, el('div', { class: 'muted small' }, r.variant)),
+    el('td', {}, r.file, el('div', { class: 'muted small' }, r.variant), charSizeNote(r)),
     el('td', {}, r.merchantKey ?? r.recognition?.merchant.status ?? '—', ' ', mark(check(r.merchantKey, label?.merchantKey))),
     el('td', {}, r.date ?? 'unknown', ' ', mark(check(r.date, label?.date))),
     el('td', { class: 'num' }, money(r.totalMinor, currency), ' ', mark(check(r.totalMinor, label?.totalMinor))),
@@ -130,4 +144,13 @@ export function archiveSummaryLine(s: ArchiveSummary): HTMLElement | null {
       `${s.cropped} cropped, ${s.capped} scaled to fit; same merchant, date and total as the original: ${s.sameFields}/${s.n}` +
       `${s.errors ? `; ${s.errors} errors` : ''}${agreement}.`,
   );
+}
+
+/** One line on character size: how many receipts were captured with enough detail. */
+export function resolutionSummaryLine(s: ResolutionSummary): HTMLElement | null {
+  if (s.n === 0) return null;
+  const part = (label: string, b: ResolutionSummary['capture']) =>
+    `${label} median ${px(b.median)}: ${b.ok} ok, ${b.marginal} marginal, ${b['too small']} too small`;
+  const archive = s.archive.median === null ? '' : `; ${part('archive copy', s.archive)}`;
+  return el('p', { class: 'small' }, `Character size (${s.n} receipts): ${part('as captured', s.capture)}${archive}.`);
 }

@@ -26,7 +26,10 @@ async function loadImage(file: Blob): Promise<HTMLImageElement> {
  * Decodes an uploaded image (EXIF orientation applied by the browser) straight to the
  * bounded target size, so a 48 MP photo never needs a full-resolution canvas.
  */
-export async function decodeToRaster(file: Blob, limits: ImageLimits = IMAGE_LIMITS): Promise<RasterImage> {
+export async function decodeToRaster(
+  file: Blob,
+  limits: ImageLimits = IMAGE_LIMITS,
+): Promise<RasterImage & { sourceWidth: number; sourceHeight: number }> {
   const mime = file.type || 'unknown type';
   if (file.size > limits.maxBytes) {
     throw new DecodeError(`Image is too large (${Math.round(file.size / 1048576)} MB; limit ${limits.maxBytes / 1048576} MB)`);
@@ -49,7 +52,7 @@ export async function decodeToRaster(file: Blob, limits: ImageLimits = IMAGE_LIM
   const data = ctx.getImageData(0, 0, width, height).data;
   canvas.width = 0;
   canvas.height = 0;
-  return { width, height, data };
+  return { width, height, data, sourceWidth: img.naturalWidth, sourceHeight: img.naturalHeight };
 }
 
 export async function encodePng(img: RasterImage): Promise<Blob> {
@@ -71,7 +74,15 @@ export async function prepareForOcr(
   file: Blob,
   variant: PreprocessVariant,
   pageIndex = 0,
-): Promise<PreparedReceiptImage & { decoded: { width: number; height: number }; decodeMs: number; preprocessMs: number }> {
+): Promise<
+  PreparedReceiptImage & {
+    decoded: { width: number; height: number };
+    /** Pixel size of the received image before the decode bound. */
+    source: { width: number; height: number };
+    decodeMs: number;
+    preprocessMs: number;
+  }
+> {
   const t0 = performance.now();
   const raster = await decodeToRaster(file);
   const t1 = performance.now();
@@ -84,6 +95,7 @@ export async function prepareForOcr(
     height: processed.height,
     data,
     decoded: { width: raster.width, height: raster.height },
+    source: { width: raster.sourceWidth, height: raster.sourceHeight },
     decodeMs: t1 - t0,
     preprocessMs: t2 - t1,
   };

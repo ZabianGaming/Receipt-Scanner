@@ -6,8 +6,8 @@ import { parseLabels, type FixtureLabel } from '@receipts/ocr-eval';
 import { TESSERACT_JS_VERSION, tesseractFactory } from '@receipts/ocr-tesseract';
 import { LAB_CATALOG } from './catalog.ts';
 import { runPipeline } from './pipeline.ts';
-import { archiveSummary, reportsByVariant, type LabRunRecord } from './report.ts';
-import { archiveSummaryLine, resultRow, summaryTable } from './ui.ts';
+import { archiveSummary, reportsByVariant, resolutionSummary, type LabRunRecord } from './report.ts';
+import { archiveSummaryLine, resolutionSummaryLine, resultRow, summaryTable } from './ui.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const imagesInput = $<HTMLInputElement>('images');
@@ -52,8 +52,11 @@ async function readLabels(): Promise<FixtureLabel[]> {
 }
 
 function renderSummary(): void {
-  const line = archiveSummaryLine(archiveSummary(records));
-  summary.replaceChildren(summaryTable(reportsByVariant(records, labels, LAB_CATALOG.merchants)), ...(line ? [line] : []));
+  const lines = [archiveSummaryLine(archiveSummary(records)), resolutionSummaryLine(resolutionSummary(records))];
+  summary.replaceChildren(
+    summaryTable(reportsByVariant(records, labels, LAB_CATALOG.merchants)),
+    ...lines.filter((l): l is HTMLElement => l !== null),
+  );
 }
 
 function setRunning(running: boolean): void {
@@ -128,6 +131,7 @@ function exportResults(): void {
     labelsProvided: labels.length,
     reports: reportsByVariant(records, labels, LAB_CATALOG.merchants),
     archive: archiveSummary(records),
+    resolution: resolutionSummary(records),
     runs: records.map(({ ocr: _ocr, recognition, ...rest }) => ({
       ...rest,
       merchantStatus: recognition?.merchant.status ?? null,

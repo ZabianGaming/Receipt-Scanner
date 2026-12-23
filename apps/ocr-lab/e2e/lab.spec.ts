@@ -37,13 +37,20 @@ test('runs the synthetic corpus locally and exports results', async ({ page, bas
   expect(exported.engine.id).toBe('tesseract');
 
   // The archive copy (cropped, resized grayscale JPEG) is read again. The synthetic text is
-  // smaller than the archive target (~14 vs ~25 px per character), so one receipt may flip;
+  // smaller than the archive target (~16 vs ~24 px per character), so one receipt may flip;
   // the real check is the iPhone run on real receipts (ADR 0004).
   const archived = exported.reports['gray-contrast · archive copy'];
   expect(archived.n).toBe(pngs.length);
   expect(archived.allThree.correct).toBeGreaterThanOrEqual(exported.reports['gray-contrast'].allThree.correct - 1);
   expect(exported.archive).toMatchObject({ n: pngs.length, errors: 0 });
   await expect(summary).toContainText('Archive copy');
+
+  // Character size: synthetic receipts measure ~16 px per character, so all are measured and
+  // none is "too small" as captured or in the archive copy.
+  expect(exported.resolution.n).toBe(pngs.length);
+  expect(exported.resolution.capture['too small']).toBe(0);
+  expect(exported.resolution.archive.ok + exported.resolution.archive.marginal).toBe(pngs.length);
+  await expect(summary).toContainText('Character size');
 
   expect(foreign).toEqual([]);
 });

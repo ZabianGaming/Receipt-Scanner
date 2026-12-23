@@ -19,6 +19,8 @@ export interface ArchiveRun {
   ocrText: string;
   /** Similarity of this OCR text to the original's, 0..1. */
   textAgreement?: number;
+  /** Median character width in archive-copy pixels (see medianCharWidth). */
+  charPx?: number | null;
   timings: Record<string, number>;
   error?: { stage: Stage; message: string };
 }
@@ -32,6 +34,65 @@ export interface LabRunRecord extends RunOutcome {
   recognition: RecognitionResult | null;
   ocr: NormalizedOcrDocument | null;
   archive?: ArchiveRun | null;
+  /**
+   * Median character width in pixels: `ocr` in the image OCR read (after the decode bound),
+   * `capture` in the received photo or scan, i.e. the detail the camera actually captured.
+   */
+  charPx?: { ocr: number | null; capture: number | null };
+}
+
+/**
+ * Provisional readability bands for the median character width (advance width, in pixels).
+ * Calibrated by the iPhone run: below ~10 px small print stops being reliably readable.
+ */
+export const CHAR_PX = { tooSmall: 10, ok: 16 };
+export type Readability = 'too small' | 'marginal' | 'ok' | 'unknown';
+
+export function readability(px: number | null | undefined): Readability {
+  if (px === null || px === undefined) return 'unknown';
+  if (px < CHAR_PX.tooSmall) return 'too small';
+  return px < CHAR_PX.ok ? 'marginal' : 'ok';
+}
+
+const lowerMedian = (values: number[]): number | null => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : null;
+};
+
+/** Median per-character width, in page pixels, over OCR words of 3+ characters that have boxes. */
+export function medianCharWidth(doc: NormalizedOcrDocument): number | null {
+  const widths: number[] = [];
+  for (const page of doc.pages) {
+    for (const line of page.lines) {
+      for (const w of line.words) {
+        const chars = w.text.trim().length;
+        if (chars < 3 || !w.bbox) continue;
+        widths.push(((w.bbox.x1 - w.bbox.x0) * page.width) / chars);
+      }
+    }
+  }
+  return lowerMedian(widths);
+}
+
+type Bands = Record<Exclude<Readability, 'unknown'>, number> & { median: number | null };
+
+function bands(values: number[]): Bands {
+  const out: Bands = { 'too small': 0, marginal: 0, ok: 0, median: lowerMedian(values) };
+  for (const v of values) out[readability(v) as Exclude<Readability, 'unknown'>] += 1;
+  return out;
+}
+
+export interface ResolutionSummary {
+  n: number;
+  capture: Bands;
+  archive: Bands;
+}
+
+/** How many receipts had enough detail as captured, and after the archive copy. */
+export function resolutionSummary(records: LabRunRecord[]): ResolutionSummary {
+  const capture = records.map((r) => r.charPx?.capture).filter((v): v is number => typeof v === 'number');
+  const archive = records.map((r) => r.archive?.charPx).filter((v): v is number => typeof v === 'number');
+  return { n: capture.length, capture: bands(capture), archive: bands(archive) };
 }
 
 export const ARCHIVE_SUFFIX = ' · archive copy';
@@ -88,10 +149,7 @@ export function archiveSummary(records: LabRunRecord[]): ArchiveSummary {
   const runs = records.filter(hasArchive);
   const originalBytes = runs.reduce((s, r) => s + r.bytes, 0);
   const archiveBytes = runs.reduce((s, r) => s + r.archive.bytes, 0);
-  const agreements = runs
-    .map((r) => r.archive.textAgreement)
-    .filter((v): v is number => v !== undefined)
-    .sort((a, b) => a - b);
+  const agreements = runs.map((r) => r.archive.textAgreement).filter((v): v is number => v !== undefined);
   return {
     n: runs.length,
     originalBytes,
@@ -107,7 +165,7 @@ export function archiveSummary(records: LabRunRecord[]): ArchiveSummary {
         r.archive.totalMinor === r.totalMinor,
     ).length,
     errors: runs.filter((r) => r.archive.error).length,
-    medianTextAgreement: agreements.length ? agreements[Math.floor((agreements.length - 1) / 2)]! : null,
+    medianTextAgreement: lowerMedian(agreements),
   };
 }
 
