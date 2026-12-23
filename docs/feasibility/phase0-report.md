@@ -24,6 +24,8 @@ Machine: Windows 11 desktop, headless Playwright 1.65.2. Raw exports: `results/d
 
 Engine start (worker + WASM + model from local cache) took about 120–140 ms on desktop. Each failure was attributed to the OCR stage. The parser is 100% correct on every synthetic receipt's clean text (unit-tested in `packages/fixtures/src/corpus.test.ts`).
 
+**Character size (desktop):** the synthetic receipts measure 15.7–16.3 px per character (median 16 px), both as captured and in the archive copy.
+
 **Archive copy (desktop, gray-contrast):** grayscale JPEG copies got all three fields right on 15/16 receipts in both browsers, against 16/16 for the originals. Color JPEG got 12/16. Details and the iPhone gate are in ADR 0004.
 
 **Interpretation:** synthetic images are much easier than real photos. These numbers show the pipeline works end to end with no network access. They are **not** a target. The provisional default preprocessing is **gray-contrast**, pending iPhone data.
@@ -35,10 +37,10 @@ Engine start (worker + WASM + model from local cache) took about 120–140 ms on
 3. On the iPhone (same Wi-Fi), open that URL in Safari and accept the self-signed certificate warning. Run "Compare all" with the photos and `labels.json`, keeping **Also test the archive copy** on, then tap **Export results JSON**. Open **View copy** on several faded and long receipts and check every printed line is readable. Repeat once from a Home Screen shortcut.
 4. Copy the exported JSON into `fixtures/private/results/` and ask the agent to finish this report.
 
-To fill in from the iPhone exports: device/iOS version, accuracy per field and preprocessing method, accuracy by tag, failures by stage, cold-start vs warm OCR timings, behavior with 48 MP / HEIC images, memory/crash observations, the archive copy's accuracy, size ratio and readability against the ADR 0004 gate, the final default preprocessing, realistic M2 targets and a go/no-go for the M2 OCR experience.
+To fill in from the iPhone exports: device/iOS version, accuracy per field and preprocessing method, accuracy by tag, failures by stage, cold-start vs warm OCR timings, behavior with 48 MP / HEIC images, memory/crash observations, the archive copy's accuracy, size ratio and readability against the ADR 0004 gate, character size per receipt (especially `long`) and the calibrated readability bands, the final default preprocessing, realistic M2 targets and a go/no-go for the M2 OCR experience.
 
 ## Known limitations going into M2
 
-- Very long receipts are scaled to a 4096 px long side, so a 1200×14000 photo becomes 351 px wide, which may be too small to read. Tiling with overlap is planned (§4 step 6). Watch the `long` tag in iPhone results.
+- Very long receipts are scaled to a 4096 px long side, so a 1200×14000 photo becomes 351 px wide, which may be too small to read. M2 fixes this with width-bounded strip decoding and section capture (ADR 0004, "Long receipts"). Watch the `long` tag and the **Character size** line in iPhone results: they show where a single photo stops being readable and calibrate the provisional bands (`too small` < 10 px, `marginal` 10–16 px).
 - No automatic crop/deskew yet. Angled photos rely on Tesseract's own tolerance.
 - Merchant matching uses only the starter catalog. Real household merchants must be added as records (profiles come in M5).

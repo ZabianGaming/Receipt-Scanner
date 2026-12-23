@@ -4,6 +4,8 @@
 
 ### Planning
 
+- Long receipts planned for M2: width-bounded strip decode, archive copies split into parts, a too-small warning and multi-photo section capture (moved from M6).
+- OCR lab: measures median character size per receipt as captured and in the archive copy, with provisional readability bands.
 - Archive stores a cropped, resized grayscale JPEG instead of the uploaded original (ADR 0004); spec, roadmap and ADR 0003 updated.
 - `@receipts/image-processing`: receipt bounds detection, padded crop, width-based archive sizing and a browser archive-copy encoder.
 - OCR lab: "Also test the archive copy" reads the copy again and reports accuracy, size and field agreement against the original; "View copy" link per result.

@@ -19,6 +19,7 @@ Record the device, iOS version, date and result for each run. Don't mark an item
 | 11 | Archive copy comparison on (default) | Summary shows a `· archive copy` row and a size line; no archive errors | | |
 | 12 | "View copy" on faded and long receipts | Every printed line readable; nothing cut off at the edges | | |
 | 13 | Archive accuracy vs original | Archive copy all-three count ≥ original's (ADR 0004 gate) | | |
+| 14 | One long receipt (50 cm+) in a single photo | "Characters … px" shown under the file name; compare the band with how readable "View copy" is | | |
 
 ## M2 — upload formats and multi-receipt scans (planned)
 
