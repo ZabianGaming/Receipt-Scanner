@@ -57,10 +57,12 @@ async function open(page: Page): Promise<void> {
   await expect(page.getByText('No receipts yet')).toBeVisible();
 }
 
+/** The visible button around a file control, which is what a finger taps. */
+const picker = (page: Page, name: string) => page.locator('.picker').filter({ has: page.getByLabel(name) });
+
 async function choose(page: Page, files: string[], button = 'Add receipt'): Promise<void> {
-  await page.getByRole('button', { name: button }).click();
   const chooser = page.waitForEvent('filechooser');
-  await page.getByText('Choose files').click();
+  await picker(page, button).click();
   await (await chooser).setFiles(files);
 }
 
@@ -112,17 +114,50 @@ test('a photo is read, checked, saved and shown', async ({ page, server }) => {
   await expect(page.locator('#list')).toBeVisible();
 });
 
-test('the camera and the file picker open directly from a tap', async ({ page }) => {
+test('one tap on an add button opens the picker', async ({ page }) => {
   await open(page);
-  for (const [name, several] of [['Take photo', false], ['Choose files', true]] as const) {
-    await page.getByRole('button', { name: 'Add receipt' }).click();
+  const opens = async (name: string) => {
     const opened = page.waitForEvent('filechooser', { timeout: 5000 });
-    await page.getByText(name).click();
+    await picker(page, name).click();
     const chooser = await opened;
-    expect(chooser.isMultiple()).toBe(several);
-    expect(await chooser.element().getAttribute('capture')).toBe(several ? null : 'environment');
-    await page.getByRole('button', { name: 'Close' }).click();
-  }
+    expect(chooser.isMultiple()).toBe(true);
+    // A "capture" control would skip the phone's menu with the photo library and files.
+    expect(await chooser.element().getAttribute('capture')).toBeNull();
+    return chooser;
+  };
+  await (await opens('Add receipt')).setFiles(depot);
+  await opens('Add picture');
+});
+
+test('a tap shows the picture at once, then a sharper one over it', async ({ page }) => {
+  // Holds back the sharp picture, as a slow phone would.
+  await page.addInitScript(() => {
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    const held: (() => void)[] = [];
+    let holding = true;
+    Object.assign(window, { release: () => { holding = false; held.forEach((run) => run()); } });
+    HTMLCanvasElement.prototype.toBlob = function (done, ...rest) {
+      toBlob.call(this, this.width > 510 && holding ? (blob) => held.push(() => done(blob)) : done, ...rest);
+    };
+  });
+  await open(page);
+  await choose(page, [join(FILES, 'long.jpg')]);
+  await page.getByRole('button', { name: 'Discard receipt' }).waitFor();
+  await page.getByRole('button', { name: 'Stop and fill in by hand' }).click();
+  await page.getByRole('button', { name: 'View picture 1' }).click();
+  const images = page.locator('.viewer img');
+  await expect(images).toHaveCount(1);
+  const size = async () => (await images.first().boundingBox())!;
+  const before = await size();
+  expect(before.height).toBeGreaterThan(200);
+  await page.evaluate(() => (window as unknown as { release(): void }).release());
+  await expect(images).toHaveCount(2);
+  expect(await images.last().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(510);
+  expect(await size()).toEqual(before);
+  const over = (await images.last().boundingBox())!;
+  expect(Math.abs(over.height - before.height)).toBeLessThan(1);
+  const backgrounds = await page.locator('.full, .viewer, .viewer-picture, .viewer img').evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor));
+  expect(backgrounds).not.toContain('rgb(255, 255, 255)');
 });
 
 test('every icon exists', async ({ page, request }) => {

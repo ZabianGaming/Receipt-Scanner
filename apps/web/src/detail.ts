@@ -32,7 +32,7 @@ async function load(id: string): Promise<ReceiptDetail> {
 export async function detailView(id: string): Promise<View> {
   const receipt = await load(id);
   const archive = receipt.files.filter((file) => file.kind === 'archive');
-  const urls = archive.map((file) => fileUrl(file.id));
+  const pictures = archive.map((file) => ({ src: fileUrl(file.id), width: file.width, height: file.height }));
   const fact = (label: string, value: string | null | undefined) => (value ? [h('dt', {}, label), h('dd', {}, value)] : []);
   const money = (minor: number | null) => (minor === null ? null : amountText(minor, receipt.currency));
   const status = h('p', { class: 'page-status', role: 'status' });
@@ -83,10 +83,10 @@ export async function detailView(id: string): Promise<View> {
         ...fact('Subtotal', money(receipt.subtotalMinor)), ...fact('Tax', money(receipt.taxMinor)), ...fact('Store', receipt.storeNumber && `#${receipt.storeNumber.replace(/^#/, '')}`),
         ...fact('Added', fullDate(today(new Date(receipt.createdAt)))),
         ...(receipt.notes ? [h('dt', {}, 'Notes'), h('dd', { class: 'note' }, receipt.notes)] : [])),
-      h('div', { class: 'picture-stack' }, ...archive.map((file, i) => {
-        const image = h('img', { src: urls[i], alt: `Receipt picture ${i + 1}`, width: file.width, height: file.height, loading: i ? 'lazy' : 'eager' });
+      h('div', { class: 'picture-stack' }, ...pictures.map((picture, i) => {
+        const image = h('img', { ...picture, alt: `Receipt picture ${i + 1}`, loading: i ? 'lazy' : 'eager' });
         image.addEventListener('error', () => image.closest('button')?.replaceWith(h('p', { class: 'card empty-card' }, icon('triangle-alert'), 'Connect to the internet to see this picture.')));
-        return h('button', { type: 'button', 'aria-label': `Open picture ${i + 1}`, onclick: () => openViewer(urls) }, image);
+        return h('button', { type: 'button', 'aria-label': `Open picture ${i + 1}`, onclick: () => openViewer(pictures) }, image);
       })),
       receipt.ocrText && h('details', { class: 'card completed' }, h('summary', { class: 'row' }, 'Text on the receipt'), h('pre', { class: 'printed' }, receipt.ocrText)),
       h('div', { class: 'actions' },
@@ -132,7 +132,7 @@ export async function editView(id: string): Promise<View> {
       save.disabled = false;
     }
   }
-  const files = receipt.files.filter((file) => file.kind === 'archive').map((file) => fileUrl(file.id));
+  const files = receipt.files.filter((file) => file.kind === 'archive').map((file) => ({ src: fileUrl(file.id), width: file.width, height: file.height }));
   return {
     title: 'Edit receipt',
     actions: [save],

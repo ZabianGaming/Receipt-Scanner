@@ -1,5 +1,5 @@
 import './receipts.css';
-import { addPictures, useFiles } from './add.ts';
+import { connectPicker, useFiles } from './add.ts';
 import { onSignIn } from './api.ts';
 import { detailView, editView } from './detail.ts';
 import { byId, message } from './dom.ts';
@@ -61,7 +61,7 @@ function route(query: URLSearchParams) {
   return page === 'settings' ? settingsView() : null;
 }
 
-byId('add').addEventListener('click', () => addPictures());
+connectPicker(byId<HTMLInputElement>('add'));
 byId('open-merchants').addEventListener('click', () => go('page=merchants'));
 byId('open-settings').addEventListener('click', () => go('page=settings'));
 byId('receipts-link').addEventListener('click', (event) => {

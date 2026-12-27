@@ -4,7 +4,14 @@
 
 ### Fixed
 
-- **Take photo** and **Choose files** did nothing on the iPhone. Both are now native file controls.
+- **Take photo** and **Choose files** did nothing on the iPhone. Adding now uses a native file control.
+- Tapping a new receipt's picture opens it at once. It used to wait for the full photo and flash white.
+
+### Changed
+
+- **+** and **Add picture** open the phone's own menu (photo library, camera, files) directly.
+- A store number after the name, such as "RaceWay 0947", goes in **Store number**, so every location of a chain is one merchant. Stray marks before the name are dropped.
+- RaceWay and eight other gas station chains are recognized from the first receipt.
 
 ### Receipts app v1
 

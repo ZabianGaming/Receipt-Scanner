@@ -54,6 +54,14 @@ describe('applyReading', () => {
     expect(read(DEPOT, [own('Home Depot')]).fields.merchant).toBe('Home Depot');
   });
 
+  test('gas stations of one chain are one merchant, with the store number kept apart', () => {
+    const at = (name: string, own: MerchantSummary[] = []) => read(`${name}\n1586 Big A Rd\nDate: 12/22/26\nTOTAL SALE $ 39.02\nGUEST@RACETRAC.COM`, own);
+    expect(at('x RaceWay 0947')).toMatchObject({ fields: { merchant: 'RaceWay', storeNumber: '0947', totalMinor: 3902 }, doubts: {} });
+    expect(at('RaceWay 1210').fields).toMatchObject({ merchant: 'RaceWay', storeNumber: '1210' });
+    expect(at('CORNER FUEL 0012').fields).toMatchObject({ merchant: 'Corner Fuel', storeNumber: '0012' });
+    expect(at('CORNER FUEL 0555', [own('Corner Fuel')])).toMatchObject({ fields: { merchant: 'Corner Fuel', storeNumber: '0555' }, doubts: {} });
+  });
+
   test('keeps a refund negative', () => {
     expect(read('TARGET\n12/24/26\nREFUND\nTOTAL -12.50').fields.totalMinor).toBe(-1250);
   });

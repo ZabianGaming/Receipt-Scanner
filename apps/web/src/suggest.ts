@@ -2,7 +2,7 @@ import type { MerchantSummary, ReceiptFields } from '@receipts/api/types';
 import { makePurchaseDate, purchaseDateToIso, type LocalTime, type NormalizedOcrDocument } from '@receipts/domain';
 import { compactMerchantText, recognizeReceipt, SEED_MERCHANTS, type MerchantRecord, type RecognitionResult } from '@receipts/merchant-profiles';
 import { readability } from '@receipts/ocr-core';
-import { readableName } from './format.ts';
+import { printedStoreNumber, readableName } from './format.ts';
 import type { Draft } from './store.ts';
 
 /** The built-in merchants plus the owner's, which win when both have the same name. */
@@ -33,7 +33,7 @@ function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord
     totalMinor: parse.total.value?.minor ?? null,
     subtotalMinor: parse.subtotal.value?.minor ?? null,
     taxMinor: parse.tax.value?.minor ?? null,
-    storeNumber: parse.storeNumber.value ?? '',
+    storeNumber: parse.storeNumber.value ?? printedStoreNumber(merchant.rawText ?? printed),
     notes: '',
   };
   const doubts: Draft['doubts'] = {};

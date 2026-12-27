@@ -10,9 +10,27 @@ function openFull(label: string, className: string, content: (close: () => void)
   return dialog;
 }
 
-/** Shows pictures on the whole screen. A tap zooms in to that spot, and pinching works too. */
-export function openViewer(urls: string[]): void {
-  const area = h('div', { class: 'viewer' }, ...urls.map((src, i) => h('img', { src, alt: `Receipt picture ${i + 1}` })));
+export interface ShownPicture {
+  src: string;
+  width: number | null | undefined;
+  height: number | null | undefined;
+}
+
+/**
+ * Shows pictures on the whole screen. A tap zooms in to that spot, and pinching works too.
+ * `sharper` replaces a quick, small picture once it is ready.
+ */
+export function openViewer(pictures: (ShownPicture & { sharper?: Promise<ShownPicture> })[]): void {
+  const area = h('div', { class: 'viewer' }, ...pictures.map(({ sharper, src, width, height }, i) => {
+    // Decoded together with the page, because a picture that is decoded later flashes.
+    const quick = h('img', { decoding: 'sync', src, width, height, alt: `Receipt picture ${i + 1}` });
+    sharper?.then(async (sharp) => {
+      const image = h('img', { src: sharp.src, alt: '' });
+      await image.decode();
+      quick.after(image);
+    }).catch(() => {});
+    return h('div', { class: 'viewer-picture' }, quick);
+  }));
   const enhance = h('button', { type: 'button', class: 'plain', 'aria-pressed': 'false', onclick: () => {
     enhance.setAttribute('aria-pressed', String(area.toggleAttribute('data-enhance')));
     enhance.textContent = area.hasAttribute('data-enhance') ? 'Normal contrast' : 'More contrast';

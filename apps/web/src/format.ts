@@ -28,9 +28,23 @@ export const amountInput = (minor: number | null): string => (minor === null ? '
 
 const SMALL = new Set(['and', 'of', 'the', 'at', 'in', 'on', '&']);
 
+/** A store number without a "#", such as "RACEWAY 0947". Shorter numbers can belong to the name: "Pier 1". */
+const BARE_NUMBER = /\s+(?:(?:store|str|no)\.?\s+)?(0\d{1,4}|\d{3,4})$/i;
+
+/** The store number printed after a name, or nothing. */
+export function printedStoreNumber(printed: string): string {
+  return /#\s*(\d{1,6})(?!\d)/.exec(printed)?.[1] ?? BARE_NUMBER.exec(printed.trim())?.[1] ?? '';
+}
+
 /** Shows a printed name such as "JOE'S DELI #12" the way it would be written: "Joe's Deli". */
 export function readableName(printed: string): string {
-  const name = printed.replace(/\s*#\s*\d+.*$/, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.!)]+$/gu, '').replace(/\s+/g, ' ');
+  const name = printed
+    .replace(/\s*#\s*\d+.*$/, '')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.!)]+$/gu, '')
+    .replace(BARE_NUMBER, '')
+    // A speck or fold before the name is often read as one small letter.
+    .replace(/^\p{Ll}\s+(?=\p{Lu})/u, '')
+    .replace(/\s+/g, ' ');
   if (/\p{Ll}/u.test(name)) return name;
   return name.split(' ').map((word, i) => {
     const lower = word.toLowerCase();
