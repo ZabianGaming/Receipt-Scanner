@@ -1,8 +1,11 @@
-import { compactMerchantText } from '@receipts/merchant-profiles';
+import { compactMerchantText, SEED_MERCHANTS } from '@receipts/merchant-profiles';
 import type { Database, MerchantSummary, Statement } from './types.ts';
 
 /** Spelling-independent form, so "THE HOME DEPOT #0117" and "Home Depot" are one merchant. */
 export const merchantKey = (name: string): string => compactMerchantText(name) || name.trim().toUpperCase();
+
+const usualCategory = (name: string) =>
+  SEED_MERCHANTS.find((m) => [m.canonicalName, ...m.aliases].some((known) => merchantKey(known) === merchantKey(name)))?.category ?? null;
 
 export async function findMerchant(db: Database, name: string): Promise<string | null> {
   const row = await db
@@ -17,7 +20,10 @@ export async function resolveMerchant(db: Database, name: string): Promise<strin
   if (!name) return null;
   const known = await findMerchant(db, name);
   if (known) return known;
-  await db.prepare('INSERT INTO merchants (id, name, key) VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING').bind(crypto.randomUUID(), name, merchantKey(name)).run();
+  await db
+    .prepare('INSERT INTO merchants (id, name, key, category_id) VALUES (?, ?, ?, (SELECT id FROM categories WHERE id = ?)) ON CONFLICT(key) DO NOTHING')
+    .bind(crypto.randomUUID(), name, merchantKey(name), usualCategory(name))
+    .run();
   return findMerchant(db, name);
 }
 
@@ -33,7 +39,7 @@ export async function listMerchants(db: Database): Promise<MerchantSummary[]> {
   const [merchants, aliases] = await Promise.all([
     db
       .prepare(
-        `SELECT m.id, m.name, COUNT(r.n) AS count, MAX(r.purchase_date) AS lastDate FROM merchants m
+        `SELECT m.id, m.name, m.category_id AS categoryId, COUNT(r.n) AS count, MAX(r.purchase_date) AS lastDate FROM merchants m
          LEFT JOIN receipts r ON r.merchant_id = m.id AND r.status = 'saved' AND r.deleted_at IS NULL
          GROUP BY m.id ORDER BY m.name COLLATE NOCASE, m.id`,
       )
@@ -70,6 +76,7 @@ export async function mergeMerchant(db: Database, id: string, into: string, now:
       .prepare(`INSERT INTO receipt_history (receipt_id, action, changes, at) SELECT id, 'merchant merged', ?, ? FROM receipts WHERE merchant_id = ?`)
       .bind(JSON.stringify({ merchant: [from.name, target.name] }), now, id),
     db.prepare('UPDATE receipts SET merchant_id = ?, revision = revision + 1, updated_at = ? WHERE merchant_id = ?').bind(into, now, id),
+    db.prepare('UPDATE merchants SET category_id = COALESCE(category_id, (SELECT category_id FROM merchants WHERE id = ?)) WHERE id = ?').bind(id, into),
     db.prepare('UPDATE merchant_aliases SET merchant_id = ? WHERE merchant_id = ?').bind(into, id),
     db.prepare('DELETE FROM merchants WHERE id = ?').bind(id),
     aliasStatement(db, into, from.name),

@@ -1,15 +1,21 @@
 import { parseIsoPurchaseDate, parseMoneyToMinor } from '@receipts/domain';
+import { GAS } from './categories.ts';
 import { merchantKey } from './merchants.ts';
-import { SORTS, type Database, type ReceiptPage, type ReceiptSummary, type Sort } from './types.ts';
+import { SORTS, type Database, type ReceiptPage, type ReceiptSummary, type Sort, type Total } from './types.ts';
 import { InvalidInput, isId } from './validate.ts';
 
 const PAGE_SIZE = 40;
 const MAX_WORDS = 8;
 
-export const SUMMARY = `r.id, r.revision, COALESCE(m.name, '') AS merchant, r.merchant_id AS merchantId, r.purchase_date AS purchaseDate,
+// The same rules as the receipt_amounts view.
+const HAS_REST = `r.total_minor > r.fuel_minor AND COALESCE(r.category_id, '${GAS}') = '${GAS}'`;
+export const SUMMARY = `r.id, r.revision, COALESCE(m.name, '') AS merchant, r.merchant_id AS merchantId,
+  COALESCE(c.name, '') || CASE WHEN ${HAS_REST} AND rest.id IS NOT c.id THEN ' + ' || COALESCE(rest.name, 'No category') ELSE '' END AS category, r.purchase_date AS purchaseDate,
   r.currency, r.total_minor AS totalMinor, r.created_at AS createdAt, r.deleted_at AS deletedAt,
   (SELECT f.id FROM receipt_files f WHERE f.receipt_id = r.id AND f.kind = 'thumbnail' ORDER BY f.page LIMIT 1) AS thumbnailId`;
-export const FROM = 'FROM receipts r LEFT JOIN merchants m ON m.id = r.merchant_id';
+export const FROM = `FROM receipts r LEFT JOIN merchants m ON m.id = r.merchant_id
+  LEFT JOIN categories c ON c.id = COALESCE(r.category_id, CASE WHEN r.fuel_minor IS NOT NULL THEN '${GAS}' ELSE m.category_id END)
+  LEFT JOIN categories rest ON rest.id = m.category_id`;
 
 // Receipts without the sorted value always come last.
 const PRINTED = `r.purchase_date || COALESCE(r.purchase_time, '')`;
@@ -61,6 +67,13 @@ function wordFilter(word: string): { sql: string; values: unknown[] } | null {
   return options.length ? { sql: `(${options.join(' OR ')})`, values } : null;
 }
 
+/** The chosen category: an ID, null for receipts without one, or undefined for all. */
+function chosenCategory(query: URLSearchParams): string | null | undefined {
+  const category = query.get('category');
+  if (category && category !== 'none' && !isId(category)) throw new InvalidInput('Unknown category.');
+  return category ? (category === 'none' ? null : category) : undefined;
+}
+
 function filters(query: URLSearchParams): { where: string[]; values: unknown[] } {
   const where = [`r.status = 'saved'`, query.get('trash') === '1' ? 'r.deleted_at IS NOT NULL' : 'r.deleted_at IS NULL'];
   const values: unknown[] = [];
@@ -68,6 +81,11 @@ function filters(query: URLSearchParams): { where: string[]; values: unknown[] }
   if (merchant) {
     where.push('r.merchant_id = ?');
     values.push(merchant);
+  }
+  const category = chosenCategory(query);
+  if (category !== undefined) {
+    where.push('r.n IN (SELECT n FROM receipt_amounts WHERE category_id IS ?)');
+    values.push(category);
   }
   const ranges = [['from', '>='], ['to', '<='], ['min', '>='], ['max', '<=']] as const;
   for (const [name, operator] of ranges) {
@@ -95,12 +113,19 @@ export async function listReceipts(db: Database, query: URLSearchParams): Promis
   const { where, values } = filters(query);
   const cursor = query.get('cursor');
   let count: number | null = null;
+  let totals: Total[] | null = null;
   if (cursor) {
     where.push(`(${key}, r.id) ${direction === 'ASC' ? '>' : '<'} (?, ?)`);
     values.push(...decodeCursor(cursor));
   } else {
-    const row = await db.prepare(`SELECT COUNT(*) AS count ${FROM} WHERE ${where.join(' AND ')}`).bind(...values).first<{ count: number }>();
-    count = row?.count ?? 0;
+    const category = chosenCategory(query);
+    const amount = category === undefined ? 'r.total_minor' : '(SELECT SUM(a.minor) FROM receipt_amounts a WHERE a.n = r.n AND a.category_id IS ?)';
+    const { results } = await db
+      .prepare(`SELECT currency, COUNT(*) AS count, SUM(amount) AS minor FROM (SELECT r.currency, ${amount} AS amount ${FROM} WHERE ${where.join(' AND ')}) GROUP BY currency ORDER BY count DESC, currency`)
+      .bind(...(category === undefined ? [] : [category]), ...values)
+      .all<{ currency: string; count: number; minor: number | null }>();
+    count = results.reduce((sum, row) => sum + row.count, 0);
+    totals = results.flatMap(({ currency, minor }) => (minor === null ? [] : [{ currency, minor }]));
   }
   const { results } = await db
     .prepare(`SELECT ${SUMMARY}, ${key} AS sortKey ${FROM} WHERE ${where.join(' AND ')} ORDER BY ${key} ${direction}, r.id ${direction} LIMIT ${PAGE_SIZE + 1}`)
@@ -112,6 +137,7 @@ export async function listReceipts(db: Database, query: URLSearchParams): Promis
     receipts: shown.map(({ sortKey: _sortKey, ...receipt }) => receipt),
     next: results.length > PAGE_SIZE && last ? encodeCursor(last.sortKey, last.id) : null,
     count,
+    totals,
   };
 }
 

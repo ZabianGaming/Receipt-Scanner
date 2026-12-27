@@ -101,3 +101,19 @@
 .picker:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Kept in the page, because Safari may not open a file control that isn't displayed. */
 .picker input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.period { display: flex; align-items: center; flex: none; }
+.period .chip { display: inline-flex; align-items: center; gap: .4rem; color: inherit; }
+.period .chip[aria-pressed="true"] { color: #12102a; }
+.period .icon-button { color: var(--accent); }
+.body .period { margin-left: -.35rem; }
+.period-year { display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; }
+.period-year .icon-button { color: var(--accent); }
+.months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-block: .4rem .8rem; }
+.months button { padding-inline: .2rem; }
+.period-sheet [aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #12102a; font-weight: 700; }
+.row-copy.spread { justify-items: stretch; gap: .3rem; }
+.row-copy .progress { --tint: var(--primary); }
+.fuel { display: grid; gap: .8rem; }
+.remove { margin-top: 1.2rem; }
+.add-page.waiting { visibility: hidden; }

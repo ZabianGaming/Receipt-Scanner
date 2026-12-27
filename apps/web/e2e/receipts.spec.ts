@@ -410,11 +410,13 @@ test('receipts can be found, edited, merged, deleted and exported', async ({ pag
   expect(await server.receipt(id)).toMatchObject({ revision: 3, notes: 'from the phone' });
   await page.locator('.bar .back').click();
 
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Merchants' }).click();
   await page.getByRole('button', { name: "Edit Lowe's" }).click();
   await page.getByRole('dialog').getByLabel('Same store as').selectOption({ label: 'Home Depot' });
   await page.getByRole('button', { name: 'Merge' }).click();
   await expect(page.locator('#page')).toContainText('2 receipts');
+  await page.locator('.bar .back').click();
   await page.locator('.bar .back').click();
   await expect(rows.filter({ hasText: 'Home Depot' })).toHaveCount(2);
 
@@ -441,6 +443,114 @@ test('receipts can be found, edited, merged, deleted and exported', async ({ pag
   for (const name of ['manifest.json', 'receipts.csv', 'archive.jsonl', '2026-12-12 - Home Depot - USD 87.52']) expect(zip.includes(name), name).toBe(true);
 });
 
+test('fuel is found, split from the rest, and added up by month', async ({ page, server }) => {
+  await open(page);
+  await choose(page, [join(FILES, 'fuel.png')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await expect(field(page, 'Merchant')).toHaveValue('RaceWay');
+  await expect(field(page, 'Category').locator('option').first()).toHaveText('Gas (fuel)');
+  await expect(page.getByText("$2.19 of this isn't fuel. It counts as Food & Dining.")).toBeVisible();
+  await page.getByText('More details').click();
+  await expect(field(page, 'Gallons')).toHaveValue('14.459');
+  await expect(field(page, 'Price per gallon')).toHaveValue('2.699');
+  await expect(field(page, 'Address')).toHaveValue('100 Test Rd, Atlanta, GA 30303');
+  await saveButton(page).click();
+  const rows = page.locator('#results .row');
+  await expect(rows).toContainText('Gas + Food & Dining');
+  await add(page, depot, 2);
+  expect((await server.receipt((await server.receipts('q=raceway')).receipts[0]!.id))).toMatchObject({ fuelMinor: 3902, storeNumber: '0947', categoryId: null });
+
+  // Another year shows nothing. This one shows both.
+  await page.getByRole('button', { name: 'All dates' }).click();
+  const sheet = page.getByRole('dialog');
+  while ((await sheet.locator('strong').textContent()) !== '2026') await sheet.getByRole('button', { name: 'Previous year' }).click();
+  await sheet.getByRole('button', { name: 'Dec' }).click();
+  await expect(page.locator('#list-status')).toHaveText('2 receipts · $128.73');
+  await page.getByRole('button', { name: 'Previous month' }).click();
+  await expect(page.getByText('No receipts match.')).toBeVisible();
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(rows).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Spending' }).click();
+  await expect(page.locator('.total')).toHaveText('$128.73');
+  await expect(page.locator('#page .chip')).toHaveText('December 2026');
+  await expect(page.locator('#page .rows .row')).toHaveText([/Home.*\$87\.52/, /Gas.*\$39\.02/, /Food & Dining.*\$2\.19/]);
+  await page.locator('#page .rows .row').filter({ hasText: 'Gas' }).click();
+  await expect(page.locator('.total')).toHaveText('$39.02');
+  await expect(page.locator('.facts')).toContainText('$2.699');
+  await expect(page.locator('#page')).toContainText('RaceWay #0947');
+  await expect(page.locator('#page')).toContainText('100 Test Rd, Atlanta, GA 30303');
+  await expect(page.locator('#page a.row')).toHaveCount(1);
+  await page.locator('.bar .back').click();
+  await expect(page.locator('.total')).toHaveText('$128.73');
+  await page.locator('#page .chip').click();
+  await page.getByRole('button', { name: 'All of 2026' }).click();
+  await expect(page.getByRole('heading', { name: 'By month' })).toBeVisible();
+  await expect(page.locator('#page .rows').last()).toContainText('December 2026');
+});
+
+test('categories are chosen once per store, and can be changed', async ({ page, server }) => {
+  await open(page);
+  await choose(page, [join(IMAGES, 'unknown-deli.png')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await field(page, 'Merchant').fill('Corner Deli');
+  await field(page, 'Category').selectOption({ label: 'Food & Dining' });
+  await expect(page.getByText('Food & Dining will be the usual category for Corner Deli.')).toBeVisible();
+  await saveButton(page).click();
+  await expect(page.locator('#results .row')).toContainText('Food & Dining');
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Categories' }).click();
+  await page.getByRole('button', { name: 'Add category' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Lunch');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Edit Food & Dining' }).click();
+  await page.getByRole('dialog').getByLabel('When removed').selectOption({ label: 'Lunch' });
+  await page.getByRole('button', { name: 'Remove category' }).click();
+  await page.getByRole('dialog', { name: 'Remove Food & Dining?' }).getByRole('button', { name: 'Remove category' }).click();
+  await expect(page.getByRole('button', { name: 'Edit Food & Dining' })).toBeHidden();
+  await page.locator('.bar .back').click();
+  await page.locator('.bar .back').click();
+  await expect(page.locator('#results .row')).toContainText('Lunch');
+
+  await page.getByRole('button', { name: 'Filter and sort' }).click();
+  await page.getByRole('dialog').getByLabel('Category').selectOption({ label: 'Home' });
+  await page.getByRole('button', { name: 'Show receipts' }).click();
+  await expect(page.getByText('No receipts match.')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove filter: Home' }).click();
+  await page.locator('#results .row').click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(field(page, 'Category').locator('option').first()).toHaveText('Lunch (usual)');
+  await field(page, 'Category').selectOption({ label: 'Health' });
+  await saveButton(page).click();
+  await expect(page.locator('.facts')).toContainText('Health');
+  expect((await server.receipts()).receipts[0]!.category).toBe('Health');
+});
+
+test('a draft read by an older version is filled in again', async ({ page }) => {
+  await open(page);
+  await choose(page, [join(FILES, 'fuel.png')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await field(page, 'Notes').fill('road trip');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    indexedDB.open('receipts-app').onsuccess = (event) => {
+      const drafts = (event.target as IDBOpenDBRequest).result.transaction('drafts', 'readwrite').objectStore('drafts');
+      drafts.getAll().onsuccess = (all) => {
+        const [draft] = (all.target as IDBRequest).result;
+        const { fuelMinor: _f, gallonsMilli: _g, gallonPriceMilli: _p, categoryId: _c, address: _a, ...fields } = draft.fields;
+        draft.fields = { ...fields, merchant: 'x RaceWay 0947' };
+        draft.recognition.parser = '0.1.0';
+        drafts.put(draft).onsuccess = () => resolve();
+      };
+    };
+  }));
+  await page.reload();
+  await expect(field(page, 'Merchant')).toHaveValue('RaceWay');
+  await expect(field(page, 'Notes')).toHaveValue('road trip');
+  await expect(page.getByText("$2.19 of this isn't fuel.")).toBeVisible();
+});
+
 test('every screen fits a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await open(page);
@@ -462,7 +572,7 @@ test('every screen fits a small phone', async ({ page }) => {
   await expect(field(page, 'Merchant')).toBeVisible();
   await page.getByText('More details').click();
   await fits('edit');
-  for (const name of ['merchants', 'settings', 'trash']) {
+  for (const name of ['merchants', 'categories', 'settings', 'trash', 'spending&period=2026-12', 'spending&period=2026', 'spending&period=2026-12&category=00000000-0000-4000-8000-000000000004']) {
     await page.goto(`/receipts/?page=${name}`);
     await expect(page.locator('#page h1')).toBeVisible();
     await fits(name);

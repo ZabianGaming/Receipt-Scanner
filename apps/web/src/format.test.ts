@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { amountInput, printedStoreNumber, readableName, readAmount, today } from './format.ts';
+import { amountInput, milliText, printedStoreNumber, readableName, readAmount, readMilli, today } from './format.ts';
 
 test.each([
   ['', null], ['12', 1200], ['12.5', 1250], ['$1,234.56', 123456], ['.99', 99], ['12,50', 1250], ['0', 0], ['19.99', 1999],
@@ -9,6 +9,13 @@ test.each([
 test('an amount can be shown for editing and read back', () => {
   for (const minor of [0, 1, 99, 1999, 123456]) expect(readAmount(amountInput(minor))).toBe(minor);
   expect(amountInput(-1999)).toBe('19.99');
+});
+
+test.each([['', null], ['14.459', 14459], ['$2.69', 2690], ['3', 3000], ['.5', 500], ['2,699', 2699], ['2.6999', undefined], ['x', undefined], ['.', undefined]])(
+  'readMilli(%j) is %j', (text, milli) => expect(readMilli(text)).toBe(milli),
+);
+test('thousandths can be shown and read back', () => {
+  for (const milli of [1, 999, 2699, 14459]) expect(readMilli(milliText(milli))).toBe(milli);
 });
 
 test('printed names become readable', () => {

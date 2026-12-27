@@ -2,6 +2,7 @@ import type { ReceiptDetail } from '@receipts/api/types';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION, imagePath, plainAmount, toCsv, ZipWriter } from '@receipts/archive-format';
 import { sha256Hex } from '@receipts/domain';
 import { api } from './api.ts';
+import { milliText } from './format.ts';
 
 /** Collects finished parts on disk, so a large export doesn't have to fit in memory. */
 class Parts {
@@ -43,7 +44,7 @@ export async function exportEverything(onProgress: (text: string) => void): Prom
     receipts.push(...page.receipts);
     after = page.next;
   }
-  const merchants = await api.merchants();
+  const [merchants, categories] = await Promise.all([api.merchants(), api.categories()]);
   const zip = new ZipWriter();
   const parts = new Parts();
   const files: { path: string; sha256: string; bytes: number; mime: string; receiptId?: string; fileId?: string }[] = [];
@@ -80,16 +81,18 @@ export async function exportEverything(onProgress: (text: string) => void): Prom
   await text(
     'receipts.csv',
     toCsv(
-      ['Date', 'Time', 'Merchant', 'Total', 'Currency', 'Subtotal', 'Tax', 'Store number', 'Notes', 'In trash', 'Pictures', 'ID'],
+      ['Date', 'Time', 'Merchant', 'Total', 'Currency', 'Subtotal', 'Tax', 'Category', 'Fuel amount', 'Gallons', 'Price per gallon', 'Store number', 'Address', 'Notes', 'In trash', 'Pictures', 'ID'],
       receipts.map((r) => [
         r.purchaseDate, r.purchaseTime, r.merchant, plainAmount(r.totalMinor), r.currency, plainAmount(r.subtotalMinor), plainAmount(r.taxMinor),
-        r.storeNumber, r.notes, r.deletedAt ? 'yes' : '', paths.get(r.id)!.join('; '), r.id,
+        r.category, plainAmount(r.fuelMinor), r.gallonsMilli === null ? '' : milliText(r.gallonsMilli), r.gallonPriceMilli === null ? '' : milliText(r.gallonPriceMilli),
+        r.storeNumber, r.address, r.notes, r.deletedAt ? 'yes' : '', paths.get(r.id)!.join('; '), r.id,
       ]),
     ),
     'text/csv',
   );
   await text('archive.jsonl', receipts.map((receipt) => JSON.stringify(receipt) + '\n').join(''), 'application/x-ndjson');
   await text('merchants.json', JSON.stringify(merchants, null, 2), 'application/json');
+  await text('categories.json', JSON.stringify(categories, null, 2), 'application/json');
   const manifest = {
     format: ARCHIVE_FORMAT, version: ARCHIVE_VERSION, exportedAt: new Date().toISOString(),
     counts: { receipts: receipts.length, merchants: merchants.length, files: files.length }, files,

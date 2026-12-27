@@ -26,6 +26,20 @@ export function readAmount(text: string): number | null | undefined {
 
 export const amountInput = (minor: number | null): string => (minor === null ? '' : (Math.abs(minor) / 100).toFixed(2));
 
+/** Thousandths as pumps print them: 2699 is "2.699". */
+export const milliText = (milli: number): string => (milli / 1000).toFixed(3);
+
+/** Reads a typed number with up to three decimals as thousandths. Null when empty, undefined when it isn't one. */
+export function readMilli(text: string): number | null | undefined {
+  const value = text.replace(/[$\s]/g, '');
+  if (!value) return null;
+  const match = /^(\d{0,4})(?:[.,](\d{1,3}))?$/.exec(value);
+  if (!match || (!match[1] && !match[2])) return undefined;
+  return Number(match[1]) * 1000 + Number((match[2] ?? '').padEnd(3, '0'));
+}
+
+export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
 const SMALL = new Set(['and', 'of', 'the', 'at', 'in', 'on', '&']);
 
 /** A store number without a "#", such as "RACEWAY 0947". Shorter numbers can belong to the name: "Pier 1". */
@@ -45,6 +59,11 @@ export function readableName(printed: string): string {
     // A speck or fold before the name is often read as one small letter.
     .replace(/^\p{Ll}\s+(?=\p{Lu})/u, '')
     .replace(/\s+/g, ' ');
+  return titleCase(name);
+}
+
+/** Writes "MAIN ST" as "Main St". Text that already has small letters is kept. */
+export function titleCase(name: string): string {
   if (/\p{Ll}/u.test(name)) return name;
   return name.split(' ').map((word, i) => {
     const lower = word.toLowerCase();

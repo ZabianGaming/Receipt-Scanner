@@ -7,7 +7,19 @@
 - **Take photo** and **Choose files** did nothing on the iPhone. Adding now uses a native file control.
 - Tapping a new receipt's picture opens it at once. It used to wait for the full photo and flash white.
 
+### Added
+
+- **Categories:** each store has a usual one, and any receipt can differ. The first choice for a new store is remembered. Add, rename and remove them under **⋯ → Categories**.
+- **Fuel:** gallons and price per gallon are read, and trusted only when they multiply to an amount on the receipt. Fuel counts as Gas, and anything else on the receipt as the store's usual category.
+- **Spending:** totals by category for a month or year. A category shows its stores and receipts. Gas shows gallons, the average price and the cheapest station.
+- **Month and year:** the list can be limited to a month or year, with its total. It can also be filtered by category.
+- The store's address is read and saved.
+- The export has categories, fuel and addresses.
+
 ### Changed
+
+- Merchants moved to **⋯ → Merchants**.
+- Drafts that were read by an earlier version are filled in again, except for typed values.
 
 - **+** and **Add picture** open the phone's own menu (photo library, camera, files) directly.
 - A store number after the name, such as "RaceWay 0947", goes in **Store number**, so every location of a chain is one merchant. Stray marks before the name are dropped.

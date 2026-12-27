@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { CATEGORY, DEFAULT_CATEGORIES } from '@receipts/merchant-profiles';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { NewReceipt, ReceiptDetail, ReceiptFields, ReceiptPage } from '../src/types.ts';
+import type { MerchantSummary, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptPage, Spending } from '../src/types.ts';
 import worker from '../src/worker.ts';
 import { fakeEnv, fakeFetch, signIn } from './fakes.ts';
 
@@ -55,6 +56,11 @@ const FIELDS: ReceiptFields = {
   subtotalMinor: 7900,
   taxMinor: 512,
   storeNumber: '0117',
+  address: '1 Main St, Atlanta, GA 30303',
+  categoryId: null,
+  fuelMinor: null,
+  gallonsMilli: null,
+  gallonPriceMilli: null,
   notes: '',
 };
 
@@ -92,6 +98,7 @@ describe('access', () => {
     ['DELETE', `/receipts/api/receipts/${id}`], ['POST', `/receipts/api/receipts/${id}/restore`], ['GET', `/receipts/api/files/${id}`],
     ['GET', '/receipts/api/duplicates'], ['GET', '/receipts/api/merchants'], ['PUT', `/receipts/api/merchants/${id}`],
     ['POST', `/receipts/api/merchants/${id}/merge`], ['DELETE', `/receipts/api/merchants/${id}/aliases`], ['GET', '/receipts/api/export'],
+    ['GET', '/receipts/api/categories'], ['PUT', `/receipts/api/categories/${id}`], ['DELETE', `/receipts/api/categories/${id}`], ['GET', '/receipts/api/spending'],
     ['GET', '/receipts/api/anything-else'],
   ];
   const refused: [string, number, () => Promise<string | null>][] = [
@@ -343,6 +350,94 @@ describe('merchants', () => {
     expect((await api('POST', `merchants/${a.merchantId}/merge`, { body: { into: b.merchantId } })).status).toBe(204);
     expect(await merchants()).toMatchObject([{ id: b.merchantId, count: 2, aliases: ['HMDPT', 'HomeDepo'] }]);
     expect((await api('PUT', `receipts/${a.id}`, { body: { base: 1, ...FIELDS } })).status).toBe(409);
+  });
+});
+
+describe('categories', () => {
+  const FUEL = { fuelMinor: 3902, gallonsMilli: 14459, gallonPriceMilli: 2699 };
+  const store = async (name: string) => ((await (await api('GET', 'merchants')).json()) as { merchants: MerchantSummary[] }).merchants.find((m) => m.name === name)!;
+  const spending = async (from = '2026-01-01', to = '2026-12-31') => (await (await api('GET', `spending?from=${from}&to=${to}`)).json()) as Spending;
+  const edit = async (receipt: ReceiptDetail, change: Partial<ReceiptFields>) =>
+    ((await (await api('PUT', `receipts/${receipt.id}`, { body: { ...receipt, base: receipt.revision, ...change } })).json()) as { receipt: ReceiptDetail }).receipt;
+  const sums = async () => {
+    const found: Record<string, number> = {};
+    for (const { categoryId, minor } of (await spending()).rows) found[categoryId ?? 'none'] = (found[categoryId ?? 'none'] ?? 0) + minor;
+    return found;
+  };
+
+  test('the first ones are the ones the app knows', async () => {
+    expect(await (await api('GET', 'categories')).json()).toEqual({ categories: DEFAULT_CATEGORIES });
+  });
+
+  test('a store has a usual category, and one receipt can differ', async () => {
+    expect(await save()).toMatchObject({ category: 'Home', categoryId: null });
+    const other = await save({ categoryId: CATEGORY.auto });
+    expect(other).toMatchObject({ category: 'Auto', categoryId: CATEGORY.auto });
+    expect((await store('Home Depot')).categoryId).toBe(CATEGORY.home);
+    expect(await edit(other, { categoryId: CATEGORY.home })).toMatchObject({ category: 'Home', categoryId: null });
+  });
+
+  test('the first choice for a new store is remembered', async () => {
+    expect(await save({ merchant: 'Corner Deli' })).toMatchObject({ category: '' });
+    expect(await save({ merchant: 'Corner Deli', categoryId: CATEGORY.gas })).toMatchObject({ category: 'Gas', categoryId: CATEGORY.gas });
+    expect((await store('Corner Deli')).categoryId).toBeNull();
+    expect(await save({ merchant: 'Corner Deli', categoryId: CATEGORY.dining })).toMatchObject({ category: 'Food & Dining', categoryId: null });
+    expect(await save({ merchant: 'Corner Deli' })).toMatchObject({ category: 'Food & Dining' });
+  });
+
+  test('fuel counts as gas, and the rest as what the store usually sells', async () => {
+    expect(await save({ merchant: 'RaceWay', totalMinor: 3902, ...FUEL })).toMatchObject({ category: 'Gas', ...FUEL });
+    expect((await save({ merchant: 'RaceWay', totalMinor: 4500, ...FUEL })).category).toBe('Gas + Food & Dining');
+    await save({ merchant: 'RaceWay', totalMinor: 250 });
+    await save({ merchant: 'RaceWay', totalMinor: 4000, ...FUEL, categoryId: CATEGORY.other });
+    await save({ merchant: 'RaceWay', totalMinor: -1000, ...FUEL });
+    expect(await sums()).toEqual({ [CATEGORY.gas]: 3902 * 2 - 1000, [CATEGORY.dining]: 598 + 250, [CATEGORY.other]: 4000 });
+    const { rows, count } = await spending();
+    expect(count).toBe(5);
+    expect(rows.find((r) => r.categoryId === CATEGORY.gas)).toMatchObject({ month: '2026-12', merchant: 'RaceWay', storeNumber: '0117', count: 3, gallonsMilli: 28918, fuelMinor: 7804 });
+
+    expect(await list(`category=${CATEGORY.gas}&min=0`)).toMatchObject({ count: 2, totals: [{ currency: 'USD', minor: 7804 }] });
+    expect(await list(`category=${CATEGORY.dining}`)).toMatchObject({ count: 2, totals: [{ currency: 'USD', minor: 848 }] });
+    expect(await ids('category=none')).toEqual([]);
+    expect((await api('GET', 'receipts?category=x')).status).toBe(422);
+  });
+
+  test('what cannot be counted is reported', async () => {
+    await save({ purchaseDate: '2026-11-30' });
+    await save({ totalMinor: null });
+    await save({ purchaseDate: null });
+    await save({ currency: 'CAD' });
+    await api('DELETE', `receipts/${(await save()).id}`);
+    expect(await spending('2026-12-01', '2026-12-31')).toMatchObject({ count: 1, noTotal: 1, noDate: 1, rows: [{ currency: 'CAD', minor: 8412 }] });
+    expect(await list()).toMatchObject({ count: 4, totals: [{ currency: 'USD', minor: 16824 }, { currency: 'CAD', minor: 8412 }] });
+    expect((await api('GET', 'spending?from=2026-12-01')).status).toBe(422);
+  });
+
+  test('they can be added, renamed and removed', async () => {
+    const id = randomUUID();
+    const put = async (which: string, name: string) => (await api('PUT', `categories/${which}`, { body: { name } })).status;
+    expect(await put(id, 'Pets')).toBe(204);
+    expect(await put(id, 'gas')).toBe(409);
+    expect(await put(CATEGORY.gas, 'Fuel')).toBe(204);
+    const receipt = await save({ categoryId: id });
+    expect(receipt.category).toBe('Pets');
+    expect((await api('PUT', `merchants/${receipt.merchantId}`, { body: { name: 'Home Depot', categoryId: id } })).status).toBe(204);
+    expect((await api('DELETE', `categories/${CATEGORY.gas}`)).status).toBe(422);
+    expect((await api('DELETE', `categories/${id}?into=${id}`)).status).toBe(404);
+    expect((await api('DELETE', `categories/${id}?into=${CATEGORY.other}`)).status).toBe(204);
+    expect((await store('Home Depot')).categoryId).toBe(CATEGORY.other);
+    expect((await list()).receipts[0]).toMatchObject({ category: 'Other', revision: 2 });
+    expect((await api('DELETE', `categories/${CATEGORY.other}`)).status).toBe(204);
+    expect((await list()).receipts[0]).toMatchObject({ category: '' });
+    // A receipt that waited on the phone meanwhile still uploads.
+    expect(await save({ categoryId: id })).toMatchObject({ categoryId: null });
+    expect(await save({ merchant: 'USPS' })).toMatchObject({ category: '' });
+  });
+
+  test('receipts scanned before categories existed still upload', async () => {
+    const { id, receipt } = sample();
+    const { address: _a, categoryId: _c, fuelMinor: _f, gallonsMilli: _g, gallonPriceMilli: _p, ...old } = receipt;
+    expect((await api('PUT', `receipts/${id}`, { body: { base: null, ...old } })).status).toBe(200);
   });
 });
 

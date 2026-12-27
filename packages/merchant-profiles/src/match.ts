@@ -7,6 +7,8 @@ export interface MerchantRecord {
   canonicalName: string;
   aliases: string[];
   domains: string[];
+  /** ID of its usual category. */
+  category?: string;
 }
 
 export interface MerchantMatch {

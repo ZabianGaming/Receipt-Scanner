@@ -1,7 +1,9 @@
-import type { MerchantSummary, ReceiptPage, ReceiptSummary, Sort } from '@receipts/api/types';
+import type { Category, MerchantSummary, ReceiptPage, ReceiptSummary, Sort, Total } from '@receipts/api/types';
+import { loadCategories, savedCategories } from './categories.ts';
 import { api, fileUrl, Offline, SignInRequired } from './api.ts';
 import { byId, choose, h, icon, message, openSheet } from './dom.ts';
-import { amountInput, amountText, fullDate, monthName, readAmount, shortDate } from './format.ts';
+import { amountInput, amountText, fullDate, monthName, plural, readAmount, shortDate } from './format.ts';
+import { periodDays, periodOf, periodPicker, type Period } from './period.ts';
 import { sendWaiting } from './queue.ts';
 import { go, loadMerchants, savedMerchants } from './router.ts';
 import { changeDraft, onDraft, readCache, readDrafts, removeDraft, writeCache, type Draft } from './store.ts';
@@ -9,7 +11,7 @@ import { changeDraft, onDraft, readCache, readDrafts, removeDraft, writeCache, t
 const SORT_NAMES: Record<Sort, string> = {
   newest: 'Newest first', oldest: 'Oldest first', added: 'Recently added', highest: 'Highest total', lowest: 'Lowest total', merchant: 'Merchant A–Z',
 };
-const FILTERS = ['merchant', 'from', 'to', 'min', 'max', 'sort', 'q'];
+const FILTERS = ['merchant', 'category', 'from', 'to', 'min', 'max', 'sort', 'q'];
 const SEARCH_PAUSE = 300;
 
 /** Whichever of the receipt picture or an icon can be shown. */
@@ -33,7 +35,7 @@ export function receiptRow(receipt: ReceiptSummary, date: (iso: string) => strin
   return h('li', {},
     h('a', { class: 'row', href: `/receipts/?${search}`, onclick: open }, picture(receipt),
       h('span', { class: 'row-copy' }, h('span', { class: 'row-title' }, receipt.merchant || 'Unknown merchant'),
-        h('span', { class: 'row-meta' }, receipt.purchaseDate ? date(receipt.purchaseDate) : 'No date')),
+        h('span', { class: 'row-meta' }, [receipt.purchaseDate ? date(receipt.purchaseDate) : 'No date', receipt.category].filter(Boolean).join(' · '))),
       h('span', { class: amountClass }, amountText(total, receipt.currency))));
 }
 
@@ -43,6 +45,10 @@ let next: string | null = null;
 let version = 0;
 let loading = false;
 let merchants: MerchantSummary[] = [];
+let categories: Category[] = [];
+
+/** The month or year the list is limited to, if any. */
+export const shownPeriod = (): Period | null => periodOf(query.get('from'), query.get('to'));
 
 function renderResults(): void {
   const sort = query.get('sort') ?? 'newest';
@@ -60,11 +66,11 @@ function renderResults(): void {
 
 const isFiltered = () => FILTERS.some((name) => name !== 'sort' && query.has(name));
 
-function renderStatus(count: number | null, note = ''): void {
+function renderStatus(count: number | null, note = '', totals: Total[] | null = null): void {
   let text = note;
   if (!text && count !== null) {
     if (!count) text = isFiltered() ? 'No receipts match.' : 'No receipts yet. Tap + to add your first one.';
-    else if (isFiltered()) text = `${count} ${count === 1 ? 'receipt' : 'receipts'}`;
+    else if (isFiltered()) text = [plural(count, 'receipt'), ...(totals ?? []).map(({ minor, currency }) => amountText(minor, currency))].join(' · ');
   }
   byId('list-status').textContent = text;
 }
@@ -95,7 +101,7 @@ export async function refreshList(): Promise<void> {
     const changed = JSON.stringify(page.receipts) !== JSON.stringify(shown);
     shown = page.receipts;
     if (changed) renderResults();
-    renderStatus(page.count);
+    renderStatus(page.count, '', page.totals);
     if (plain) await writeCache('list', page);
   } catch (error) {
     if (mine !== version) return;
@@ -143,11 +149,15 @@ function renderChips(): void {
   const dollars = (minor: string) => amountText(Number(minor), 'USD');
   const active: [string, Record<string, null>][] = [];
   if (merchant) active.push([merchants.find((m) => m.id === merchant)?.name ?? 'Merchant', { merchant: null }]);
-  if (from || to) active.push([from && to ? `${fullDate(from)} – ${fullDate(to)}` : from ? `From ${fullDate(from)}` : `Until ${fullDate(to!)}`, { from: null, to: null }]);
+  const category = query.get('category');
+  if (category) active.push([category === 'none' ? 'No category' : (categories.find((c) => c.id === category)?.name ?? 'Category'), { category: null }]);
+  const period = shownPeriod();
+  if (!period && (from || to)) active.push([from && to ? `${fullDate(from)} – ${fullDate(to)}` : from ? `From ${fullDate(from)}` : `Until ${fullDate(to!)}`, { from: null, to: null }]);
   if (min || max) active.push([min && max ? `${dollars(min)} – ${dollars(max)}` : min ? `At least ${dollars(min)}` : `At most ${dollars(max!)}`, { min: null, max: null }]);
   const sort = query.get('sort') as Sort | null;
   if (sort && sort !== 'newest') active.push([SORT_NAMES[sort] ?? sort, { sort: null }]);
   byId('chips').replaceChildren(
+    periodPicker(period, (next) => setFilters(next ? periodDays(next) : { from: null, to: null }), { all: true, label: from || to ? 'Some dates' : 'All dates' }),
     h('button', { type: 'button', class: 'chip', 'aria-haspopup': 'dialog', onclick: openFilters }, 'Filter and sort'),
     ...active.map(([label, clear]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': 'true', 'aria-label': `Remove filter: ${label}`, onclick: () => setFilters(clear) }, `${label}  ✕`)),
   );
@@ -159,6 +169,7 @@ function openFilters(): void {
   const inputs = {
     sort: h('select', {}, ...Object.entries(SORT_NAMES).map(([key, label]) => h('option', { value: key }, label))),
     merchant: h('select', {}, h('option', { value: '' }, 'All merchants'), ...merchants.filter((m) => m.count || m.id === value('merchant')).map((m) => h('option', { value: m.id }, `${m.name} (${m.count})`))),
+    category: h('select', {}, h('option', { value: '' }, 'All categories'), ...categories.map((c) => h('option', { value: c.id }, c.name)), h('option', { value: 'none' }, 'No category')),
     from: h('input', { type: 'date', value: value('from') }),
     to: h('input', { type: 'date', value: value('to') }),
     min: amount('min'),
@@ -166,6 +177,7 @@ function openFilters(): void {
   };
   inputs.sort.value = value('sort') || 'newest';
   inputs.merchant.value = value('merchant');
+  inputs.category.value = value('category');
   const cents = (input: HTMLInputElement) => {
     const minor = readAmount(input.value);
     input.toggleAttribute('data-wrong', minor === undefined);
@@ -180,11 +192,11 @@ function openFilters(): void {
       if (min === undefined || max === undefined) return;
       close();
       setFilters({
-        sort: inputs.sort.value === 'newest' ? null : inputs.sort.value, merchant: inputs.merchant.value, from: inputs.from.value, to: inputs.to.value,
+        sort: inputs.sort.value === 'newest' ? null : inputs.sort.value, merchant: inputs.merchant.value, category: inputs.category.value, from: inputs.from.value, to: inputs.to.value,
         min: min === null ? null : String(min), max: max === null ? null : String(max),
       });
     } },
-      h('label', {}, 'Sort', inputs.sort), h('label', {}, 'Merchant', inputs.merchant),
+      h('label', {}, 'Sort', inputs.sort), h('label', {}, 'Merchant', inputs.merchant), h('label', {}, 'Category', inputs.category),
       h('div', { class: 'pair' }, h('label', {}, 'From', inputs.from), h('label', {}, 'To', inputs.to)),
       h('div', { class: 'pair' }, h('label', {}, 'Lowest total', inputs.min), h('label', {}, 'Highest total', inputs.max)),
       h('button', { type: 'submit', class: 'primary wide' }, 'Show receipts')),
@@ -237,9 +249,9 @@ export function showList(wanted: URLSearchParams): void {
 }
 
 export async function refreshMerchants(): Promise<void> {
-  merchants = await savedMerchants();
+  [merchants, categories] = await Promise.all([savedMerchants(), savedCategories()]);
   renderChips();
-  merchants = await loadMerchants().catch(() => merchants);
+  [merchants, categories] = await Promise.all([loadMerchants().catch(() => merchants), loadCategories().catch(() => categories)]);
   renderChips();
 }
 

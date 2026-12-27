@@ -1,14 +1,16 @@
 import './receipts.css';
 import { connectPicker, useFiles } from './add.ts';
 import { onSignIn } from './api.ts';
+import { categoriesView } from './categories.ts';
 import { detailView, editView } from './detail.ts';
 import { byId, message } from './dom.ts';
-import { refreshList, refreshMerchants, showList, startList } from './list.ts';
+import { refreshList, refreshMerchants, showList, shownPeriod, startList } from './list.ts';
 import { merchantsView, settingsView, trashView } from './manage.ts';
 import { onSaved, sendWaiting } from './queue.ts';
 import { readWaiting } from './reader.ts';
 import { reviewView } from './review.ts';
 import { go, startRouter } from './router.ts';
+import { spendingView } from './spending.ts';
 import { onDraft, readDrafts } from './store.ts';
 
 const RETRY = 30_000;
@@ -56,13 +58,18 @@ function route(query: URLSearchParams) {
   const draft = query.get('draft');
   if (draft) return reviewView(draft);
   const page = query.get('page');
+  if (page === 'spending') return spendingView(query);
+  if (page === 'categories') return categoriesView();
   if (page === 'merchants') return merchantsView();
   if (page === 'trash') return trashView();
   return page === 'settings' ? settingsView() : null;
 }
 
 connectPicker(byId<HTMLInputElement>('add'));
-byId('open-merchants').addEventListener('click', () => go('page=merchants'));
+byId('open-spending').addEventListener('click', () => {
+  const period = shownPeriod();
+  go(`page=spending${period ? `&period=${period}` : ''}`);
+});
 byId('open-settings').addEventListener('click', () => go('page=settings'));
 byId('receipts-link').addEventListener('click', (event) => {
   event.preventDefault();

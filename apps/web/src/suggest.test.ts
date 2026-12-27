@@ -1,4 +1,5 @@
 import type { MerchantSummary } from '@receipts/api/types';
+import { CATEGORY } from '@receipts/merchant-profiles';
 import { textToOcrDocument } from '@receipts/ocr-core';
 import { describe, expect, test } from 'vitest';
 import { pdfLines } from './pdf-text.ts';
@@ -13,7 +14,7 @@ function read(text: string, own: MerchantSummary[] = [], draft = blank(), width:
   applyReading(draft, textToOcrDocument(text), width, merchantCatalog(own), NOW);
   return draft;
 }
-const own = (name: string, aliases: string[] = []): MerchantSummary => ({ id: 'own-' + name, name, aliases, count: 1, lastDate: null });
+const own = (name: string, aliases: string[] = []): MerchantSummary => ({ id: 'own-' + name, name, aliases, categoryId: null, count: 1, lastDate: null });
 
 const DEPOT = 'THE HOME DEPOT #0117\n1 MAIN ST\n12/24/26 02:05 PM\nDRILL 79.00\nSUBTOTAL 79.00\nTAX 5.12\nTOTAL $84.12';
 
@@ -60,6 +61,17 @@ describe('applyReading', () => {
     expect(at('RaceWay 1210').fields).toMatchObject({ merchant: 'RaceWay', storeNumber: '1210' });
     expect(at('CORNER FUEL 0012').fields).toMatchObject({ merchant: 'Corner Fuel', storeNumber: '0012' });
     expect(at('CORNER FUEL 0555', [own('Corner Fuel')])).toMatchObject({ fields: { merchant: 'Corner Fuel', storeNumber: '0555' }, doubts: {} });
+  });
+
+  test('finds fuel and the address, and asks when only the words are clear', () => {
+    const PUMP = 'RaceWay 0947\n2455 PACES FERRY RD NE\nATLANTA, GA 30339\n12/22/26\nPump Gallons Price\n8 14.459 $ 2.699\nFuel Regul $ 39.02\nTOTAL SALE $ 39.02';
+    expect(read(PUMP)).toMatchObject({
+      fields: { fuelMinor: 3902, gallonsMilli: 14459, gallonPriceMilli: 2699, categoryId: null, address: '2455 Paces Ferry Rd NE, Atlanta, GA 30339' }, doubts: {},
+    });
+    const blurry = read(PUMP.replace('14.459', '14.159'));
+    expect(blurry.fields).toMatchObject({ fuelMinor: null, gallonsMilli: null, categoryId: CATEGORY.gas });
+    expect(Object.keys(blurry.doubts)).toEqual(['categoryId']);
+    expect(read('RaceWay 0947\n12/22/26\nCOLA 2.19\nTOTAL 2.19').fields).toMatchObject({ fuelMinor: null, categoryId: null });
   });
 
   test('keeps a refund negative', () => {

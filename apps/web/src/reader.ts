@@ -4,6 +4,7 @@ import { lookAtPicture, openPicture, readingStrips } from '@receipts/image-proce
 import { joinPages, joinStrips, medianCharWidth, OcrCancelledError, type OcrEngine, type StripText } from '@receipts/ocr-core';
 import { browserAssetOptions, createTesseractEngine, TESSERACT_JS_VERSION } from '@receipts/ocr-tesseract';
 import { message } from './dom.ts';
+import { PARSER_VERSION } from '@receipts/receipt-parser';
 import { changeDraft, onDraft, readCache, readDraft, readDrafts, readFile, type Draft, type DraftPage, type StoredFile } from './store.ts';
 import { applyReading, merchantCatalog } from './suggest.ts';
 
@@ -94,6 +95,22 @@ async function readReceipt(draft: Draft, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** Fills in drafts again that were read before the app learned to find more, such as fuel. Typed values are kept. */
+async function refreshReadings(): Promise<void> {
+  const isOld = (d: Draft) => d.state === 'review' && typeof d.recognition.parser === 'string' && d.recognition.parser !== PARSER_VERSION && d.pages.every((page) => page.text);
+  const old = (await readDrafts()).filter(isOld);
+  if (!old.length) return;
+  const catalog = merchantCatalog((await readCache<MerchantSummary[]>('merchants')) ?? []);
+  for (const { id } of old) {
+    await changeDraft(id, (d) => {
+      if (!isOld(d)) return;
+      const engine = d.recognition.engine as NormalizedOcrDocument['engine'];
+      const { durationMs, characterWidth } = d.recognition as { durationMs: number; characterWidth: number | null };
+      applyReading(d, { ...joinPages(d.pages.map((page) => page.text!), []), engine, durationMs }, characterWidth, catalog);
+    });
+  }
+}
+
 let reading: { id: string; version: number; controller: AbortController } | undefined;
 let running = false;
 
@@ -102,6 +119,7 @@ export async function readWaiting(): Promise<void> {
   if (running) return;
   running = true;
   try {
+    await refreshReadings();
     let draft: Draft | undefined;
     while ((draft = (await readDrafts()).find((d) => d.state === 'reading'))) {
       const { id, version } = draft;

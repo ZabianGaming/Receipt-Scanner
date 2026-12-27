@@ -104,4 +104,3 @@ export async function loadMerchants(): Promise<MerchantSummary[]> {
   return merchants;
 }
 export const savedMerchants = async (): Promise<MerchantSummary[]> => (await readCache<MerchantSummary[]>('merchants')) ?? [];
-export const knownMerchants = async (): Promise<string[]> => (await savedMerchants()).map((m) => m.name);

@@ -1,9 +1,17 @@
 import type { MerchantSummary, ReceiptFields } from '@receipts/api/types';
 import { makePurchaseDate, purchaseDateToIso, type LocalTime, type NormalizedOcrDocument } from '@receipts/domain';
-import { compactMerchantText, recognizeReceipt, SEED_MERCHANTS, type MerchantRecord, type RecognitionResult } from '@receipts/merchant-profiles';
+import { CATEGORY, compactMerchantText, recognizeReceipt, SEED_MERCHANTS, type MerchantRecord, type RecognitionResult } from '@receipts/merchant-profiles';
 import { readability } from '@receipts/ocr-core';
-import { printedStoreNumber, readableName } from './format.ts';
+import { printedStoreNumber, readableName, titleCase } from './format.ts';
 import type { Draft } from './store.ts';
+
+const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
+
+function addressLine(address: RecognitionResult['parse']['address']): string {
+  if (!address) return '';
+  const street = titleCase(address.street).replace(COMPASS, (part) => part.toUpperCase());
+  return [street, titleCase(address.city), `${address.state} ${address.zip}`].filter(Boolean).join(', ').slice(0, 200);
+}
 
 /** The built-in merchants plus the owner's, which win when both have the same name. */
 export function merchantCatalog(own: MerchantSummary[]): MerchantRecord[] {
@@ -34,6 +42,11 @@ function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord
     subtotalMinor: parse.subtotal.value?.minor ?? null,
     taxMinor: parse.tax.value?.minor ?? null,
     storeNumber: parse.storeNumber.value ?? printedStoreNumber(merchant.rawText ?? printed),
+    address: addressLine(parse.address),
+    categoryId: !parse.fuel && parse.mentionsFuel ? CATEGORY.gas : null,
+    fuelMinor: parse.fuel?.minor ?? null,
+    gallonsMilli: parse.fuel?.gallonsMilli ?? null,
+    gallonPriceMilli: parse.fuel?.priceMilli ?? null,
     notes: '',
   };
   const doubts: Draft['doubts'] = {};
@@ -44,6 +57,7 @@ function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord
   if (fields.totalMinor === null) doubts.totalMinor = 'No total was found.';
   else if (parse.total.confidence === 'low') doubts.totalMinor = 'Check this total.';
   else if (parse.warnings.includes('total does not equal subtotal + tax')) doubts.totalMinor = "The subtotal and tax don't add up to this total.";
+  if (fields.categoryId) doubts.categoryId = "This looks like fuel, but the gallons and price couldn't be read. Check the category.";
   return { fields, doubts, merchantText: (merchant.rawText ?? printed).replace(/\s+/g, ' ').slice(0, 200) };
 }
 

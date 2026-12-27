@@ -1,9 +1,11 @@
 import { refusal } from './access.ts';
+import { GAS, listCategories, removeCategory, saveCategory, setUsualCategory } from './categories.ts';
 import { listMerchants, mergeMerchant, removeAlias, renameMerchant, type MerchantChange } from './merchants.ts';
 import { completeReceipt, exportPage, getReceipt, purgeReceipt, setDeleted, startReceipt, updateReceipt } from './receipts.ts';
 import { findDuplicates, listReceipts } from './search.ts';
+import { readSpending } from './spending.ts';
 import type { Env } from './types.ts';
-import { InvalidInput, isId, readAlias, readFields, readName, readNewReceipt, record } from './validate.ts';
+import { InvalidInput, isId, readAlias, readDate, readFields, readName, readNewReceipt, record } from './validate.ts';
 
 const API = '/receipts/api/';
 const MAX_JSON_BYTES = 1024 * 1024;
@@ -146,8 +148,13 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
       return json(await findDuplicates(db, query));
     case 'GET merchants':
       return json({ merchants: await listMerchants(db) });
-    case 'PUT merchants/:id':
-      return merchantResult(await renameMerchant(db, id, readName((await readJson(request)).name)));
+    case 'PUT merchants/:id': {
+      const { name, categoryId } = await readJson(request);
+      if (categoryId !== undefined && categoryId !== null && !isId(categoryId)) throw new InvalidInput('Unknown category.');
+      const change = await renameMerchant(db, id, readName(name));
+      if (change === 'done' && categoryId !== undefined) await setUsualCategory(db, id, categoryId);
+      return merchantResult(change);
+    }
     case 'POST merchants/:id/merge': {
       const { into } = await readJson(request);
       return isId(into) ? merchantResult(await mergeMerchant(db, id, into, now)) : missing();
@@ -155,6 +162,16 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     case 'DELETE merchants/:id/aliases':
       await removeAlias(db, id, query.get('alias') ?? '');
       return done();
+    case 'GET categories':
+      return json({ categories: await listCategories(db) });
+    case 'PUT categories/:id':
+      if ((await saveCategory(db, id, readName((await readJson(request)).name))) === 'taken') return json({ error: 'Another category already has that name.' }, 409);
+      return done();
+    case 'DELETE categories/:id':
+      if (id === GAS) throw new InvalidInput('Fuel is counted here, so this category can only be renamed.');
+      return doneOrMissing(await removeCategory(db, id, query.get('into'), now));
+    case 'GET spending':
+      return json(await readSpending(db, readDate(query.get('from')), readDate(query.get('to'))));
     case 'GET export': {
       const after = Number(query.get('after') ?? 0);
       if (!Number.isSafeInteger(after) || after < 0) throw new InvalidInput('Invalid page.');

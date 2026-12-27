@@ -55,12 +55,12 @@ function list(value: unknown, name: string, max: number): unknown[] {
 }
 
 export function readName(value: unknown): string {
-  const name = text(value, 'Merchant', 120).trim();
-  check(name !== '', 'Enter a merchant name.');
+  const name = text(value, 'Name', 120).trim();
+  check(name !== '', 'Enter a name.');
   return name;
 }
 
-function readDate(value: unknown): string {
+export function readDate(value: unknown): string {
   check(typeof value === 'string' && parseIsoPurchaseDate(value) !== null, 'Purchase date must be a real date.');
   return value;
 }
@@ -82,6 +82,12 @@ export function readFields(input: Input): ReceiptFields {
     subtotalMinor: amount(input.subtotalMinor, 'Subtotal'),
     taxMinor: amount(input.taxMinor, 'Tax'),
     storeNumber: text(input.storeNumber, 'Store number', 40).trim(),
+    // Left out by receipts that were scanned before these existed.
+    address: text(input.address ?? '', 'Address', 200).trim(),
+    categoryId: optional(input.categoryId, (v) => id(v, 'Category')),
+    fuelMinor: optional(input.fuelMinor, (v) => integer(v, 'Fuel amount', 1, MAX_MINOR)),
+    gallonsMilli: optional(input.gallonsMilli, (v) => integer(v, 'Gallons', 1, 10_000_000)),
+    gallonPriceMilli: optional(input.gallonPriceMilli, (v) => integer(v, 'Price per gallon', 1, 1_000_000)),
     notes: text(input.notes, 'Notes', 10_000, true),
   };
 }

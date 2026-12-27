@@ -1,8 +1,9 @@
-import type { MerchantSummary } from '@receipts/api/types';
+import type { Category, MerchantSummary } from '@receipts/api/types';
 import { api } from './api.ts';
+import { categorySelect, loadCategories, savedCategories } from './categories.ts';
 import { choose, h, icon, iconButton, message, openSheet } from './dom.ts';
 import { exportEverything } from './export.ts';
-import { fullDate, today } from './format.ts';
+import { fullDate, plural, today } from './format.ts';
 import { receiptRow } from './list.ts';
 import { sendWaiting } from './queue.ts';
 import { go, loadMerchants, render, savedMerchants, type View } from './router.ts';
@@ -10,8 +11,8 @@ import { saveFiles } from './save.ts';
 import { clearCache, readDrafts } from './store.ts';
 
 export async function merchantsView(): Promise<View> {
-  const merchants = await loadMerchants().catch(savedMerchants);
-  const count = (n: number) => `${n} ${n === 1 ? 'receipt' : 'receipts'}`;
+  const [merchants, categories] = await Promise.all([loadMerchants().catch(savedMerchants), loadCategories().catch(savedCategories)]);
+  const describe = (m: MerchantSummary) => [categories.find((c) => c.id === m.categoryId)?.name, plural(m.count, 'receipt'), m.lastDate && `last ${fullDate(m.lastDate)}`].filter(Boolean).join(' · ');
   return {
     title: 'Merchants',
     nodes: [h('div', { class: 'body' }, h('h1', {}, 'Merchants'),
@@ -19,14 +20,15 @@ export async function merchantsView(): Promise<View> {
         ? h('ul', { class: 'card rows' }, ...merchants.map((merchant) => h('li', { class: 'alias' },
           h('button', { type: 'button', class: 'row', onclick: () => go(`merchant=${merchant.id}`) },
             h('span', { class: 'row-copy' }, h('span', { class: 'row-title' }, merchant.name),
-              h('span', { class: 'row-meta' }, count(merchant.count) + (merchant.lastDate ? ` · last ${fullDate(merchant.lastDate)}` : '')))),
-          iconButton('pencil', `Edit ${merchant.name}`, () => editMerchant(merchant, merchants)))))
+              h('span', { class: 'row-meta' }, describe(merchant)))),
+          iconButton('pencil', `Edit ${merchant.name}`, () => editMerchant(merchant, merchants, categories)))))
         : h('p', { class: 'card empty-card' }, 'Merchants appear here as you save receipts.'))],
   };
 }
 
-function editMerchant(merchant: MerchantSummary, merchants: MerchantSummary[]): void {
+function editMerchant(merchant: MerchantSummary, merchants: MerchantSummary[], categories: Category[]): void {
   const name = h('input', { value: merchant.name, maxlength: '120', autocomplete: 'off' });
+  const category = categorySelect(categories, merchant.categoryId, 'None');
   const others = merchants.filter((m) => m.id !== merchant.id);
   const into = h('select', {}, h('option', { value: '' }, 'Choose a merchant'), ...others.map((m) => h('option', { value: m.id }, m.name)));
   const problem = h('p', { class: 'problem', role: 'alert' });
@@ -35,16 +37,16 @@ function editMerchant(merchant: MerchantSummary, merchants: MerchantSummary[]): 
       problem.textContent = '';
       try {
         await action();
-        close();
         await render();
+        close();
       } catch (error) {
         problem.textContent = message(error);
       }
     };
     return [
       problem,
-      h('form', { class: 'form', onsubmit: (event: Event) => { event.preventDefault(); void attempt(() => api.renameMerchant(merchant.id, name.value)); } },
-        h('label', {}, 'Name', name), h('button', { type: 'submit', class: 'primary' }, 'Save name')),
+      h('form', { class: 'form', onsubmit: (event: Event) => { event.preventDefault(); void attempt(() => api.saveMerchant(merchant.id, name.value, category.value || null)); } },
+        h('label', {}, 'Name', name), h('label', {}, 'Usual category', category), h('button', { type: 'submit', class: 'primary' }, 'Save')),
       merchant.aliases.length > 0 && h('div', {}, h('h3', {}, 'Also printed as'),
         ...merchant.aliases.map((alias) => h('div', { class: 'alias' }, alias, iconButton('trash-2', `Forget ${alias}`, () => void attempt(() => api.removeAlias(merchant.id, alias)))))),
       others.length > 0 && h('form', { class: 'form', onsubmit: (event: Event) => { event.preventDefault(); if (into.value) void attempt(() => api.mergeMerchant(merchant.id, into.value)); } },
@@ -107,6 +109,8 @@ export async function settingsView(): Promise<View> {
       h('ul', { class: 'card rows' },
         action('Upload now', 'refresh-cw', () => void sendWaiting(true).then(render), waiting ? `${waiting} waiting` : 'Everything is uploaded'),
         action('Export everything', 'r-download', () => void runExport(), 'One ZIP with all pictures, tables and records'),
+        action('Merchants', 'r-store', () => go('page=merchants')),
+        action('Categories', 'r-tag', () => go('page=categories')),
         action('Trash', 'trash-2', () => go('page=trash')),
         action('Sign out', 'user', () => void signOut())),
       status,

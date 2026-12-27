@@ -64,6 +64,11 @@ export const EMPTY_FIELDS: ReceiptFields = {
   subtotalMinor: null,
   taxMinor: null,
   storeNumber: '',
+  address: '',
+  categoryId: null,
+  fuelMinor: null,
+  gallonsMilli: null,
+  gallonPriceMilli: null,
   notes: '',
 };
 
@@ -131,11 +136,17 @@ export async function readFile(id: string): Promise<Blob> {
   return new Blob([record.bytes], { type: record.type });
 }
 
-export const readDraft = (id: string): Promise<Draft | undefined> => transact(['drafts'], 'readonly', (drafts) => wait<Draft | undefined>(drafts!.get(id)));
+/** Fills in fields that were added after this draft was stored. */
+const upToDate = (draft: Draft): Draft => ({ ...draft, fields: { ...EMPTY_FIELDS, ...draft.fields } });
+
+export async function readDraft(id: string): Promise<Draft | undefined> {
+  const draft = await transact(['drafts'], 'readonly', (drafts) => wait<Draft | undefined>(drafts!.get(id)));
+  return draft && upToDate(draft);
+}
 
 export async function readDrafts(): Promise<Draft[]> {
   const all = await transact(['drafts'], 'readonly', (drafts) => wait<Draft[]>(drafts!.getAll()));
-  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return all.map(upToDate).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 export async function addDrafts(added: Draft[], files: StoredFile[] = []): Promise<void> {
@@ -151,8 +162,9 @@ export async function addDrafts(added: Draft[], files: StoredFile[] = []): Promi
 export async function changeDraft(id: string, change: (draft: Draft) => void, files: StoredFile[] = []): Promise<Draft | undefined> {
   const records = await toRecords(files);
   const draft = await transact(['drafts', 'files'], 'readwrite', async (drafts, stored) => {
-    const current = await wait<Draft | undefined>(drafts!.get(id));
-    if (!current) return undefined;
+    const found = await wait<Draft | undefined>(drafts!.get(id));
+    if (!found) return undefined;
+    const current = upToDate(found);
     change(current);
     for (const { id: file, record } of records) stored!.put(record, file);
     drafts!.put(current);

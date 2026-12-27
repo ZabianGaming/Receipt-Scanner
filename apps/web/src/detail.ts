@@ -1,12 +1,13 @@
 import type { ReceiptDetail, ReceiptFields } from '@receipts/api/types';
 import { imagePath } from '@receipts/archive-format';
 import { api, Conflict, fileUrl } from './api.ts';
+import { savedCategories } from './categories.ts';
 import { choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
-import { amountText, clock, fullDate, longDate, today } from './format.ts';
+import { amountText, clock, fullDate, longDate, milliText, today } from './format.ts';
 import { openViewer } from './pictures.ts';
 import { saveFiles } from './save.ts';
-import { back, go, knownMerchants, render, type View } from './router.ts';
+import { back, go, loadMerchants, render, savedMerchants, type View } from './router.ts';
 import { readCache, writeCache } from './store.ts';
 
 const KEPT = 30;
@@ -35,6 +36,11 @@ export async function detailView(id: string): Promise<View> {
   const pictures = archive.map((file) => ({ src: fileUrl(file.id), width: file.width, height: file.height }));
   const fact = (label: string, value: string | null | undefined) => (value ? [h('dt', {}, label), h('dd', {}, value)] : []);
   const money = (minor: number | null) => (minor === null ? null : amountText(minor, receipt.currency));
+  const { fuelMinor, gallonsMilli, gallonPriceMilli } = receipt;
+  const fuel = [
+    gallonsMilli && `${milliText(gallonsMilli)} gal`, gallonPriceMilli && `$${milliText(gallonPriceMilli)} per gallon`,
+    fuelMinor && fuelMinor !== receipt.totalMinor && money(fuelMinor),
+  ].filter(Boolean).join(', ');
   const status = h('p', { class: 'page-status', role: 'status' });
   const attempt = (action: () => Promise<unknown>) => async () => {
     status.textContent = '';
@@ -79,8 +85,10 @@ export async function detailView(id: string): Promise<View> {
       status,
       h('dl', { class: 'card facts' },
         ...fact('Date', receipt.purchaseDate ? longDate(receipt.purchaseDate) + (receipt.purchaseTime ? `, ${clock(receipt.purchaseTime)}` : '') : 'Unknown'),
+        ...fact('Category', receipt.category || 'None'), ...fact('Fuel', fuel),
         ...fact('Type', (receipt.totalMinor ?? 0) < 0 ? 'Refund' : null),
         ...fact('Subtotal', money(receipt.subtotalMinor)), ...fact('Tax', money(receipt.taxMinor)), ...fact('Store', receipt.storeNumber && `#${receipt.storeNumber.replace(/^#/, '')}`),
+        ...fact('Address', receipt.address),
         ...fact('Added', fullDate(today(new Date(receipt.createdAt)))),
         ...(receipt.notes ? [h('dt', {}, 'Notes'), h('dd', { class: 'note' }, receipt.notes)] : [])),
       h('div', { class: 'picture-stack' }, ...pictures.map((picture, i) => {
@@ -101,7 +109,8 @@ export async function editView(id: string): Promise<View> {
   let receipt = await api.receipt(id);
   const matched = (receipt.recognition.merchant as { status?: string } | undefined)?.status === 'matched';
   const form = receiptForm({
-    merchants: await knownMerchants(),
+    merchants: await savedMerchants(),
+    categories: await savedCategories(),
     printed: () => ({ text: receipt.merchantText, recognized: matched ? String((receipt.recognition.read as ReceiptFields | undefined)?.merchant ?? '') : receipt.merchant }),
   });
   form.show(receipt);
@@ -115,6 +124,8 @@ export async function editView(id: string): Promise<View> {
     save.disabled = true;
     try {
       await remember(await api.update(id, receipt.revision, fields, form.alias()));
+      // The choice may have become the store's usual category.
+      void loadMerchants().catch(() => {});
       back();
     } catch (error) {
       if (error instanceof Conflict) {

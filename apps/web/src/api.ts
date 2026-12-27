@@ -1,4 +1,4 @@
-import type { MerchantSummary, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptPage, ReceiptSummary } from '@receipts/api/types';
+import type { Category, MerchantSummary, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptPage, ReceiptSummary, Spending } from '@receipts/api/types';
 
 export class SignInRequired extends Error {
   constructor() {
@@ -64,6 +64,8 @@ export const api = {
   list: (query: URLSearchParams) => get<ReceiptPage>(`receipts?${query}`),
   receipt: async (id: string) => (await get<{ receipt: ReceiptDetail }>(`receipts/${id}`)).receipt,
   merchants: async () => (await get<{ merchants: MerchantSummary[] }>('merchants')).merchants,
+  categories: async () => (await get<{ categories: Category[] }>('categories')).categories,
+  spending: (from: string, to: string) => get<Spending>(`spending?${new URLSearchParams({ from, to })}`),
   duplicates: (query: Record<string, string>) => get<{ sameFile: ReceiptSummary[]; similar: ReceiptSummary[] }>(`duplicates?${new URLSearchParams(query)}`),
   exportPage: (after: number) => get<{ receipts: ReceiptDetail[]; next: number | null }>(`export?after=${after}`),
   file: async (id: string) => (await request('GET', `files/${id}`, undefined, 120_000)).blob(),
@@ -76,7 +78,9 @@ export const api = {
   trash: (id: string) => request('DELETE', `receipts/${id}`),
   restore: (id: string) => request('POST', `receipts/${id}/restore`),
   purge: (id: string) => request('DELETE', `receipts/${id}?forever=1`),
-  renameMerchant: (id: string, name: string) => request('PUT', `merchants/${id}`, { name }),
+  saveMerchant: (id: string, name: string, categoryId: string | null) => request('PUT', `merchants/${id}`, { name, categoryId }),
+  saveCategory: (id: string, name: string) => request('PUT', `categories/${id}`, { name }),
+  removeCategory: (id: string, into: string) => request('DELETE', `categories/${id}${into && `?into=${into}`}`),
   mergeMerchant: (id: string, into: string) => request('POST', `merchants/${id}/merge`, { into }),
   removeAlias: (id: string, alias: string) => request('DELETE', `merchants/${id}/aliases?${new URLSearchParams({ alias })}`),
 };

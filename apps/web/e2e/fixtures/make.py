@@ -1,7 +1,7 @@
 """Makes the synthetic test files in this folder from the synthetic receipt images.
 Needs: pip install pillow pillow-heif"""
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import pillow_heif
 
 here = Path(__file__).parent
@@ -29,6 +29,15 @@ y = 0
 for part in (top, middle, middle, middle, bottom):
     long.paste(part, (0, y)); y += part.height
 long.resize((long.width * 2, long.height * 2), Image.LANCZOS).convert('L').save(here / 'long.jpg', quality=55)
+
+# A gas station receipt with a drink on it. The font is Courier New, from Windows.
+rows = ['RaceWay 0947', '100 Test Rd', 'Atlanta, GA 30303', '', 'Date:        12/22/26', 'Time:        20:24:46', '', 'Pump  Gallons   Price', '8     14.459   $ 2.699',
+        'Product        Amount', 'Fuel Regul    $ 39.02', 'Cola          $  2.19', '', 'TOTAL SALE    $ 41.21']
+fuel = Image.new('RGB', (760, 60 + 44 * len(rows)), (250, 250, 248))
+draw = ImageDraw.Draw(fuel)
+for i, row in enumerate(rows):
+    draw.text((40, 30 + 44 * i), row, font=ImageFont.truetype('cour.ttf', 32), fill=(20, 20, 20), stroke_width=1)
+fuel.save(here / 'fuel.png')
 
 # A scanner's PDF: two pages of pictures without text.
 depot.save(here / 'scanned.pdf', save_all=True, append_images=[lowes], resolution=200)

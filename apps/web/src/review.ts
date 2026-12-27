@@ -2,6 +2,7 @@ import type { ReceiptFields, ReceiptSummary } from '@receipts/api/types';
 import { openPicture, previewPicture, type Picture } from '@receipts/image-processing';
 import { connectPicker } from './add.ts';
 import { api } from './api.ts';
+import { savedCategories } from './categories.ts';
 import { byId, choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, fullDate } from './format.ts';
@@ -9,7 +10,7 @@ import { newDraft } from './import.ts';
 import { adjustPicture, openViewer, type ShownPicture } from './pictures.ts';
 import { sendWaiting } from './queue.ts';
 import { changePictures, onProgress, readWaiting } from './reader.ts';
-import { back, go, knownMerchants, type View } from './router.ts';
+import { back, go, savedMerchants, type View } from './router.ts';
 import { addDrafts, changeDraft, onDraft, readDraft, readFile, removeDraft, type Draft, type DraftPage } from './store.ts';
 
 const QUICK_WIDTH = 500;
@@ -56,7 +57,8 @@ export async function reviewView(id: string): Promise<View> {
   cleanups.push(() => document.removeEventListener('visibilitychange', onHide), onHide);
 
   const form = receiptForm({
-    merchants: await knownMerchants(),
+    merchants: await savedMerchants(),
+    categories: await savedCategories(),
     printed: () => ({ text: draft?.merchantText ?? '', recognized: (draft?.recognition.merchant as { status?: string } | undefined)?.status === 'matched' ? (draft?.recognition.read as ReceiptFields).merchant : '' }),
     onInput(names, fields) {
       unsaved = { names: new Set([...(unsaved?.names ?? []), ...names]), fields };
@@ -71,7 +73,10 @@ export async function reviewView(id: string): Promise<View> {
   const reading = h('div', { class: 'reading' }, progressText, progress,
     h('button', { type: 'button', class: 'plain outline', onclick: () => void changeDraft(id, (d) => { if (d.state === 'reading') d.state = 'review'; }) }, 'Stop and fill in by hand'));
   const notices = h('div', { class: 'actions' });
-  const pages = h('div', { class: 'pages' });
+  // Never replaced, because a choice made in the open picker would be lost with it.
+  const addPage = h('label', { class: 'plain picker add-page' },
+    connectPicker(h('input', { type: 'file', accept: byId<HTMLInputElement>('add').accept, multiple: true }), id), icon('plus'), 'Add picture');
+  const pages = h('div', { class: 'pages' }, addPage);
   const save = h('button', { type: 'button', class: 'primary', onclick: () => void saveReceipt() }, 'Save');
 
   const showProgress = (text: string, part: number | null) => {
@@ -172,12 +177,28 @@ export async function reviewView(id: string): Promise<View> {
     return made;
   }
 
+  /** Hides the add button while pictures beside it still change size, so it can't move away from a finger. */
+  async function placeAddButton(current: Draft): Promise<void> {
+    const finding = current.state === 'reading' && current.pages.some((page) => !page.crop);
+    addPage.classList.toggle('waiting', finding || !settled);
+    if (finding || settled) return;
+    const key = shownPages;
+    await Promise.allSettled(current.pages.map((page) => preview(page).quick));
+    if (key !== shownPages) return;
+    settled = true;
+    // The picture itself appears one step later.
+    requestAnimationFrame(() => requestAnimationFrame(() => key === shownPages && addPage.classList.remove('waiting')));
+  }
+
+  let settled = false;
   let shownPages = '';
   function showPages(current: Draft): void {
     const key = JSON.stringify(current.pages.map((p) => [p.id, p.rotation, p.crop]));
     if (key === shownPages) return;
     shownPages = key;
-    pages.replaceChildren(
+    settled = false;
+    while (addPage.previousSibling) addPage.previousSibling.remove();
+    addPage.before(
       ...current.pages.map((page, i) => {
         const { quick, sharp } = preview(page);
         const view = h('button', { type: 'button', 'aria-label': `View picture ${i + 1}`, disabled: true }, h('span', { class: 'placeholder' }));
@@ -194,8 +215,6 @@ export async function reviewView(id: string): Promise<View> {
             iconButton('r-crop', `Adjust picture ${i + 1}`, () => void adjust(page)),
             current.pages.length > 1 && iconButton('trash-2', `Remove picture ${i + 1}`, () => void changePictures(id, (d) => { d.pages = d.pages.filter((p) => p.id !== page.id); }))));
       }),
-      h('label', { class: 'plain picker add-page' },
-        connectPicker(h('input', { type: 'file', accept: byId<HTMLInputElement>('add').accept, multiple: true }), id), icon('plus'), 'Add picture'),
     );
   }
 
@@ -233,6 +252,7 @@ export async function reviewView(id: string): Promise<View> {
     reading.hidden = current.state !== 'reading';
     save.disabled = current.state === 'reading';
     showPages(current);
+    void placeAddButton(current);
     showNotices(current);
     if (!unsaved) form.show(current.fields, current.state === 'review' ? current.doubts : {});
     if (current.state === 'review') void checkDuplicates(current);

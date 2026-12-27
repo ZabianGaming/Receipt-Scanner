@@ -1,10 +1,12 @@
 import type { CurrencyCode, Money, NormalizedOcrDocument, PurchaseDate } from '@receipts/domain';
+import { findAddress, type Address } from './address.ts';
 import { findDateCandidates, type DateValue } from './dates.ts';
+import { findFuel, mentionsFuel, type Fuel } from './fuel.ts';
 import { assembleLines, hasMoneyToken, type Candidate, type ReceiptLine } from './lines.ts';
 import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.1.0';
+export const PARSER_VERSION = '0.2.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -23,6 +25,11 @@ export interface ParseResult {
   subtotal: ParsedField<Money>;
   tax: ParsedField<Money>;
   storeNumber: ParsedField<string>;
+  address: Address | null;
+  /** Null unless gallons and price multiply to an amount on the receipt. */
+  fuel: Fuel | null;
+  /** The words say fuel was bought, whether or not its numbers could be read. */
+  mentionsFuel: boolean;
   isRefund: boolean;
   warnings: string[];
 }
@@ -154,6 +161,9 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     subtotal,
     tax,
     storeNumber,
+    address: findAddress(lines),
+    fuel: findFuel(lines),
+    mentionsFuel: mentionsFuel(lines),
     isRefund: (total.value?.minor ?? 0) < 0,
     warnings,
   };

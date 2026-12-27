@@ -36,6 +36,16 @@ export interface ReceiptFields {
   subtotalMinor: number | null;
   taxMinor: number | null;
   storeNumber: string;
+  /** Where the store is, as one line. */
+  address: string;
+  /** Only when it differs from what the fuel or the store implies. */
+  categoryId: string | null;
+  /** The part of the total that is fuel. */
+  fuelMinor: number | null;
+  /** Thousandths of a gallon. */
+  gallonsMilli: number | null;
+  /** Thousandths of a dollar. Pumps price to a tenth of a cent. */
+  gallonPriceMilli: number | null;
   notes: string;
 }
 
@@ -55,6 +65,8 @@ export interface ReceiptSummary {
   revision: number;
   merchant: string;
   merchantId: string | null;
+  /** What it counts as, such as "Gas" or "Gas + Food & Dining". Empty when there is none. */
+  category: string;
   purchaseDate: string | null;
   currency: string;
   totalMinor: number | null;
@@ -76,8 +88,45 @@ export interface MerchantSummary {
   id: string;
   name: string;
   aliases: string[];
+  /** Its usual category. */
+  categoryId: string | null;
   count: number;
   lastDate: string | null;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+}
+
+export interface Total {
+  currency: string;
+  minor: number;
+}
+
+export interface SpendingRow {
+  /** Such as "2026-12". */
+  month: string;
+  categoryId: string | null;
+  currency: string;
+  merchantId: string | null;
+  merchant: string;
+  storeNumber: string;
+  address: string;
+  count: number;
+  minor: number;
+  gallonsMilli: number;
+  /** What those gallons cost. */
+  fuelMinor: number;
+}
+
+export interface Spending {
+  rows: SpendingRow[];
+  count: number;
+  /** Receipts in this period that can't be counted. */
+  noTotal: number;
+  /** Receipts that can't be placed in any period. */
+  noDate: number;
 }
 
 export const SORTS = ['newest', 'oldest', 'added', 'highest', 'lowest', 'merchant'] as const;
@@ -88,6 +137,8 @@ export interface ReceiptPage {
   next: string | null;
   /** Matching receipts in total. Sent with the first page only. */
   count: number | null;
+  /** Their sum by currency, or the sum of the part in the chosen category. Sent with the first page only. */
+  totals: Total[] | null;
 }
 
 /** The parts of the Cloudflare bindings this Worker uses. */
