@@ -1,0 +1,104 @@
+import './receipts.css';
+import { addPictures, useFiles } from './add.ts';
+import { onSignIn } from './api.ts';
+import { detailView, editView } from './detail.ts';
+import { byId, message } from './dom.ts';
+import { refreshList, refreshMerchants, showList, startList } from './list.ts';
+import { merchantsView, settingsView, trashView } from './manage.ts';
+import { onSaved, sendWaiting } from './queue.ts';
+import { readWaiting } from './reader.ts';
+import { reviewView } from './review.ts';
+import { go, startRouter } from './router.ts';
+import { onDraft, readDrafts } from './store.ts';
+
+const RETRY = 30_000;
+
+const dock = document.querySelector<HTMLElement>('.dock')!;
+const reserveDock = () => document.documentElement.style.setProperty('--dock-height', `${dock.offsetHeight}px`);
+reserveDock();
+new ResizeObserver(reserveDock).observe(dock);
+
+let signedIn = true;
+let refused = new URLSearchParams(location.search).get('refused');
+
+function showStatus(): void {
+  let text = '';
+  if (refused === '403') text = 'This account cannot use Receipts.';
+  else if (refused) text = 'Receipts sign-in is not set up yet.';
+  else if (!navigator.onLine) text = 'Offline. New receipts wait on this device.';
+  else if (!signedIn) text = 'Sign in to see and upload receipts.';
+  byId('status').textContent = text;
+  byId('sign-in').hidden = signedIn || !navigator.onLine;
+  dock.toggleAttribute('data-quiet', !text);
+}
+
+onSignIn((ok) => {
+  if (ok) refused = null;
+  signedIn = ok;
+  showStatus();
+});
+onSaved(() => {
+  void refreshMerchants();
+  if (!byId('list').hidden) void refreshList();
+});
+
+/** Continues whatever was interrupted: reading, uploading, and showing the newest list. */
+function resume(): void {
+  showStatus();
+  if (document.hidden) return;
+  void readWaiting();
+  void sendWaiting();
+}
+
+function route(query: URLSearchParams) {
+  const receipt = query.get('receipt');
+  if (receipt) return query.has('edit') ? editView(receipt) : detailView(receipt);
+  const draft = query.get('draft');
+  if (draft) return reviewView(draft);
+  const page = query.get('page');
+  if (page === 'merchants') return merchantsView();
+  if (page === 'trash') return trashView();
+  return page === 'settings' ? settingsView() : null;
+}
+
+byId('add').addEventListener('click', () => void addPictures());
+byId('open-merchants').addEventListener('click', () => go('page=merchants'));
+byId('open-settings').addEventListener('click', () => go('page=settings'));
+byId('receipts-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  if (location.search) go('');
+  else window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// On a computer, receipts can be dropped anywhere on the list.
+window.addEventListener('dragover', (event) => event.preventDefault());
+window.addEventListener('drop', (event) => {
+  event.preventDefault();
+  const files = [...(event.dataTransfer?.files ?? [])];
+  if (files.length && !byId('list').hidden && !document.querySelector('dialog[open]')) void useFiles(files);
+});
+
+startList();
+startRouter({ route, showList });
+void refreshMerchants();
+showStatus();
+
+readDrafts().then(resume, (error) => {
+  byId('status').textContent = `This device can't store new receipts. ${message(error)}`;
+  dock.removeAttribute('data-quiet');
+});
+window.addEventListener('online', resume);
+window.addEventListener('offline', showStatus);
+document.addEventListener('visibilitychange', () => {
+  resume();
+  if (!document.hidden && !byId('list').hidden) void refreshList();
+});
+let waiting = false;
+const countWaiting = async () => (waiting = (await readDrafts()).some((d) => d.state === 'saving'));
+onDraft(() => void countWaiting());
+void countWaiting().catch(() => {});
+setInterval(() => {
+  if (waiting && navigator.onLine) resume();
+}, RETRY);
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/receipts/sw.js').catch(() => {});

@@ -149,3 +149,15 @@ export async function makeThumbnail(picture: Picture, crop: CropBox): Promise<St
   const shown = Math.max(1, Math.round((top.height / top.width) * width));
   return { blob: await withCanvas(picture, top, width, shown, (canvas, context) => toJpeg(canvas, context, 0.7)), width, height: shown };
 }
+
+/** A color picture for the screen, at most `size` pixels on its short side. */
+export function previewPicture(picture: Picture, crop: CropBox, size: number): Promise<StoredPicture> {
+  const scale = Math.min(1, size / Math.min(crop.width, crop.height), Math.sqrt(ARCHIVE_SETTINGS.maxPixels / 2 / (crop.width * crop.height)));
+  const width = Math.max(1, Math.round(crop.width * scale));
+  const height = Math.max(1, Math.round(crop.height * scale));
+  return withCanvas(picture, crop, width, height, async (canvas) => {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('This device ran out of memory for the picture.');
+    return { blob, width, height };
+  });
+}

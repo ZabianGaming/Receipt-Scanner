@@ -1,0 +1,69 @@
+import type { MerchantSummary, ReceiptFields } from '@receipts/api/types';
+import { makePurchaseDate, purchaseDateToIso, type LocalTime, type NormalizedOcrDocument } from '@receipts/domain';
+import { compactMerchantText, recognizeReceipt, SEED_MERCHANTS, type MerchantRecord, type RecognitionResult } from '@receipts/merchant-profiles';
+import { readability } from '@receipts/ocr-core';
+import { readableName } from './format.ts';
+import type { Draft } from './store.ts';
+
+/** The built-in merchants plus the owner's, which win when both have the same name. */
+export function merchantCatalog(own: MerchantSummary[]): MerchantRecord[] {
+  const taken = new Set(own.flatMap((m) => [m.name, ...m.aliases]).map(compactMerchantText));
+  const builtIn = new Map(SEED_MERCHANTS.map((seed) => [compactMerchantText(seed.canonicalName), seed]));
+  return [
+    ...own.map((m) => {
+      const seed = builtIn.get(compactMerchantText(m.name));
+      return { key: m.id, canonicalName: m.name, aliases: [...m.aliases, ...(seed?.aliases ?? [])], domains: seed?.domains ?? [] };
+    }),
+    ...[...builtIn].filter(([name]) => !taken.has(name)).map(([, seed]) => seed),
+  ];
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const printedTime = ({ hour, minute }: LocalTime) => `${pad(hour)}:${pad(minute)}`;
+
+/** Turns what was recognized into suggested values, with a reason to check each doubtful one. */
+function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord[]): Pick<Draft, 'fields' | 'doubts' | 'merchantText'> {
+  const match = catalog.find((m) => m.key === merchant.merchantKey);
+  const printed = parse.merchantText.value ?? '';
+  const fields: ReceiptFields = {
+    merchant: match?.canonicalName ?? readableName(printed).slice(0, 120),
+    purchaseDate: parse.date.value ? purchaseDateToIso(parse.date.value.date) : null,
+    purchaseTime: parse.date.value?.time ? printedTime(parse.date.value.time) : null,
+    currency: parse.total.value?.currency ?? 'USD',
+    totalMinor: parse.total.value?.minor ?? null,
+    subtotalMinor: parse.subtotal.value?.minor ?? null,
+    taxMinor: parse.tax.value?.minor ?? null,
+    storeNumber: parse.storeNumber.value ?? '',
+    notes: '',
+  };
+  const doubts: Draft['doubts'] = {};
+  if (!fields.merchant) doubts.merchant = 'No merchant name was found.';
+  else if (!match) doubts.merchant = 'New merchant. Check the spelling.';
+  if (!fields.purchaseDate) doubts.purchaseDate = 'No date was found.';
+  else if (parse.date.confidence === 'low') doubts.purchaseDate = 'Check this date.';
+  if (fields.totalMinor === null) doubts.totalMinor = 'No total was found.';
+  else if (parse.total.confidence === 'low') doubts.totalMinor = 'Check this total.';
+  else if (parse.warnings.includes('total does not equal subtotal + tax')) doubts.totalMinor = "The subtotal and tax don't add up to this total.";
+  return { fields, doubts, merchantText: (merchant.rawText ?? printed).replace(/\s+/g, ' ').slice(0, 200) };
+}
+
+/** Fills in a draft from what was read, leaving everything the owner typed alone. */
+export function applyReading(draft: Draft, doc: NormalizedOcrDocument, characterWidth: number | null, catalog: MerchantRecord[], now = new Date()): void {
+  const scanDate = makePurchaseDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const result = recognizeReceipt(doc, { merchants: catalog, profiles: [] }, scanDate ? { scanDate } : {});
+  const { fields, doubts, merchantText } = suggest(result, catalog);
+  if (readability(characterWidth) === 'too small') doubts.picture = 'The print is very small. For a long receipt, take closer pictures of each section.';
+  else if (!doc.text) doubts.picture = 'No text could be read. You can still save the picture and fill in the details.';
+  for (const name of draft.typed) delete doubts[name];
+  draft.fields = { ...fields, ...Object.fromEntries(draft.typed.map((name) => [name, draft.fields[name]])) };
+  draft.doubts = doubts;
+  draft.merchantText = merchantText;
+  draft.recognition = {
+    engine: doc.engine,
+    parser: result.parse.parserVersion,
+    durationMs: doc.durationMs,
+    characterWidth: characterWidth === null ? null : Math.round(characterWidth * 10) / 10,
+    merchant: { status: result.merchant.status, score: result.merchant.score },
+    read: fields,
+  };
+}

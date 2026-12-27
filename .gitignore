@@ -11,3 +11,4 @@ playwright-report/
 .dev.vars
 .wrangler/
 *.log
+apps/web/public/ocr/

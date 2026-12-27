@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b15">
+  <title>Atlas Receipts</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/atlas.png">
+  <link rel="icon" href="/atlas.png">
+  <link rel="stylesheet" href="/notes.css">
+  <script type="module" src="/src/app.ts"></script>
+</head>
+<body>
+  <main id="workspace" class="workspace">
+    <section id="list" aria-labelledby="list-title">
+      <header class="page-header">
+        <h1 id="list-title" tabindex="-1">Receipts</h1>
+        <div class="header-actions">
+          <button type="button" class="plain icon-button" id="open-merchants" aria-label="Merchants" title="Merchants"><svg class="icon" aria-hidden="true"><use href="/receipts/icons.svg#r-store"></use></svg></button>
+          <button type="button" class="plain icon-button" id="open-settings" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="/icons.svg#ellipsis"></use></svg></button>
+          <button type="button" class="primary icon-button" id="add" aria-label="Add receipt" title="Add receipt"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></button>
+        </div>
+      </header>
+      <div class="library-tools">
+        <label class="search">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg>
+          <input id="search" type="search" aria-label="Search receipts" placeholder="Search store, item, amount…" autocomplete="off" enterkeyhint="search">
+        </label>
+        <div class="chips" id="chips" role="group" aria-label="Filters"></div>
+      </div>
+      <div class="page-content">
+        <div id="waiting"></div>
+        <p id="list-status" class="page-status" role="status"></p>
+        <div id="results"></div>
+        <div id="more"></div>
+      </div>
+    </section>
+    <section id="page" tabindex="-1" hidden></section>
+    <footer class="dock">
+      <div class="connection">
+        <p id="status" role="status"></p>
+        <a id="sign-in" href="/receipts/sign-in" hidden>Sign in</a>
+      </div>
+      <!-- Copied from Atlas's phone pages. Change it in both projects. -->
+      <nav class="phone-nav" aria-label="Atlas">
+        <a href="/" id="today-link"><svg class="icon" aria-hidden="true"><use href="/icons.svg#house"></use></svg>Today</a>
+        <a href="/?view=calendar" id="calendar-link"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar-days"></use></svg>Calendar</a>
+        <a href="/?view=lists" id="lists-link"><svg class="icon" aria-hidden="true"><use href="/icons.svg#list-bullets"></use></svg>Lists</a>
+        <a href="/?view=recurring" id="recurring-link"><svg class="icon" aria-hidden="true"><use href="/icons.svg#refresh-cw"></use></svg>Recurring</a>
+        <a href="/receipts/" id="receipts-link" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#receipt"></use></svg>Receipts</a>
+        <a href="/notes" id="notes-link"><svg class="icon" aria-hidden="true"><use href="/icons.svg#file-text"></use></svg>Notes</a>
+      </nav>
+    </footer>
+  </main>
+  <input id="take-photo" type="file" accept="image/*" capture="environment" hidden>
+  <input id="choose-files" type="file" accept="image/*,.heic,.heif,application/pdf" multiple hidden>
+</body>
+</html>

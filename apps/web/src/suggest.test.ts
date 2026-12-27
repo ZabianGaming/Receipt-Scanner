@@ -1,0 +1,67 @@
+import type { MerchantSummary } from '@receipts/api/types';
+import { textToOcrDocument } from '@receipts/ocr-core';
+import { describe, expect, test } from 'vitest';
+import { pdfLines } from './pdf-text.ts';
+import { EMPTY_FIELDS, type Draft } from './store.ts';
+import { applyReading, merchantCatalog } from './suggest.ts';
+
+const NOW = new Date(2026, 11, 27);
+const blank = (): Draft => ({
+  id: '', createdAt: '', state: 'reading', version: 0, pages: [], fields: { ...EMPTY_FIELDS }, typed: [], doubts: {}, merchantText: '', recognition: {}, files: null,
+});
+function read(text: string, own: MerchantSummary[] = [], draft = blank(), width: number | null = 20) {
+  applyReading(draft, textToOcrDocument(text), width, merchantCatalog(own), NOW);
+  return draft;
+}
+const own = (name: string, aliases: string[] = []): MerchantSummary => ({ id: 'own-' + name, name, aliases, count: 1, lastDate: null });
+
+const DEPOT = 'THE HOME DEPOT #0117\n1 MAIN ST\n12/24/26 02:05 PM\nDRILL 79.00\nSUBTOTAL 79.00\nTAX 5.12\nTOTAL $84.12';
+
+describe('applyReading', () => {
+  test('fills in a clear receipt without doubts', () => {
+    expect(read(DEPOT)).toMatchObject({
+      fields: { merchant: 'Home Depot', purchaseDate: '2026-12-24', purchaseTime: '14:05', totalMinor: 8412, subtotalMinor: 7900, taxMinor: 512, currency: 'USD' },
+      doubts: {},
+      merchantText: 'THE HOME DEPOT #0117',
+    });
+  });
+
+  test('never changes what the owner typed', () => {
+    const draft = blank();
+    draft.fields = { ...EMPTY_FIELDS, merchant: 'My Store', notes: 'gift', totalMinor: null };
+    draft.typed = ['merchant', 'notes', 'totalMinor'];
+    read('SOME PLACE\nNO AMOUNTS HERE', [], draft);
+    expect(draft.fields).toMatchObject({ merchant: 'My Store', notes: 'gift', totalMinor: null });
+    expect(draft.doubts).toEqual({ purchaseDate: 'No date was found.' });
+  });
+
+  test('leaves unknown values empty and says so', () => {
+    expect(read('')).toMatchObject({
+      fields: EMPTY_FIELDS,
+      doubts: { merchant: 'No merchant name was found.', purchaseDate: 'No date was found.', totalMinor: 'No total was found.', picture: expect.stringContaining('No text') },
+    });
+  });
+
+  test('asks to check a new merchant, a mismatched total and tiny print', () => {
+    const draft = read("JOE'S DELI\n12/24/26\nSUBTOTAL 5.00\nTAX 1.00\nTOTAL 9.00", [], blank(), 6);
+    expect(draft.fields.merchant).toBe("Joe's Deli");
+    expect(Object.keys(draft.doubts).sort()).toEqual(['merchant', 'picture', 'totalMinor']);
+  });
+
+  test("uses the owner's merchants and remembered names first", () => {
+    expect(read('HMDPT 0117\nTOTAL 1.00', [own('Home Depot', ['HMDPT'])]).fields.merchant).toBe('Home Depot');
+    expect(read(DEPOT, [own('The Depot', ['Home Depot'])]).fields.merchant).toBe('The Depot');
+    expect(read(DEPOT, [own('Home Depot')]).fields.merchant).toBe('Home Depot');
+  });
+
+  test('keeps a refund negative', () => {
+    expect(read('TARGET\n12/24/26\nREFUND\nTOTAL -12.50').fields.totalMinor).toBe(-1250);
+  });
+});
+
+test('pieces of PDF text become lines in reading order', () => {
+  const piece = (str: string, x: number, y: number, width = 40) => ({ str, transform: [10, 0, 0, 10, x, y], width, height: 10 });
+  const lines = pdfLines([piece('84.12', 150, 101), piece('Home Depot', 20, 180), piece('Total', 20, 100), piece(' ', 0, 50)], 200, 200);
+  expect(lines.map((l) => l.text)).toEqual(['Home Depot', 'Total 84.12']);
+  expect(lines[1]!.bbox).toEqual({ x0: 0.1, y0: 0.445, x1: 0.95, y1: 0.5 });
+});

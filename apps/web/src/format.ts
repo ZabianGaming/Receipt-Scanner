@@ -1,0 +1,39 @@
+import { formatMoney } from '@receipts/domain';
+
+const day = (iso: string) => new Date(`${iso}T00:00:00`);
+
+export const longDate = (iso: string): string => day(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+export const shortDate = (iso: string): string => day(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+export const fullDate = (iso: string): string => day(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+export const monthName = (iso: string): string => day(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+export const clock = (time: string): string => new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+export const amountText = (minor: number | null, currency: string): string => (minor === null ? 'No total' : formatMoney({ minor, currency }));
+
+/** Today's date here, not in UTC. */
+export function today(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/** Reads a typed amount such as "12", "12.5" or "1,234.56". Null when empty, undefined when it isn't an amount. */
+export function readAmount(text: string): number | null | undefined {
+  const value = text.replace(/[$\s]/g, '');
+  if (!value) return null;
+  const match = /^(\d{1,3}(?:,\d{3})+|\d{1,8})?(?:[.,](\d{1,2}))?$/.exec(value);
+  if (!match || (!match[1] && !match[2])) return undefined;
+  return Number((match[1] ?? '0').replaceAll(',', '')) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+}
+
+export const amountInput = (minor: number | null): string => (minor === null ? '' : (Math.abs(minor) / 100).toFixed(2));
+
+const SMALL = new Set(['and', 'of', 'the', 'at', 'in', 'on', '&']);
+
+/** Shows a printed name such as "JOE'S DELI #12" the way it would be written: "Joe's Deli". */
+export function readableName(printed: string): string {
+  const name = printed.replace(/\s*#\s*\d+.*$/, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.!)]+$/gu, '').replace(/\s+/g, ' ');
+  if (/\p{Ll}/u.test(name)) return name;
+  return name.split(' ').map((word, i) => {
+    const lower = word.toLowerCase();
+    return i && SMALL.has(lower) ? lower : lower.replace(/^\p{L}|(?<=[-.])\p{L}/gu, (letter) => letter.toUpperCase());
+  }).join(' ');
+}
