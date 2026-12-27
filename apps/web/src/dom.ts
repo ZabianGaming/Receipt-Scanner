@@ -22,7 +22,7 @@ export function icon(name: string, className = ''): SVGSVGElement {
   const use = document.createElementNS(SVG, 'use');
   svg.setAttribute('class', `icon ${className}`.trim());
   svg.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', `${name.startsWith('r-') ? '/receipts' : ''}/icons.svg#${name}`);
+  use.setAttribute('href', `${name.startsWith('r-') ? '/receipts/symbols.svg' : '/icons.svg'}#${name}`);
   svg.append(use);
   return svg;
 }
@@ -42,7 +42,7 @@ export function openSheet(title: string, build: (close: () => void) => Child[]):
   const dialog = h('dialog', { class: 'sheet', 'aria-label': title });
   const close = () => dialog.close();
   dialog.append(
-    h('div', { class: 'sheet-heading' }, h('h2', {}, title), h('button', { type: 'button', class: 'plain', autofocus: true, onclick: close }, 'Close')),
+    h('div', { class: 'sheet-heading' }, h('h2', { tabindex: '-1', autofocus: true }, title), h('button', { type: 'button', class: 'plain', onclick: close }, 'Close')),
     ...build(close).filter((child): child is Node | string => Boolean(child)),
   );
   dialog.addEventListener('close', () => dialog.remove());

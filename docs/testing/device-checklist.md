@@ -34,3 +34,19 @@ Fill in the device column with the computer/browser for desktop rows.
 | 5 | Flatbed scan of 3 receipts, lid open or dark backing | Three crop boxes proposed; three receipts saved, each linked to the one source scan | | |
 | 6 | Flatbed scan with the white lid closed | Detection may miss receipts; boxes can be added/adjusted by hand | | |
 | 7 | Same multi-receipt scan on iPhone Safari | Same as rows 5–6 | | |
+
+## Receipts in Atlas
+
+Open Atlas from its home-screen icon for every check.
+
+| # | Check | Expected | iPhone / iOS | Result |
+|---|---|---|---|---|
+| 1 | Open the Receipts tab, then every other tab | No Safari page opens, no second sign-in | | |
+| 2 | Sign in again after the session expired | Returns to Receipts | | |
+| 3 | Take a photo of a receipt | Upright, cropped to the receipt; store, date and total filled in | | |
+| 4 | Save it and open it | Every printed line readable | | |
+| 5 | Take a long receipt in two or three pictures | One receipt with all pictures in order | | |
+| 6 | Airplane mode: open Receipts, add and save a receipt | It waits under "Not saved yet" and uploads after reconnecting | | |
+| 7 | Close Atlas while a receipt is being read, then reopen it | Reading continues | | |
+| 8 | Export everything, then Save the file | The share sheet offers Save to Files | | |
+| 9 | Drag the crop corners, and turn the picture | Follows the finger; the page doesn't scroll | | |

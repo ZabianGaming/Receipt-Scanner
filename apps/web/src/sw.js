@@ -2,7 +2,7 @@
 const SHELL = 'receipts-shell-__VERSION__';
 const KEPT = 'receipts-files-v1';
 const LOOK = 'receipts-atlas-v1';
-const FILES = ['/receipts/', '/receipts/icons.svg', '__FILES__'];
+const FILES = ['/receipts/', '/receipts/symbols.svg', '__FILES__'];
 // Atlas's own look. Shown from the saved copy, and refreshed for next time.
 const ATLAS = ['/notes.css', '/icons.svg', '/Inter-Variable.woff2', '/atlas.png'];
 

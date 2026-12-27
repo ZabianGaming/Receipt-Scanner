@@ -2,7 +2,7 @@ import { formatMoney } from '@receipts/domain';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`);
 
-export const longDate = (iso: string): string => day(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+export const longDate = (iso: string): string => day(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 export const shortDate = (iso: string): string => day(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 export const fullDate = (iso: string): string => day(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 export const monthName = (iso: string): string => day(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });

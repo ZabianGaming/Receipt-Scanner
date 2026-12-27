@@ -5,6 +5,7 @@ import { choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, clock, fullDate, longDate, today } from './format.ts';
 import { openViewer } from './pictures.ts';
+import { saveFiles } from './save.ts';
 import { back, go, knownMerchants, render, type View } from './router.ts';
 import { readCache, writeCache } from './store.ts';
 
@@ -28,12 +29,6 @@ async function load(id: string): Promise<ReceiptDetail> {
   }
 }
 
-export function saveFile(content: Blob, name: string): void {
-  const url = URL.createObjectURL(content);
-  h('a', { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 export async function detailView(id: string): Promise<View> {
   const receipt = await load(id);
   const archive = receipt.files.filter((file) => file.kind === 'archive');
@@ -53,7 +48,9 @@ export async function detailView(id: string): Promise<View> {
   };
   const download = attempt(async () => {
     status.textContent = 'Downloading…';
-    for (const [i, file] of archive.entries()) saveFile(await api.file(file.id), imagePath(receipt, i + 1).split('/').at(-1)!);
+    const files: File[] = [];
+    for (const [i, file] of archive.entries()) files.push(new File([await api.file(file.id)], imagePath(receipt, i + 1).split('/').at(-1)!, { type: file.mime }));
+    await saveFiles(files);
     status.textContent = '';
   });
   const trash = attempt(async () => {

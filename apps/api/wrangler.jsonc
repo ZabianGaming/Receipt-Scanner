@@ -1,12 +1,12 @@
 {
   "name": "receipts",
   "main": "src/worker.ts",
-  "compatibility_date": "2026-12-24",
+  "compatibility_date": "2026-12-15",
   // Atlas forwards /receipts/* here. There is no public address.
   "workers_dev": false,
   "preview_urls": false,
   "keep_vars": true,
   "assets": { "directory": "../web/dist", "binding": "ASSETS", "run_worker_first": true },
   "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "receipt-images" }],
-  "d1_databases": [{ "binding": "DB", "database_name": "receipts", "database_id": "local", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "receipts", "database_id": "35354b64-7657-4b56-93d5-3cadf40c1a60", "migrations_dir": "migrations" }]
 }

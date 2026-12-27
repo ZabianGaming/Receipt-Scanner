@@ -1,6 +1,6 @@
 # Receipt Archive
 
-Personal, household-shared receipt archive: an iPhone-first PWA with on-device OCR, Cloudflare-hosted storage and full data export. The specification is in `docs/handoff.md`; the roadmap and plans are in `docs/superpowers/plans/`; decisions are in `docs/adr/`.
+A personal receipt archive, used as the Receipts tab in [Atlas](https://github.com/ZabianGaming/Atlas): scan or import a receipt, check what was read on your own device, and find it again years later. Pictures and records live in private Cloudflare storage and can be exported at any time. The specification is in `docs/handoff.md`; the roadmap and plans are in `docs/superpowers/plans/`; decisions are in `docs/adr/`.
 
 **This repository is public.** Real receipt images and labels belong only in `fixtures/private/`, which is gitignored and checked by a test.
 
@@ -16,6 +16,15 @@ pnpm typecheck
 pnpm test:e2e                            # OCR lab in Chromium + WebKit
 pnpm --filter @receipts/ocr-tesseract test:integration   # real Tesseract OCR in Node
 ```
+
+## Run the app
+
+```sh
+pnpm --filter @receipts/web start      # http://localhost:5180/receipts/ with temporary storage
+pnpm --filter @receipts/web test:e2e   # the whole app in WebKit and Chromium
+```
+
+Releases and settings are in `docs/deployment.md`, and `docs/security.md` covers access and privacy.
 
 ## OCR lab
 
@@ -37,4 +46,7 @@ To test on an iPhone, connect it to the same Wi-Fi as the PC, open the LAN URL i
 | `packages/ocr-eval`, `packages/fixtures` | Labels, scoring, synthetic corpus (pure) |
 | `packages/image-processing` | Preprocessing and browser decoding |
 | `packages/ocr-tesseract` | Tesseract.js adapter and asset copier |
+| `packages/archive-format` | Export file names, CSV and ZIP (pure) |
+| `apps/api` | The Worker: sign-in check, private API, page files |
+| `apps/web` | The app |
 | `apps/ocr-lab` | Feasibility harness |

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Receipts app v1
+
+- **Scan and import:** camera, photos, scans, PDFs and HEIC. Automatic crop, manual crop and rotation, several pictures per receipt, and splitting one scan into several receipts.
+- **Read and check:** text is read on the device. Doubtful values say why, typed values are never overwritten, and possible duplicates are pointed out.
+- **Save:** works offline. Receipts wait on the device and upload when possible, with every file checked by SHA-256.
+- **Find:** month timeline, search across store, text, notes and amount, filters and sorting.
+- **Manage:** edit with conflict handling, merchants with remembered names and merging, trash with restore.
+- **Export:** one ZIP with all pictures, tables and complete records.
+- `@receipts/api`: Worker with owner-only access, D1 schema with text search, private R2 storage.
+- Docs: ADR 0005, `docs/deployment.md`, `docs/security.md`.
+
 ### Planning
 
 - Atlas handoff (`docs/atlas-handoff.md`): ordered steps and a tested Worker patch for the Atlas repo.

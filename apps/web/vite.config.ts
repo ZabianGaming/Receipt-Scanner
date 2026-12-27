@@ -16,7 +16,7 @@ function serviceWorker(): Plugin {
       for (const file of Object.values(bundle)) if (file.type === 'asset' && file.fileName.endsWith('.css')) needed.add(file.fileName);
       const files = [...needed].sort();
       const source = readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8');
-      const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8') + readFileSync(new URL('./public/icons.svg', import.meta.url), 'utf8');
+      const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8') + readFileSync(new URL('./public/symbols.svg', import.meta.url), 'utf8');
       const version = createHash('sha256').update(files.join() + source + page).digest('hex').slice(0, 12);
       this.emitFile({
         type: 'asset',

@@ -105,6 +105,23 @@ test('a photo is read, checked, saved and shown', async ({ page, server }) => {
   await expect(page.locator('#list')).toBeVisible();
 });
 
+test('every icon exists', async ({ page, request }) => {
+  await open(page);
+  const targets = await page.locator('use').evaluateAll((uses) => uses.map((use) => use.getAttribute('href')!));
+  const source = async (path: string) => (await request.get(path)).text();
+  const files: Record<string, string> = { '/icons.svg': await source('/icons.svg'), '/receipts/symbols.svg': await source('/receipts/symbols.svg') };
+  const scripts = [...(await source('/receipts/')).matchAll(/src="([^"]+\.js)"/g)].map((match) => match[1]!);
+  const code = (await Promise.all(scripts.map(source))).join();
+  for (const [, name] of code.matchAll(/(?:icon: ?|\w+\()[`"]((?:r-)?[a-z]+(?:-[a-z0-9]+)*)[`"]/g)) {
+    if (name!.startsWith('r-')) targets.push(`/receipts/symbols.svg#${name}`);
+  }
+  expect(targets.length).toBeGreaterThan(8);
+  for (const target of targets) {
+    const [file, id] = target.split('#') as [string, string];
+    expect(files[file], target).toContain(`id="${id}"`);
+  }
+});
+
 test('values typed while the receipt is being read are kept', async ({ page, server }) => {
   await open(page);
   await choose(page, [depot]);

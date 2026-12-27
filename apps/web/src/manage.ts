@@ -6,7 +6,7 @@ import { fullDate, today } from './format.ts';
 import { receiptRow } from './list.ts';
 import { sendWaiting } from './queue.ts';
 import { go, loadMerchants, render, savedMerchants, type View } from './router.ts';
-import { saveFile } from './detail.ts';
+import { saveFiles } from './save.ts';
 import { clearCache, readDrafts } from './store.ts';
 
 export async function merchantsView(): Promise<View> {
@@ -84,11 +84,7 @@ export async function settingsView(): Promise<View> {
       const { file, receipts, pictures } = await exportEverything((text) => (status.textContent = text));
       const name = `receipts-export-${today()}.zip`;
       // A separate tap is needed, because iOS only opens the share sheet right after one.
-      const save = h('button', { type: 'button', class: 'primary', onclick: () => {
-        const shared = new File([file], name, { type: 'application/zip' });
-        if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [shared] })) void navigator.share({ files: [shared] }).catch(() => {});
-        else saveFile(file, name);
-      } }, 'Save the file');
+      const save = h('button', { type: 'button', class: 'primary', onclick: () => void saveFiles([new File([file], name, { type: 'application/zip' })]) }, 'Save the file');
       status.replaceChildren(`Ready: ${receipts} receipts and ${pictures} pictures, ${Math.max(1, Math.round(file.size / 1024 / 1024))} MB. `, save);
     } catch (error) {
       status.textContent = message(error);
