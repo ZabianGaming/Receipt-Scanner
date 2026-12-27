@@ -96,7 +96,7 @@ The browser sends the archive copy to the Receipts Worker, which streams it to R
 
 - **Tab bar:** six tabs. Label size and spacing are adjusted so all six fit a 375 px wide iPhone with at least 44 px touch targets. If they don't fit legibly, tell the owner before dropping or grouping one.
 - **Inside Receipts:** Merchants and Settings are reached from the page header, not from a second bottom bar.
-- **Matching look:** the page uses Atlas's `/notes.css` and `/icons.svg`, plus a small stylesheet for receipt-only parts. Atlas gains a receipt icon. Theme follows Atlas.
+- **Matching look:** the page uses Atlas's `/notes.css` and `/icons.svg`, plus a small stylesheet for receipt-only parts. Atlas already has a receipt icon. Theme follows Atlas.
 - **Speed:** Receipts has its own service worker limited to `/receipts/`, which saves the page shell so it opens without the network. Atlas's service worker already ignores paths it doesn't know. The shared stylesheet and icons are shown from the saved copy and refreshed in the background.
 - **OCR files** download only when the first scan starts, then stay cached.
 - **Private data:** API responses and receipt images are not stored by the service worker. The receipt list keeps a small saved copy in IndexedDB so it appears immediately. Signing out clears it, after a warning if drafts are unsent.
@@ -129,7 +129,7 @@ Dev serves a build-time copy of Atlas's stylesheet and icons. This uses three of
 2. **M1:** schema, API and access tests.
 3. **M2:** scan, review and save in the Receipts tab.
 
-Atlas's changes are made on a branch in the Atlas repo: forwarding, owner check, the missing `ASSETS` binding, the sixth tab, the icon and the desktop link. `OWNER_EMAIL` is set **before** Atlas's owner check is deployed, otherwise the phone would be locked out. The tab goes live only once Receipts is usable (M2).
+Atlas's changes are made on a branch in the Atlas repo: forwarding, owner check, the missing `ASSETS` binding, the sixth tab and the desktop link. Steps: `docs/atlas-handoff.md`. `OWNER_EMAIL` is set **before** Atlas's owner check is deployed, otherwise the phone would be locked out. The tab goes live only once Receipts is usable (M2).
 
 M1 no longer waits for the iPhone receipt test, because it doesn't depend on OCR results. M2 does.
 
