@@ -3,3 +3,4 @@ export * from './ops.ts';
 export * from './limits.ts';
 export * from './decode-browser.ts';
 export * from './archive.ts';
+export * from './picture-browser.ts';

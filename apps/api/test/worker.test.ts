@@ -1,0 +1,365 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { NewReceipt, ReceiptDetail, ReceiptFields, ReceiptPage } from '../src/types.ts';
+import worker from '../src/worker.ts';
+import { fakeEnv, fakeFetch, signIn } from './fakes.ts';
+
+const ORIGIN = 'https://atlas.example';
+const owner = await signIn();
+let env: ReturnType<typeof fakeEnv>;
+
+beforeEach(() => {
+  env = fakeEnv();
+  vi.stubGlobal('fetch', fakeFetch);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+interface CallOptions {
+  token?: string | null;
+  body?: unknown;
+  bytes?: string;
+  headers?: Record<string, string>;
+}
+
+function call(method: string, path: string, { token = owner, body, bytes, headers = {} }: CallOptions = {}): Promise<Response> {
+  const content = bytes ?? (body === undefined ? undefined : JSON.stringify(body));
+  return worker.fetch(
+    new Request(ORIGIN + path, {
+      method,
+      headers: {
+        ...(token ? { 'Cf-Access-Jwt-Assertion': token } : {}),
+        ...(method === 'GET' ? {} : { Origin: ORIGIN, 'X-Receipts': '1' }),
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(content === undefined ? {} : { 'Content-Length': String(Buffer.byteLength(content)) }),
+        ...headers,
+      },
+      ...(content === undefined ? {} : { body: content }),
+    }),
+    env,
+  );
+}
+
+const api = (method: string, path: string, options?: CallOptions) => call(method, `/receipts/api/${path}`, options);
+const sha = (text: string) => createHash('sha256').update(text).digest('hex');
+
+const FIELDS: ReceiptFields = {
+  merchant: 'Home Depot',
+  purchaseDate: '2026-12-24',
+  purchaseTime: '14:05',
+  currency: 'USD',
+  totalMinor: 8412,
+  subtotalMinor: 7900,
+  taxMinor: 512,
+  storeNumber: '0117',
+  notes: '',
+};
+
+/** A receipt whose one picture holds `content`. */
+function sample(fields: Partial<NewReceipt> = {}, content = 'picture ' + randomUUID()) {
+  const source = { id: randomUUID(), sha256: sha('source ' + content), name: 'IMG_1.jpg', mime: 'image/jpeg', bytes: 2_000_000 };
+  const file = {
+    id: randomUUID(), kind: 'archive' as const, page: 0, part: 0, sha256: sha(content), mime: 'image/jpeg', bytes: content.length,
+    width: 1100, height: 2400, sourceId: source.id, sourcePage: 0, crop: { x: 1, y: 2, width: 3, height: 4, rotation: 90 },
+  };
+  const receipt: NewReceipt = {
+    ...FIELDS, merchantText: 'THE HOME DEPOT #0117', ocrText: 'CORDLESS DRILL 79.00\nTOTAL 84.12', recognition: { parser: '0.1.0' },
+    sources: [source], files: [file], ...fields,
+  };
+  return { id: randomUUID(), content, file, source, receipt };
+}
+
+async function save(fields?: Partial<NewReceipt>, content?: string): Promise<ReceiptDetail> {
+  const { id, receipt, file, content: bytes } = sample(fields, content);
+  expect((await api('PUT', `receipts/${id}`, { body: { base: null, ...receipt } })).status).toBe(200);
+  expect((await api('PUT', `receipts/${id}/files/${file.id}`, { bytes })).status).toBe(204);
+  const response = await api('POST', `receipts/${id}/complete`);
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { receipt: ReceiptDetail }).receipt;
+}
+
+const list = async (query = '') => (await (await api('GET', `receipts?${query}`)).json()) as ReceiptPage;
+const ids = async (query: string) => (await list(query)).receipts.map((r) => r.id);
+
+describe('access', () => {
+  const id = randomUUID();
+  const routes: [string, string][] = [
+    ['GET', '/receipts/api/receipts'], ['GET', `/receipts/api/receipts/${id}`], ['PUT', `/receipts/api/receipts/${id}`],
+    ['PUT', `/receipts/api/receipts/${id}/files/${id}`], ['POST', `/receipts/api/receipts/${id}/complete`],
+    ['DELETE', `/receipts/api/receipts/${id}`], ['POST', `/receipts/api/receipts/${id}/restore`], ['GET', `/receipts/api/files/${id}`],
+    ['GET', '/receipts/api/duplicates'], ['GET', '/receipts/api/merchants'], ['PUT', `/receipts/api/merchants/${id}`],
+    ['POST', `/receipts/api/merchants/${id}/merge`], ['DELETE', `/receipts/api/merchants/${id}/aliases`], ['GET', '/receipts/api/export'],
+    ['GET', '/receipts/api/anything-else'],
+  ];
+  const refused: [string, number, () => Promise<string | null>][] = [
+    ['no token', 401, async () => null],
+    ['a forged token', 401, () => signIn({ forged: true })],
+    ['another application', 401, () => signIn({ audience: 'b'.repeat(64) })],
+    ['another team', 401, () => signIn({ issuer: 'https://other.cloudflareaccess.com' })],
+    ['an expired token', 401, () => signIn({ expires: '-1m' })],
+    ['another person', 403, () => signIn({ claims: { email: 'someone@example.com' } })],
+    ['the desktop service token', 403, () => signIn({ claims: { sub: '', common_name: '1'.repeat(32) + '.access' } })],
+  ];
+
+  test.each(refused)('%s is refused with %i on every private route', async (_name, status, token) => {
+    const value = await token();
+    for (const [method, path] of routes) expect((await call(method, path, { token: value })).status, `${method} ${path}`).toBe(status);
+  });
+
+  test.each(['OWNER_EMAIL', 'ACCESS_ISSUER', 'ACCESS_AUD'] as const)('a missing %s closes every private route', async (name) => {
+    delete (env as Partial<typeof env>)[name];
+    for (const [method, path] of routes) expect((await call(method, path)).status, `${method} ${path}`).toBe(503);
+  });
+
+  test('sign-in returns to the page, with the reason when it was refused', async () => {
+    expect((await call('GET', '/receipts/sign-in')).headers.get('Location')).toBe('/receipts/');
+    const other = await signIn({ claims: { email: 'someone@example.com' } });
+    expect((await call('GET', '/receipts/sign-in', { token: other })).headers.get('Location')).toBe('/receipts/?refused=403');
+    expect((await call('GET', '/receipts/sign-in', { token: null })).status).toBe(401);
+  });
+
+  test('changes need our own page', async () => {
+    const saved = await save();
+    const path = `receipts/${saved.id}`;
+    const attempts = [{ Origin: 'https://evil.example' }, { 'Sec-Fetch-Site': 'cross-site' }, { 'X-Receipts': '' }];
+    for (const headers of attempts) expect((await api('DELETE', path, { headers: headers as unknown as Record<string, string> })).status).toBe(403);
+    expect((await list()).count).toBe(1);
+  });
+
+  test('pages are public, carry their own rules and never hold API data', async () => {
+    env.ASSETS.fetch = async (request) => new Response(new URL(request.url).pathname);
+    const page = await call('GET', '/receipts/', { token: null });
+    expect(await page.text()).toBe('/receipts/');
+    expect(page.headers.get('Content-Security-Policy')).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(page.headers.get('Cache-Control')).toBe('no-cache');
+    expect((await call('GET', '/receipts/assets/app-1.js', { token: null })).headers.get('Cache-Control')).toContain('immutable');
+    expect((await call('GET', '/receipts?x=1', { token: null })).headers.get('Location')).toBe('/receipts/?x=1');
+    expect((await api('GET', 'receipts')).headers.get('Cache-Control')).toBe('private, no-store');
+  });
+});
+
+describe('saving', () => {
+  test('a receipt appears only after its files arrive, and downloads byte for byte', async () => {
+    const { id, receipt, file, content } = sample();
+    const started = await api('PUT', `receipts/${id}`, { body: { base: null, ...receipt } });
+    expect(await started.json()).toEqual({ saved: false, missing: [file.id] });
+    expect((await list()).count).toBe(0);
+    expect((await api('GET', `receipts/${id}`)).status).toBe(404);
+    expect((await api('POST', `receipts/${id}/complete`)).status).toBe(409);
+    expect((await api('GET', `files/${file.id}`)).status).toBe(404);
+
+    expect((await api('PUT', `receipts/${id}/files/${file.id}`, { bytes: content })).status).toBe(204);
+    const { receipt: saved } = (await (await api('POST', `receipts/${id}/complete`)).json()) as { receipt: ReceiptDetail };
+    expect(saved).toMatchObject({ ...FIELDS, id, revision: 1, merchantText: 'THE HOME DEPOT #0117', recognition: { parser: '0.1.0' }, files: [{ ...file }] });
+    const download = await api('GET', `files/${file.id}`);
+    expect(await download.text()).toBe(content);
+    expect(download.headers.get('Content-Type')).toBe('image/jpeg');
+  });
+
+  test('damaged, short and unknown files are refused', async () => {
+    const { id, receipt, file, content } = sample();
+    await api('PUT', `receipts/${id}`, { body: { base: null, ...receipt } });
+    const path = `receipts/${id}/files/`;
+    expect((await api('PUT', path + file.id, { bytes: 'x'.repeat(content.length) })).status).toBe(422);
+    expect((await api('PUT', path + file.id, { bytes: content.slice(1) })).status).toBe(422);
+    expect((await api('PUT', path + randomUUID(), { bytes: content })).status).toBe(404);
+    expect((await api('PUT', `receipts/${randomUUID()}/files/${file.id}`, { bytes: content })).status).toBe(404);
+    expect(env.IMAGES.objects.size).toBe(0);
+  });
+
+  test('every step can be repeated without a second receipt', async () => {
+    const { id, receipt, file, content } = sample();
+    const start = () => api('PUT', `receipts/${id}`, { body: { base: null, ...receipt } });
+    await start();
+    await api('PUT', `receipts/${id}/files/${file.id}`, { bytes: content });
+    expect(await (await start()).json()).toEqual({ saved: false, missing: [] });
+    expect((await api('PUT', `receipts/${id}/files/${file.id}`, { bytes: content })).status).toBe(204);
+    await api('POST', `receipts/${id}/complete`);
+    expect((await api('POST', `receipts/${id}/complete`)).status).toBe(200);
+    expect(await (await start()).json()).toEqual({ saved: true, missing: [] });
+    expect((await list()).count).toBe(1);
+  });
+
+  test('a draft changed before it finished uploading replaces the earlier attempt', async () => {
+    const first = sample();
+    await api('PUT', `receipts/${first.id}`, { body: { base: null, ...first.receipt } });
+    await api('PUT', `receipts/${first.id}/files/${first.file.id}`, { bytes: first.content });
+    const second = sample({ totalMinor: 100 });
+    const started = await api('PUT', `receipts/${first.id}`, { body: { base: null, ...second.receipt } });
+    expect(await started.json()).toEqual({ saved: false, missing: [second.file.id] });
+    expect(env.IMAGES.objects.size).toBe(0);
+    await api('PUT', `receipts/${first.id}/files/${second.file.id}`, { bytes: second.content });
+    await api('POST', `receipts/${first.id}/complete`);
+    expect((await list()).receipts).toMatchObject([{ id: first.id, totalMinor: 100 }]);
+  });
+
+  test('unknown values stay unknown', async () => {
+    const saved = await save({ merchant: '', purchaseDate: null, purchaseTime: null, totalMinor: null, subtotalMinor: null, taxMinor: null });
+    expect(saved).toMatchObject({ merchant: '', merchantId: null, purchaseDate: null, totalMinor: null });
+  });
+
+  test.each([
+    [{ purchaseDate: '2026-02-30' }], [{ purchaseTime: '25:00' }], [{ totalMinor: 1.5 }], [{ currency: 'usd' }], [{ merchant: 'a\nb' }],
+    [{ files: [] }], [{ sources: [] }], [{ ocrText: 7 }], [{ notes: 'x'.repeat(10_001) }], [{ base: 'x' }],
+  ])('invalid input %j is refused', async (change) => {
+    const { id, receipt } = sample();
+    expect((await api('PUT', `receipts/${id}`, { body: { base: null, ...receipt, ...change } })).status).toBe(422);
+    expect((await api('PUT', 'receipts/not-an-id', { body: { base: null, ...receipt } })).status).toBe(404);
+  });
+});
+
+describe('editing', () => {
+  test('an edit is saved with its history', async () => {
+    const saved = await save();
+    const body = { base: 1, ...FIELDS, merchant: "Lowe's", totalMinor: -500, notes: 'Returned\nthe drill' };
+    const { receipt } = (await (await api('PUT', `receipts/${saved.id}`, { body })).json()) as { receipt: ReceiptDetail };
+    expect(receipt).toMatchObject({ revision: 2, merchant: "Lowe's", totalMinor: -500, notes: 'Returned\nthe drill' });
+    const rows = env.DB.sqlite.prepare('SELECT action, changes FROM receipt_history ORDER BY id').all();
+    expect(rows.map((r) => r.action)).toEqual(['created', 'edited']);
+    expect(JSON.parse(String(rows[1]!.changes))).toEqual({ merchant: ['Home Depot', "Lowe's"], totalMinor: [8412, -500], notes: ['', 'Returned\nthe drill'] });
+  });
+
+  test('an edit from an old revision changes nothing and returns the current receipt', async () => {
+    const saved = await save();
+    await api('PUT', `receipts/${saved.id}`, { body: { base: 1, ...FIELDS, notes: 'phone' } });
+    const late = await api('PUT', `receipts/${saved.id}`, { body: { base: 1, ...FIELDS, notes: 'pc' } });
+    expect(late.status).toBe(409);
+    expect(((await late.json()) as { receipt: ReceiptDetail }).receipt).toMatchObject({ revision: 2, notes: 'phone' });
+  });
+
+  test('trash can be undone, and removes files only when emptied', async () => {
+    const saved = await save();
+    const path = `receipts/${saved.id}`;
+    expect((await api('DELETE', `${path}?forever=1`)).status).toBe(404);
+    expect((await api('DELETE', path)).status).toBe(204);
+    expect((await list()).count).toBe(0);
+    expect((await list('trash=1')).receipts).toMatchObject([{ id: saved.id }]);
+    expect((await api('POST', `${path}/restore`)).status).toBe(204);
+    expect((await list()).count).toBe(1);
+    await api('DELETE', path);
+    expect(env.IMAGES.objects.size).toBe(1);
+    expect((await api('DELETE', `${path}?forever=1`)).status).toBe(204);
+    expect(env.IMAGES.objects.size).toBe(0);
+    expect((await list('trash=1')).count).toBe(0);
+    expect(await ids('q=drill')).toEqual([]);
+    expect(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM sources').get()!.n).toBe(0);
+  });
+});
+
+describe('finding', () => {
+  test('every searched word has to match the text, notes, merchant or total', async () => {
+    const drill = await save();
+    const milk = await save({ merchant: 'Publix', merchantText: 'PUBLIX', ocrText: 'WHOLE MILK 4.19\nTOTAL 4.19', totalMinor: 419, notes: 'party' });
+    expect(await ids('q=home+depot')).toEqual([drill.id]);
+    expect(await ids('q=homedepot')).toEqual([drill.id]);
+    expect(await ids('q=dep+dril')).toEqual([drill.id]);
+    expect(await ids('q=party+milk')).toEqual([milk.id]);
+    expect(await ids('q=84.12')).toEqual([drill.id]);
+    expect(await ids('q=$4.19')).toEqual([milk.id]);
+    expect(await ids('q=milk+drill')).toEqual([]);
+    expect(await ids('q=' + encodeURIComponent('"milk" OR * ( -'))).toEqual([]);
+    expect((await ids('q=' + encodeURIComponent('- "milk"')))).toEqual([milk.id]);
+    expect((await list('q=%25')).count).toBe(2);
+  });
+
+  test('edited notes are searchable at once', async () => {
+    const saved = await save();
+    await api('PUT', `receipts/${saved.id}`, { body: { base: 1, ...FIELDS, notes: 'warranty' } });
+    expect(await ids('q=warranty')).toEqual([saved.id]);
+  });
+
+  test('filters combine, and each order puts unknown values last', async () => {
+    const a = await save({ purchaseDate: '2026-01-10', totalMinor: 5000 });
+    const b = await save({ purchaseDate: '2026-03-10', totalMinor: 100 });
+    const c = await save({ purchaseDate: null, purchaseTime: null, totalMinor: null, merchant: '' });
+    const d = await save({ purchaseDate: '2026-02-10', totalMinor: 900, merchant: 'Aldi' });
+    expect(await ids('sort=newest')).toEqual([b.id, d.id, a.id, c.id]);
+    expect(await ids('sort=oldest')).toEqual([a.id, d.id, b.id, c.id]);
+    expect(await ids('sort=highest')).toEqual([a.id, d.id, b.id, c.id]);
+    expect(await ids('sort=lowest')).toEqual([b.id, d.id, a.id, c.id]);
+    expect((await ids('sort=merchant'))[0]).toBe(d.id);
+    expect((await ids('sort=merchant')).at(-1)).toBe(c.id);
+    expect(await ids(`merchant=${a.merchantId}&from=2026-01-01&to=2026-02-28&min=1000`)).toEqual([a.id]);
+    for (const query of ['sort=random', 'from=2026-13-01', 'min=1.5', 'cursor=abc']) expect((await api('GET', `receipts?${query}`)).status, query).toBe(422);
+  });
+
+  test.each(['newest', 'oldest', 'added', 'highest', 'lowest', 'merchant'])('pages sorted by %s show each receipt once', async (sort) => {
+    for (let i = 0; i < 85; i++) await save({ purchaseDate: i % 7 ? `2026-05-${10 + (i % 5)}` : null, totalMinor: i % 4 ? i % 6 : null, merchant: i % 5 ? 'Café ' + (i % 3) : '' });
+    const seen: string[] = [];
+    let page = await list(`sort=${sort}`);
+    expect(page.count).toBe(85);
+    while (true) {
+      seen.push(...page.receipts.map((r) => r.id));
+      if (!page.next) break;
+      page = await list(`sort=${sort}&cursor=${page.next}`);
+      expect(page.count).toBeNull();
+    }
+    expect(seen).toHaveLength(85);
+    expect(new Set(seen).size).toBe(85);
+  });
+
+  test('duplicates by file ignore receipts split from the same scan', async () => {
+    const saved = await save({}, 'one scan');
+    const source = saved.sources[0]!;
+    const find = async (query: string) => (await (await api('GET', `duplicates?${query}`)).json()) as { sameFile: unknown[]; similar: unknown[] };
+    expect(await find(`sha256=${source.sha256}&source=${randomUUID()}`)).toMatchObject({ sameFile: [{ id: saved.id }], similar: [] });
+    expect(await find(`sha256=${source.sha256}&source=${source.id}`)).toEqual({ sameFile: [], similar: [] });
+    expect(await find('date=2026-12-24&total=8412')).toMatchObject({ sameFile: [], similar: [{ id: saved.id }] });
+  });
+});
+
+describe('merchants', () => {
+  const merchants = async () => ((await (await api('GET', 'merchants')).json()) as { merchants: { id: string; name: string; aliases: string[]; count: number; lastDate: string }[] }).merchants;
+
+  test('spellings and remembered names group under one merchant', async () => {
+    await save();
+    await save({ merchant: 'THE HOME DEPOT #0117', alias: 'HD SUPPLY' });
+    await save({ merchant: 'HD Supply', purchaseDate: '2026-12-25' });
+    expect(await merchants()).toMatchObject([{ name: 'Home Depot', aliases: ['HD SUPPLY'], count: 3, lastDate: '2026-12-25' }]);
+  });
+
+  test('a rename keeps the old name working, and cannot take a name in use', async () => {
+    const depot = await save();
+    await save({ merchant: 'Publix' });
+    const path = `merchants/${depot.merchantId}`;
+    expect((await api('PUT', path, { body: { name: 'publix' } })).status).toBe(409);
+    expect((await api('PUT', path, { body: { name: ' ' } })).status).toBe(422);
+    expect((await api('PUT', path, { body: { name: 'The Depot' } })).status).toBe(204);
+    const again = await save({ merchant: 'Home Depot' });
+    expect(again).toMatchObject({ merchantId: depot.merchantId, merchant: 'The Depot' });
+    expect((await api('PUT', path, { body: { name: 'Home Depot' } })).status).toBe(204);
+    expect((await merchants())[0]).toMatchObject({ name: 'Home Depot', aliases: ['The Depot'] });
+    expect((await api('DELETE', `${path}/aliases?alias=The+Depot`)).status).toBe(204);
+    expect((await merchants())[0]).toMatchObject({ aliases: [] });
+  });
+
+  test('a merge moves every receipt and refuses edits based on the old state', async () => {
+    const a = await save({ merchant: 'HomeDepo', alias: 'HMDPT' });
+    const b = await save();
+    expect((await api('POST', `merchants/${a.merchantId}/merge`, { body: { into: a.merchantId } })).status).toBe(404);
+    expect((await api('POST', `merchants/${a.merchantId}/merge`, { body: { into: b.merchantId } })).status).toBe(204);
+    expect(await merchants()).toMatchObject([{ id: b.merchantId, count: 2, aliases: ['HMDPT', 'HomeDepo'] }]);
+    expect((await api('PUT', `receipts/${a.id}`, { body: { base: 1, ...FIELDS } })).status).toBe(409);
+  });
+});
+
+test('export returns every saved receipt once, including the trash', async () => {
+  const saved = [];
+  for (let i = 0; i < 25; i++) saved.push((await save()).id);
+  await api('DELETE', `receipts/${saved[0]}`);
+  const { id, receipt } = sample();
+  await api('PUT', `receipts/${id}`, { body: { base: null, ...receipt } });
+  const seen: ReceiptDetail[] = [];
+  let after: number | null = 0;
+  while (after !== null) {
+    const page = (await (await api('GET', `export?after=${after}`)).json()) as { receipts: ReceiptDetail[]; next: number | null };
+    seen.push(...page.receipts);
+    after = page.next;
+  }
+  expect(seen.map((r) => r.id)).toEqual(saved);
+  expect(seen[0]!.deletedAt).not.toBeNull();
+  expect(seen[1]).toMatchObject({ ocrText: expect.stringContaining('DRILL'), files: [{ kind: 'archive' }], sources: [{ name: 'IMG_1.jpg' }] });
+});

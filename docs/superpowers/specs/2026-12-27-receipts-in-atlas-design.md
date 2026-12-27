@@ -1,6 +1,6 @@
 # Receipts inside Atlas — Design
 
-Status: **awaiting owner approval** (approach picked 2026-12-27).
+Status: **approved by the owner** (2026-12-27).
 Extends `docs/handoff.md`. Where the two differ, this document wins.
 
 ## Intent

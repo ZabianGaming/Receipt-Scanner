@@ -1,7 +1,10 @@
 import type { NormalizedOcrDocument } from '@receipts/domain';
+import { medianCharWidth, readability, type Readability } from '@receipts/ocr-core';
 import type { PreprocessVariant } from '@receipts/image-processing';
 import type { MerchantRecord, RecognitionResult } from '@receipts/merchant-profiles';
 import { scoreRuns, type AccuracyReport, type FixtureLabel, type RunOutcome, type Stage } from '@receipts/ocr-eval';
+
+export { medianCharWidth, readability };
 
 /** The cropped, resized JPEG that would be stored instead of the original (ADR 0004), read again by OCR. */
 export interface ArchiveRun {
@@ -41,38 +44,10 @@ export interface LabRunRecord extends RunOutcome {
   charPx?: { ocr: number | null; capture: number | null };
 }
 
-/**
- * Provisional readability bands for the median character width (advance width, in pixels).
- * Calibrated by the iPhone run: below ~10 px small print stops being reliably readable.
- */
-export const CHAR_PX = { tooSmall: 10, ok: 16 };
-export type Readability = 'too small' | 'marginal' | 'ok' | 'unknown';
-
-export function readability(px: number | null | undefined): Readability {
-  if (px === null || px === undefined) return 'unknown';
-  if (px < CHAR_PX.tooSmall) return 'too small';
-  return px < CHAR_PX.ok ? 'marginal' : 'ok';
-}
-
 const lowerMedian = (values: number[]): number | null => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : null;
 };
-
-/** Median per-character width, in page pixels, over OCR words of 3+ characters that have boxes. */
-export function medianCharWidth(doc: NormalizedOcrDocument): number | null {
-  const widths: number[] = [];
-  for (const page of doc.pages) {
-    for (const line of page.lines) {
-      for (const w of line.words) {
-        const chars = w.text.trim().length;
-        if (chars < 3 || !w.bbox) continue;
-        widths.push(((w.bbox.x1 - w.bbox.x0) * page.width) / chars);
-      }
-    }
-  }
-  return lowerMedian(widths);
-}
 
 type Bands = Record<Exclude<Readability, 'unknown'>, number> & { median: number | null };
 

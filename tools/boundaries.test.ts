@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..');
-export const PURE_PACKAGES = ['domain', 'ocr-core', 'receipt-parser', 'merchant-profiles', 'ocr-eval', 'fixtures'];
+export const PURE_PACKAGES = ['domain', 'ocr-core', 'receipt-parser', 'merchant-profiles', 'ocr-eval', 'fixtures', 'archive-format'];
 const FORBIDDEN = /^(react|react-dom|tesseract\.js|@cloudflare\/|@receipts\/(ocr-tesseract|image-processing))/;
 const DOM_GLOBALS = /\b(document|window|HTMLCanvasElement|createImageBitmap|OffscreenCanvas)\b/;
 

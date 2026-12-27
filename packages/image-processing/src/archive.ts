@@ -19,6 +19,9 @@ export const ARCHIVE_SETTINGS = {
   grayscale: true,
   /** Padding added on each side of a detected receipt, as a fraction of its size. */
   padFraction: 0.04,
+  /** Tallest stored picture. A longer receipt is stored as several overlapping parts. */
+  maxPartHeight: 3800,
+  partOverlap: 100,
   /** Canvas-area ceiling (iOS Safari). Longer receipts are scaled down to fit. */
   maxPixels: 16_000_000,
 };
@@ -89,33 +92,24 @@ function otsu(values: Float32Array): { threshold: number; darkMean: number; ligh
   return result;
 }
 
-/**
- * Finds the paper in a photo or scan: the bounding box of every sizeable region brighter
- * than the background. Several receipts on one scan are all included. Returns null when
- * the paper can't be told from the background, or already fills the frame; callers then
- * keep the full image rather than risk cutting content off.
- */
-export function findReceiptBounds(img: RasterImage): { box: CropBox; confidence: number } | null {
-  const { w, h, step, luma } = downsampleLuma(img);
-  const { threshold, darkMean, lightMean } = otsu(luma);
-  if (lightMean - darkMean < MIN_CONTRAST) return null;
+interface CellBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
 
+/** Bounding boxes of every sizeable area brighter than the background, in detection cells. */
+function brightAreas({ w, h, luma }: ReturnType<typeof downsampleLuma>, threshold: number): CellBox[] {
   const mask = new Uint8Array(w * h);
   for (let c = 0; c < mask.length; c++) mask[c] = luma[c]! > threshold ? 1 : 0;
-
-  let minX = w;
-  let minY = h;
-  let maxX = -1;
-  let maxY = -1;
+  const areas: CellBox[] = [];
   const seen = new Uint8Array(w * h);
   const stack: number[] = [];
   for (let start = 0; start < mask.length; start++) {
     if (!mask[start] || seen[start]) continue;
     let area = 0;
-    let x0 = w;
-    let y0 = h;
-    let x1 = -1;
-    let y1 = -1;
+    const box = { x0: w, y0: h, x1: -1, y1: -1 };
     seen[start] = 1;
     stack.push(start);
     while (stack.length) {
@@ -123,10 +117,10 @@ export function findReceiptBounds(img: RasterImage): { box: CropBox; confidence:
       const x = c % w;
       const y = (c - x) / w;
       area += 1;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      if (y > y1) y1 = y;
+      if (x < box.x0) box.x0 = x;
+      if (x > box.x1) box.x1 = x;
+      if (y < box.y0) box.y0 = y;
+      if (y > box.y1) box.y1 = y;
       const next = [x > 0 ? c - 1 : -1, x < w - 1 ? c + 1 : -1, y > 0 ? c - w : -1, y < h - 1 ? c + w : -1];
       for (const nb of next) {
         if (nb >= 0 && mask[nb] && !seen[nb]) {
@@ -135,24 +129,69 @@ export function findReceiptBounds(img: RasterImage): { box: CropBox; confidence:
         }
       }
     }
-    if (area < MIN_REGION * w * h) continue;
-    minX = Math.min(minX, x0);
-    minY = Math.min(minY, y0);
-    maxX = Math.max(maxX, x1);
-    maxY = Math.max(maxY, y1);
+    if (area >= MIN_REGION * w * h) areas.push(box);
   }
-  if (maxX < 0) return null;
-  if (maxX - minX + 1 >= NO_CROP_FRACTION * w && maxY - minY + 1 >= NO_CROP_FRACTION * h) return null;
+  return areas;
+}
 
-  // Edge cells mix paper and background, so widen by one cell to never cut into the paper.
-  const left = Math.max(0, (minX - 1) * step);
-  const top = Math.max(0, (minY - 1) * step);
-  const right = Math.min(img.width, (maxX + 2) * step);
-  const bottom = Math.min(img.height, (maxY + 2) * step);
-  return {
-    box: { x: left, y: top, width: right - left, height: bottom - top },
-    confidence: Math.min(1, (lightMean - darkMean) / 128),
-  };
+const union = (a: CellBox, b: CellBox): CellBox => ({
+  x0: Math.min(a.x0, b.x0),
+  y0: Math.min(a.y0, b.y0),
+  x1: Math.max(a.x1, b.x1),
+  y1: Math.max(a.y1, b.y1),
+});
+
+/**
+ * Finds the paper in a photo or scan: the bounding box of every sizeable region brighter
+ * than the background. Several receipts on one scan are all included. Returns null when
+ * the paper can't be told from the background, or already fills the frame; callers then
+ * keep the full image rather than risk cutting content off.
+ */
+export function findReceiptBounds(img: RasterImage): { box: CropBox; confidence: number } | null {
+  const cells = downsampleLuma(img);
+  const { threshold, darkMean, lightMean } = otsu(cells.luma);
+  if (lightMean - darkMean < MIN_CONTRAST) return null;
+  const areas = brightAreas(cells, threshold);
+  if (!areas.length) return null;
+  const all = areas.reduce(union);
+  if (all.x1 - all.x0 + 1 >= NO_CROP_FRACTION * cells.w && all.y1 - all.y0 + 1 >= NO_CROP_FRACTION * cells.h) return null;
+  return { box: toPixels(all, cells.step, img), confidence: Math.min(1, (lightMean - darkMean) / 128) };
+}
+
+/** Edge cells mix paper and background, so widen by one cell to never cut into the paper. */
+function toPixels(box: CellBox, step: number, img: RasterImage): CropBox {
+  const x = Math.max(0, (box.x0 - 1) * step);
+  const y = Math.max(0, (box.y0 - 1) * step);
+  return { x, y, width: Math.min(img.width, (box.x1 + 2) * step) - x, height: Math.min(img.height, (box.y1 + 2) * step) - y };
+}
+
+/** A separate receipt covers at least this much of a scan; smaller pieces belong to a neighbor. */
+const MIN_RECEIPT = 0.03;
+
+/**
+ * The separate receipts on one flatbed scan or photo, in reading order. Overlapping areas count
+ * as one receipt. Returns an empty list unless at least two receipts are clearly apart.
+ */
+export function findReceiptRegions(img: RasterImage): CropBox[] {
+  const cells = downsampleLuma(img);
+  const { threshold, darkMean, lightMean } = otsu(cells.luma);
+  if (lightMean - darkMean < MIN_CONTRAST) return [];
+  const boxes: CellBox[] = [];
+  for (let box of brightAreas(cells, threshold)) {
+    for (let i = boxes.length - 1; i >= 0; i--) {
+      const other = boxes[i]!;
+      if (box.x0 > other.x1 || box.x1 < other.x0 || box.y0 > other.y1 || box.y1 < other.y0) continue;
+      box = union(box, other);
+      boxes.splice(i, 1);
+      i = boxes.length;
+    }
+    boxes.push(box);
+  }
+  const receipts = boxes.filter((b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1) >= MIN_RECEIPT * cells.w * cells.h);
+  if (receipts.length < 2) return [];
+  const row = cells.h / 4;
+  receipts.sort((a, b) => (Math.abs(a.y0 - b.y0) > row ? a.y0 - b.y0 : a.x0 - b.x0));
+  return receipts.map((box) => toPixels(box, cells.step, img));
 }
 
 /** Grows a box by `fraction` of its own size on each side, clamped to the image. */
@@ -184,4 +223,20 @@ export function archiveTargetSize(
   // Round normally, but floor under the area cap so the result never exceeds it.
   const fit = capped ? Math.floor : Math.round;
   return { width: Math.max(1, fit(width * scale)), height: Math.max(1, fit(height * scale)), scale, capped };
+}
+
+export interface Strip {
+  y: number;
+  height: number;
+}
+
+/** Cuts a tall image into overlapping strips so that no canvas has to hold all of it. */
+export function splitHeight(height: number, maxHeight: number, overlap: number): Strip[] {
+  if (height <= maxHeight) return [{ y: 0, height }];
+  const count = Math.ceil((height - overlap) / (maxHeight - overlap));
+  const size = Math.ceil((height + overlap * (count - 1)) / count);
+  return Array.from({ length: count }, (_, i) => {
+    const y = i * (size - overlap);
+    return { y, height: Math.min(size, height - y) };
+  });
 }
