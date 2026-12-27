@@ -12,6 +12,8 @@ The application is an archive first, not a rewards platform, budgeting app, or a
 
 Use Fetch's receipt organization and ease of browsing as functional inspiration, not as a visual design to reproduce. Create an original interface.
 
+> **Amendment (2026-12-27, owner decision):** this is a single-owner tool that appears as a tab in the owner's Atlas app. Household, membership, role and invitation requirements below no longer apply; only the owner's email may sign in. See `superpowers/specs/2026-12-27-receipts-in-atlas-design.md`.
+
 ### Core goals
 
 - Scan approximately 1–2 receipts per day using an iPhone camera.

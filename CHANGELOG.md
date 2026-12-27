@@ -4,6 +4,7 @@
 
 ### Planning
 
+- Design for Receipts as a tab in Atlas, with its own Worker, database and photo bucket; scope narrowed to a single owner (`docs/superpowers/specs/2026-12-27-receipts-in-atlas-design.md`, awaiting approval).
 - Long receipts planned for M2: width-bounded strip decode, archive copies split into parts, a too-small warning and multi-photo section capture (moved from M6).
 - OCR lab: measures median character size per receipt as captured and in the archive copy, with provisional readability bands.
 - Archive stores a cropped, resized grayscale JPEG instead of the uploaded original (ADR 0004); spec, roadmap and ADR 0003 updated.
