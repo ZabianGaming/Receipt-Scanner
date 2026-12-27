@@ -31,6 +31,13 @@ const test = base.extend<{ server: Server; problems: string[] }>({
   // Fails a test on any script error, blocked resource or request to another site.
   problems: [async ({ page, baseURL }, use) => {
     const problems: string[] = [];
+    // iOS ignores a script that opens a file picker, unless it runs directly inside the tap.
+    await page.addInitScript(() => {
+      const click = HTMLInputElement.prototype.click;
+      HTMLInputElement.prototype.click = function () {
+        if (this.type !== 'file') click.call(this);
+      };
+    });
     page.on('pageerror', (error) => problems.push(`error: ${error.message}`));
     page.on('console', (message) => {
       if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
@@ -53,7 +60,7 @@ async function open(page: Page): Promise<void> {
 async function choose(page: Page, files: string[], button = 'Add receipt'): Promise<void> {
   await page.getByRole('button', { name: button }).click();
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Choose files' }).click();
+  await page.getByText('Choose files').click();
   await (await chooser).setFiles(files);
 }
 
@@ -103,6 +110,19 @@ test('a photo is read, checked, saved and shown', async ({ page, server }) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('.bar .back').click();
   await expect(page.locator('#list')).toBeVisible();
+});
+
+test('the camera and the file picker open directly from a tap', async ({ page }) => {
+  await open(page);
+  for (const [name, several] of [['Take photo', false], ['Choose files', true]] as const) {
+    await page.getByRole('button', { name: 'Add receipt' }).click();
+    const opened = page.waitForEvent('filechooser', { timeout: 5000 });
+    await page.getByText(name).click();
+    const chooser = await opened;
+    expect(chooser.isMultiple()).toBe(several);
+    expect(await chooser.element().getAttribute('capture')).toBe(several ? null : 'environment');
+    await page.getByRole('button', { name: 'Close' }).click();
+  }
 });
 
 test('every icon exists', async ({ page, request }) => {

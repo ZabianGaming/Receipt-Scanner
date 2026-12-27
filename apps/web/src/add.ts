@@ -1,28 +1,27 @@
-import { byId, choose, h, message, openSheet } from './dom.ts';
+import { choose, h, icon, message, openSheet } from './dom.ts';
 import { newDraft, openFiles } from './import.ts';
 import { changePictures, readWaiting } from './reader.ts';
 import { go } from './router.ts';
 import { addDrafts } from './store.ts';
 
-/** Opens the camera or file picker. Must be called directly from a tap, or iOS ignores it. */
-function pick(input: HTMLInputElement): Promise<File[]> {
-  return new Promise((resolve) => {
-    input.value = '';
-    input.onchange = () => resolve([...(input.files ?? [])]);
-    input.oncancel = () => resolve([]);
-    input.click();
-  });
-}
-
 /** Adds pictures as new receipts, or to the receipt being reviewed. */
-export async function addPictures(draftId?: string): Promise<void> {
-  const choice = await choose(draftId ? 'Add picture' : 'Add receipt', '', [
-    { label: 'Take photo', icon: 'r-camera' },
-    { label: 'Choose files', note: 'Photos, scans or PDFs', icon: 'file-text' },
+export function addPictures(draftId?: string): void {
+  // Each row is a native file control. iOS ignores a script that opens a picker after the tap has ended.
+  const source = (label: string, note: string, symbol: string, props: Record<string, unknown>, close: () => void) => {
+    const input = h('input', { type: 'file', ...props });
+    input.addEventListener('change', () => {
+      const files = [...(input.files ?? [])];
+      close();
+      if (files.length) void useFiles(files, draftId);
+    });
+    return h('label', { class: 'sheet-action file-action' }, input, icon(symbol), h('span', { class: 'row-copy' }, label, note && h('span', { class: 'row-meta' }, note)));
+  };
+  // The sheet stays open behind the picker, so cancelling returns to it.
+  openSheet(draftId ? 'Add picture' : 'Add receipt', (close) => [
+    h('div', { class: 'settings-actions' },
+      source('Take photo', '', 'r-camera', { accept: 'image/*', capture: 'environment' }, close),
+      source('Choose files', 'Photos, scans or PDFs', 'file-text', { accept: 'image/*,.heic,.heif,application/pdf', multiple: true }, close)),
   ]);
-  if (choice === null) return;
-  const files = await pick(byId<HTMLInputElement>(choice === 0 ? 'take-photo' : 'choose-files'));
-  if (files.length) await useFiles(files, draftId);
 }
 
 export async function useFiles(files: File[], draftId?: string): Promise<void> {

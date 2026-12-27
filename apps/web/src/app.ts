@@ -61,7 +61,7 @@ function route(query: URLSearchParams) {
   return page === 'settings' ? settingsView() : null;
 }
 
-byId('add').addEventListener('click', () => void addPictures());
+byId('add').addEventListener('click', () => addPictures());
 byId('open-merchants').addEventListener('click', () => go('page=merchants'));
 byId('open-settings').addEventListener('click', () => go('page=settings'));
 byId('receipts-link').addEventListener('click', (event) => {

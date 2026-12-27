@@ -154,7 +154,7 @@ export async function reviewView(id: string): Promise<View> {
             iconButton('r-crop', `Adjust picture ${i + 1}`, () => void adjust(page)),
             current.pages.length > 1 && iconButton('trash-2', `Remove picture ${i + 1}`, () => void changePictures(id, (d) => { d.pages = d.pages.filter((p) => p.id !== page.id); }))));
       }),
-      h('button', { type: 'button', class: 'plain add-page', onclick: () => void addPictures(id) }, icon('plus'), 'Add picture'),
+      h('button', { type: 'button', class: 'plain add-page', onclick: () => addPictures(id) }, icon('plus'), 'Add picture'),
     );
   }
 

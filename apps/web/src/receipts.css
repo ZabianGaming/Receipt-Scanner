@@ -90,3 +90,9 @@
   .viewer[data-zoom] img { width: 90rem; }
 }
 @media (prefers-reduced-motion: reduce) { .progress > span { transition: none; } }
+
+.file-action { position: relative; align-items: center; gap: .55rem; cursor: pointer; }
+.file-action:active { background: var(--hover); }
+.file-action:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Kept in the page, because Safari may not open a file control that isn't displayed. */
+.file-action input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

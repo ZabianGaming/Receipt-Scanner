@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Take photo** and **Choose files** did nothing on the iPhone. Both are now native file controls.
+
 ### Receipts app v1
 
 - **Scan and import:** camera, photos, scans, PDFs and HEIC. Automatic crop, manual crop and rotation, several pictures per receipt, and splitting one scan into several receipts.
