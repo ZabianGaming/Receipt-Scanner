@@ -5,6 +5,9 @@ import { readability } from '@receipts/ocr-core';
 import { printedStoreNumber, readableName, titleCase } from './format.ts';
 import type { Draft } from './store.ts';
 
+/** Changes when pictures are looked at or read in a better way, so that waiting drafts are read again. */
+export const READER_VERSION = 2;
+
 const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
 
 function addressLine(address: RecognitionResult['parse']['address']): string {
@@ -77,6 +80,7 @@ export function applyReading(draft: Draft, doc: NormalizedOcrDocument, character
   draft.recognition = {
     engine: doc.engine,
     parser: result.parse.parserVersion,
+    reader: READER_VERSION,
     durationMs: doc.durationMs,
     characterWidth: characterWidth === null ? null : Math.round(characterWidth * 10) / 10,
     merchant: { status: result.merchant.status, score: result.merchant.score, by: result.merchant.by },

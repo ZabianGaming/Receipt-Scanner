@@ -41,6 +41,11 @@ describe('parseReceipt', () => {
     expect(parse('SHOP\n12 LARGE EGGS\nMILK 9.96').address).toBeNull();
   });
 
+  test('reads a time printed below the date', () => {
+    expect(parse('SHOP\nDate: 12/22/26\nTime: 20:24:46\nTOTAL 5.00').date.value?.time).toEqual({ hour: 20, minute: 24 });
+    expect(parse('SHOP\n12/22/26\nOPEN 08:00\nTOTAL 5.00').date.value?.time).toBeNull();
+  });
+
   test('marks negative totals as refunds', () => {
     const r = parse('SHOP\nRETURN ITEM -24.97\nREFUND TOTAL -24.97');
     expect(r.total.value?.minor).toBe(-2497);

@@ -6,7 +6,7 @@ import { assembleLines, hasMoneyToken, type Candidate, type ReceiptLine } from '
 import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.4.0';
+export const PARSER_VERSION = '0.5.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 

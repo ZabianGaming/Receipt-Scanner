@@ -6,7 +6,7 @@ import { browserAssetOptions, createTesseractEngine, TESSERACT_JS_VERSION } from
 import { message } from './dom.ts';
 import { PARSER_VERSION } from '@receipts/receipt-parser';
 import { changeDraft, onDraft, readCache, readDraft, readDrafts, readFile, type Draft, type DraftPage, type StoredFile } from './store.ts';
-import { applyReading, merchantCatalog } from './suggest.ts';
+import { applyReading, merchantCatalog, READER_VERSION } from './suggest.ts';
 
 let engine: Promise<OcrEngine> | undefined;
 
@@ -96,6 +96,28 @@ async function readReceipt(draft: Draft, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** Reads the pictures of waiting drafts again after the app learned to read better. Typed values and chosen crops are kept. */
+async function repeatOldReadings(): Promise<void> {
+  // The text reader may not be on this device yet.
+  if (!navigator.onLine) return;
+  const isOld = (d: Draft) => d.state === 'review' && typeof d.recognition.parser === 'string' && d.recognition.reader !== READER_VERSION && d.pages.some((page) => !page.embedded);
+  for (const { id, pages } of (await readDrafts()).filter(isOld)) {
+    // A crop of the whole picture means that the receipt wasn't found.
+    const uncropped = new Set<string>();
+    for (const page of pages) {
+      const { width, height } = await openPicture(await readFile(page.imageId), page.rotation);
+      if (page.crop && page.crop.width >= width && page.crop.height >= height) uncropped.add(page.id);
+    }
+    await changeDraft(id, (d) => {
+      if (!isOld(d)) return;
+      for (const page of d.pages) if (uncropped.has(page.id)) page.crop = null;
+      d.version += 1;
+      d.state = 'reading';
+      d.files = null;
+    });
+  }
+}
+
 /** Fills in drafts again that were read before the app learned to find more, such as fuel. Typed values are kept. */
 async function refreshReadings(): Promise<void> {
   const isOld = (d: Draft) => d.state === 'review' && typeof d.recognition.parser === 'string' && d.recognition.parser !== PARSER_VERSION && d.pages.every((page) => page.text);
@@ -120,6 +142,7 @@ export async function readWaiting(): Promise<void> {
   if (running) return;
   running = true;
   try {
+    await repeatOldReadings().catch(() => {});
     await refreshReadings();
     let draft: Draft | undefined;
     while ((draft = (await readDrafts()).find((d) => d.state === 'reading'))) {

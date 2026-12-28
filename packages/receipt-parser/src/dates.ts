@@ -66,10 +66,11 @@ export function findDateCandidates(
   scanDate?: PurchaseDate,
 ): Candidate<DateValue>[] {
   const out: Candidate<DateValue>[] = [];
-  for (const line of lines) {
+  for (const [i, line] of lines.entries()) {
     const dates = datesOnLine(line.normalized, rules.order);
     if (dates.length === 0) continue;
-    const time = parseTime(line.normalized);
+    // Some receipts print "Time:" on its own line below the date.
+    const time = parseTime(line.normalized) ?? parseTime(lines.slice(i + 1, i + 3).find((next) => /\bTIME\b/.test(next.normalized))?.normalized ?? '');
     const penalty = rules.penaltyKeywords.find((k) => containsPhrase(line.normalized, k));
     for (const date of dates) {
       const reasons: string[] = [];

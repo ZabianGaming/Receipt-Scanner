@@ -698,6 +698,33 @@ test('a draft read by an older version is filled in again', async ({ page }) => 
   await expect(page.getByText("$2.19 of this isn't fuel.")).toBeVisible();
 });
 
+test('a receipt that an older version could not find in its picture is read again', async ({ page }) => {
+  await open(page);
+  await choose(page, [join(FILES, 'counter.jpg')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await openDetails(page);
+  await field(page, 'Notes').fill('snacks');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    indexedDB.open('receipts-app').onsuccess = (event) => {
+      const drafts = (event.target as IDBOpenDBRequest).result.transaction('drafts', 'readwrite').objectStore('drafts');
+      drafts.getAll().onsuccess = (all) => {
+        const [draft] = (all.target as IDBRequest).result;
+        draft.pages[0].crop = { x: 0, y: 0, width: 1500, height: 2000 };
+        draft.pages[0].text.lines = draft.pages[0].text.lines.slice(0, 2);
+        Object.assign(draft.fields, { merchant: 'COB TR SME', purchaseDate: null, totalMinor: null });
+        delete draft.recognition.reader;
+        drafts.put(draft).onsuccess = () => resolve();
+      };
+    };
+  }));
+  await page.reload();
+  await expect(field(page, 'Date')).toHaveValue('2026-12-26', { timeout: 60_000 });
+  await expect(field(page, 'Merchant')).toHaveValue(/^fernwood$/i);
+  await expect(field(page, 'Total')).toHaveValue('11.62');
+  await expect(field(page, 'Notes')).toHaveValue('snacks');
+});
+
 test('every screen fits a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await open(page);
