@@ -1,6 +1,7 @@
 import type { OcrLine, OcrPage } from '@receipts/domain';
 import { expect, test } from 'vitest';
-import { checkDates, type ReadPart } from './dates.ts';
+import { checkDates } from './dates.ts';
+import type { ReadPart } from './reread.ts';
 
 const line = (text: string, y: number, confidence = 0.9): OcrLine => ({ text, confidence, words: [], bbox: { x0: 0.1, x1: 0.9, y0: y, y1: y + 0.02 } });
 const page = (...lines: OcrLine[]): OcrPage => ({ index: 0, width: 100, height: 300, lines });

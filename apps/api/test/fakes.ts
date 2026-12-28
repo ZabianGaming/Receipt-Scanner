@@ -68,8 +68,8 @@ export function fakeBucket(): Bucket & { objects: Map<string, Uint8Array> } {
   };
 }
 
-export function fakeEnv(assets: Env['ASSETS']['fetch'] = async () => new Response('Not found', { status: 404 })) {
-  return { ACCESS_ISSUER: ISSUER, ACCESS_AUD: AUDIENCE, OWNER_EMAIL: OWNER, DB: fakeDatabase(), IMAGES: fakeBucket(), ASSETS: { fetch: assets } } satisfies Env;
+export function fakeEnv(assets: Env['ASSETS']['fetch'] = async () => new Response('Not found', { status: 404 })): Omit<Env, 'DB' | 'IMAGES'> & { DB: ReturnType<typeof fakeDatabase>; IMAGES: ReturnType<typeof fakeBucket> } {
+  return { ACCESS_ISSUER: ISSUER, ACCESS_AUD: AUDIENCE, OWNER_EMAIL: OWNER, DB: fakeDatabase(), IMAGES: fakeBucket(), ASSETS: { fetch: assets } };
 }
 
 const pair = await generateKeyPair('RS256', { extractable: true });

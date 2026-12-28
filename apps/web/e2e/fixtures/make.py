@@ -72,6 +72,12 @@ for box, text in (((380, 560, 580, 583), '15.98'), ((60, 800, 224, 823), '12/27/
 draw.text((240, 822), '15:41 187 204', font=mono, fill=(35, 35, 35), anchor='ls')
 boxed.save(here / 'boxed.jpg', quality=85)
 
+# The same receipt with a red pen line across its items, as some stores draw at the exit.
+marked = boxed.copy()
+draw = ImageDraw.Draw(marked)
+draw.line([(290, 330), (246, 390), (238, 460), (300, 540), (330, 620)], fill=(150, 25, 35), width=6, joint='curve')
+marked.save(here / 'marked.jpg', quality=85)
+
 # A scanner's PDF: two pages of pictures without text.
 depot.save(here / 'scanned.pdf', save_all=True, append_images=[lowes], resolution=200)
 

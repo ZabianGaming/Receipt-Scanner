@@ -1,11 +1,12 @@
 import { refusal } from './access.ts';
 import { GAS, listCategories, removeCategory, saveCategory, setUsualCategory } from './categories.ts';
+import { listPurchases, nameItems } from './items.ts';
 import { listMerchants, mergeMerchant, removeAlias, renameMerchant, type MerchantChange } from './merchants.ts';
 import { completeReceipt, exportPage, getReceipt, purgeReceipt, setDeleted, startReceipt, updateReceipt } from './receipts.ts';
 import { findDuplicates, listReceipts } from './search.ts';
 import { readSpending } from './spending.ts';
 import type { Env } from './types.ts';
-import { InvalidInput, isId, readAlias, readDate, readFields, readName, readNewReceipt, record } from './validate.ts';
+import { InvalidInput, isId, readAlias, readDate, readFields, readItems, readMerchant, readName, readNewReceipt, readShorthand, record } from './validate.ts';
 
 const API = '/receipts/api/';
 const MAX_JSON_BYTES = 1024 * 1024;
@@ -127,7 +128,7 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
       const input = await readJson(request);
       if (input.base === null) return json(await startReceipt(env, id, readNewReceipt(input), now));
       if (!Number.isSafeInteger(input.base)) throw new InvalidInput('The edit has no starting revision.');
-      const result = await updateReceipt(db, id, input.base as number, readFields(input), readAlias(input), now);
+      const result = await updateReceipt(db, id, input.base as number, readFields(input), input.items === undefined ? undefined : readItems(input.items), readAlias(input), now);
       if (!result) return missing();
       return 'conflict' in result ? json({ error: 'This receipt was changed somewhere else.', receipt: result.conflict }, 409) : json(result);
     }
@@ -142,6 +143,15 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
       return doneOrMissing(query.get('forever') === '1' ? await purgeReceipt(db, env.IMAGES, id) : await setDeleted(db, id, true, now));
     case 'POST receipts/:id/restore':
       return doneOrMissing(await setDeleted(db, id, false, now));
+    case 'GET receipts/:id/purchases': {
+      const position = Number(query.get('item') ?? NaN);
+      if (!Number.isSafeInteger(position) || position < 0) throw new InvalidInput('Unknown item.');
+      return json({ purchases: await listPurchases(db, id, position) });
+    }
+    case 'POST names': {
+      const input = await readJson(request);
+      return json(await nameItems(env, readMerchant(input.merchant), readShorthand(input.items), now));
+    }
     case 'GET files/:id':
       return download(env, id);
     case 'GET duplicates':

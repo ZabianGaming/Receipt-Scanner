@@ -2,11 +2,12 @@ import type { CurrencyCode, Money, NormalizedOcrDocument, PurchaseDate } from '@
 import { findAddress, type Address } from './address.ts';
 import { findDateCandidates, type DateValue } from './dates.ts';
 import { findFuel, mentionsFuel, type Fuel } from './fuel.ts';
+import { expectedSum, findItems, settleItems, type PrintedItem } from './items.ts';
 import { assembleLines, hasMoneyToken, type Candidate, type ReceiptLine } from './lines.ts';
 import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.6.0';
+export const PARSER_VERSION = '0.7.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -30,6 +31,8 @@ export interface ParseResult {
   fuel: Fuel | null;
   /** The words say fuel was bought, whether or not its numbers could be read. */
   mentionsFuel: boolean;
+  /** What was bought. Empty when it is only fuel. */
+  items: PrintedItem[];
   isRefund: boolean;
   warnings: string[];
 }
@@ -175,6 +178,10 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
 
   for (const f of [merchantText, date, total]) warnings.push(...f.warnings);
 
+  // A fold or pen mark in front of an amount is read as a minus sign.
+  if (total.value && total.value.minor > 0) {
+    for (const field of [subtotal, tax]) if (field.value && field.value.minor < 0) field.value = { ...field.value, minor: -field.value.minor };
+  }
   if (total.value && subtotal.value && tax.value) {
     const sum = subtotal.value.minor + tax.value.minor;
     // Another amount, such as the card charge, that the subtotal and tax confirm is better than a misread total.
@@ -186,6 +193,10 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     if (Math.abs(sum - total.value.minor) > 1) warnings.push('total does not equal subtotal + tax');
   }
 
+  const fuel = findFuel(lines);
+  const expected = expectedSum({ subtotal: subtotal.value?.minor ?? null, total: total.value?.minor ?? null, tax: tax.value?.minor ?? null });
+  const items = fuel && fuel.minor === total.value?.minor ? [] : settleItems(findItems(lines), expected);
+
   return {
     parserVersion: PARSER_VERSION,
     merchantText,
@@ -195,8 +206,9 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     tax,
     storeNumber,
     address: findAddress(lines),
-    fuel: findFuel(lines),
+    fuel,
     mentionsFuel: mentionsFuel(lines),
+    items,
     isRefund: (total.value?.minor ?? 0) < 0,
     warnings,
   };

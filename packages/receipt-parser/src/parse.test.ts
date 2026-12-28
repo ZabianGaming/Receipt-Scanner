@@ -133,3 +133,7 @@ describe('parseReceipt', () => {
     expect(parse('X').parserVersion).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });
+
+test('a mark in front of the subtotal is not a minus sign', () => {
+  expect(parseReceipt(textToOcrDocument('SHOP\nBOX 15.98\nSUBTOTAL - 15.98\nTAX 0.96\nTOTAL 16.94')).subtotal.value?.minor).toBe(1598);
+});

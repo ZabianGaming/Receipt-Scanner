@@ -7,6 +7,7 @@ import { byId, choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, fullDate } from './format.ts';
 import { newDraft } from './import.ts';
+import { findNames, itemsEditor } from './items.ts';
 import { adjustPicture, keepPicture, openViewer, pictureTile, type ShownPicture } from './pictures.ts';
 import { sendWaiting } from './queue.ts';
 import { changePictures, onProgress, readWaiting } from './reader.ts';
@@ -68,6 +69,27 @@ export async function reviewView(id: string): Promise<View> {
       timer = setTimeout(() => void writeTyping(), TYPING_PAUSE);
     },
   });
+
+  const items = itemsEditor({
+    onChange: (changed) => void changeDraft(id, (d) => {
+      d.items = changed;
+      d.itemsTyped = true;
+    }),
+  });
+  /** Stores that were asked about on this screen, so a failure isn't repeated over and over. */
+  const asked = new Set<string>();
+  async function nameItems({ version, state, namedFor, fields: { merchant }, items: unnamed }: Draft): Promise<void> {
+    // While the store is being typed, its name isn't known yet.
+    if (state !== 'review' || namedFor === merchant || asked.has(merchant) || document.activeElement?.closest('[data-field="merchant"]')) return;
+    asked.add(merchant);
+    const found = await findNames(merchant, unnamed);
+    if (!found) return;
+    await changeDraft(id, (d) => {
+      if (d.version !== version || d.fields.merchant !== merchant) return;
+      d.items = found.apply(d.items);
+      if (found.complete) d.namedFor = merchant;
+    });
+  }
 
   const progressText = h('p', { role: 'status' });
   const progressPart = h('span');
@@ -252,7 +274,10 @@ export async function reviewView(id: string): Promise<View> {
     showPages(current);
     showNotices(current);
     if (!unsaved) form.show(current.fields, current.state === 'review' ? current.doubts : {});
+    items.element.hidden = current.state === 'reading';
+    items.show(current.items, current.fields);
     if (current.state === 'review') void checkDuplicates(current);
+    void nameItems(current);
   }
   showProgress('Waiting to read this receipt…', null);
   update(draft);
@@ -266,7 +291,7 @@ export async function reviewView(id: string): Promise<View> {
     title: 'Review receipt',
     barTitle: true,
     actions: [iconButton('ellipsis', 'More', () => void openMenu().catch((error) => alert(message(error))))],
-    nodes: [h('div', { class: 'body review' }, progressSteps, hero, reading, notices, form.banner, form.element)],
+    nodes: [h('div', { class: 'body review' }, progressSteps, hero, reading, notices, form.banner, form.element, items.element)],
     footer: h('div', { class: 'save-bar' }, scanButton('Scan another', 'outline'), save),
     leave: () => cleanups.forEach((cleanup) => cleanup()),
   };

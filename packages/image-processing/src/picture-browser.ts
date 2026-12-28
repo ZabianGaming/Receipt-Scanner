@@ -3,6 +3,7 @@ import { invertBoxes } from './boxes.ts';
 import { DecodeError, encodePng } from './decode-browser.ts';
 import { applyVariant, toGrayscale } from './ops.ts';
 import { rotate, type Point } from './paper.ts';
+import { removePen } from './pen.ts';
 import type { RasterImage } from './raster.ts';
 
 export type Rotation = 0 | 90 | 180 | 270;
@@ -180,7 +181,7 @@ export async function preparePage(picture: Picture, crop: CropBox): Promise<Read
   const pageHeight = Math.max(1, Math.round(area.height * scale));
   const draw = (y: number, height: number, toWidth: number, toHeight: number, change = (image: RasterImage) => image) =>
     withCanvas(picture, { x: area.x, y: area.y + y / scale, width: area.width, height: height / scale }, toWidth, toHeight,
-      (canvas, context) => encodePng(change(applyVariant(pixels(canvas, context), 'gray-contrast'))), cutout);
+      (canvas, context) => encodePng(change(applyVariant(removePen(pixels(canvas, context), ((LOGO_SHAPE * width - y) * toWidth) / width), 'gray-contrast'))), cutout);
   return {
     width,
     height: pageHeight,

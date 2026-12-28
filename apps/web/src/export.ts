@@ -90,6 +90,17 @@ export async function exportEverything(onProgress: (text: string) => void): Prom
     ),
     'text/csv',
   );
+  await text(
+    'items.csv',
+    toCsv(
+      ['Date', 'Merchant', 'Item', 'Printed as', 'Code', 'Quantity', 'Unit', 'Price', 'Currency', 'Name confirmed', 'Receipt ID'],
+      receipts.flatMap((r) => r.items.map((item) => [
+        r.purchaseDate, r.merchant, item.name || item.text, item.text, item.code, String(item.quantityMilli / 1000), item.unit, plainAmount(item.minor), r.currency,
+        item.name && !item.suggested ? 'yes' : '', r.id,
+      ])),
+    ),
+    'text/csv',
+  );
   await text('archive.jsonl', receipts.map((receipt) => JSON.stringify(receipt) + '\n').join(''), 'application/x-ndjson');
   await text('merchants.json', JSON.stringify(merchants, null, 2), 'application/json');
   await text('categories.json', JSON.stringify(categories, null, 2), 'application/json');

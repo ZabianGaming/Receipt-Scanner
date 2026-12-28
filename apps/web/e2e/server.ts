@@ -27,7 +27,17 @@ function file(folder: URL, path: string): Response {
   }
 }
 
-const newEnv = () => fakeEnv(async (request) => file(dist, new URL(request.url).pathname));
+/** Names that the language model would suggest. */
+const NAMES: Record<string, string> = { '718 STORAGE BOX': 'Storage Box With Lid', 'HAMMER 16OZ': '16 oz Hammer' };
+const newEnv = () => ({
+  ...fakeEnv(async (request) => file(dist, new URL(request.url).pathname)),
+  AI: {
+    async run(_model: string, input: Record<string, unknown>) {
+      const lines = (input.messages as { content: string }[])[1]!.content.split('\n').slice(1);
+      return { response: { names: lines.map((line, i) => ({ line: i + 1, name: NAMES[line.replace(/^\d+\. /, '')] ?? '' })) } };
+    },
+  },
+});
 globalThis.fetch = fakeFetch as typeof fetch;
 const token = await signIn();
 let env = newEnv();

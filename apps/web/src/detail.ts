@@ -1,14 +1,18 @@
-import type { ReceiptDetail, ReceiptFields } from '@receipts/api/types';
+import type { ReceiptDetail, ReceiptFields, ReceiptItem } from '@receipts/api/types';
 import { imagePath } from '@receipts/archive-format';
+import { textToOcrDocument } from '@receipts/ocr-core';
+import { parseReceipt } from '@receipts/receipt-parser';
 import { api, Conflict, fileUrl } from './api.ts';
 import { savedCategories } from './categories.ts';
 import { choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, clock, fullDate, longDate, milliText, today } from './format.ts';
+import { findNames, itemsEditor, itemsList } from './items.ts';
 import { openViewer, pictureTile } from './pictures.ts';
 import { saveFiles } from './save.ts';
 import { back, go, loadMerchants, render, savedMerchants, type View } from './router.ts';
 import { readCache, writeCache } from './store.ts';
+import { toItem } from './suggest.ts';
 
 const KEPT = 30;
 
@@ -25,7 +29,8 @@ export async function loadReceipt(id: string): Promise<ReceiptDetail> {
     return receipt;
   } catch (error) {
     const saved = (await readCache<ReceiptDetail[]>('recent'))?.find((r) => r.id === id);
-    if (saved) return saved;
+    // Copies kept by an earlier version have no items.
+    if (saved) return { ...saved, items: saved.items ?? [] };
     throw error;
   }
 }
@@ -91,6 +96,7 @@ export async function detailView(id: string): Promise<View> {
         ...fact('Address', receipt.address),
         ...fact('Added', fullDate(today(new Date(receipt.createdAt)))),
         ...(receipt.notes ? [h('dt', {}, 'Notes'), h('dd', { class: 'note' }, receipt.notes)] : [])),
+      receipt.items.length > 0 && itemsList(id, receipt.items, receipt.currency),
       h('div', { class: 'picture-stack' }, ...pictures.map((picture, i) => {
         const image = h('img', { ...picture, alt: `Receipt picture ${i + 1}`, loading: i ? 'lazy' : 'eager' });
         image.addEventListener('error', () => image.closest('button')?.replaceWith(h('p', { class: 'card empty-card' }, icon('triangle-alert'), 'Connect to the internet to see this picture.')));
@@ -112,9 +118,27 @@ export async function editView(id: string): Promise<View> {
     merchants: await savedMerchants(),
     categories: await savedCategories(),
     readTotal: () => (receipt.recognition.read as ReceiptFields | undefined)?.totalMinor ?? null,
+    onInput: () => showItems(items),
     printed: () => ({ text: receipt.merchantText, recognized: matched ? String((receipt.recognition.read as ReceiptFields | undefined)?.merchant ?? '') : receipt.merchant }),
   });
+  let items = receipt.items;
+  const showItems = (next: ReceiptItem[]) => editor.show((items = next), form.current());
+  async function nameItems(): Promise<void> {
+    const found = await findNames(receipt.merchant, items);
+    if (found) showItems(found.apply(items));
+  }
+  const editor = itemsEditor({
+    onChange: showItems,
+    find: () => {
+      const found = parseReceipt(textToOcrDocument(receipt.ocrText)).items.map(toItem);
+      // Shown first, then named.
+      if (found.length) setTimeout(() => void nameItems());
+      return found;
+    },
+  });
   form.show(receipt);
+  showItems(items);
+  if (items.some((item) => !item.name)) void nameItems();
   const status = h('p', { class: 'page-status problem', role: 'alert' });
   const save = h('button', { type: 'button', class: 'primary', onclick: () => void submit() }, icon('check'), 'Save changes');
 
@@ -124,7 +148,7 @@ export async function editView(id: string): Promise<View> {
     status.textContent = '';
     save.disabled = true;
     try {
-      await remember(await api.update(id, receipt.revision, fields, form.alias()));
+      await remember(await api.update(id, receipt.revision, fields, items, form.alias()));
       // The choice may have become the store's usual category.
       void loadMerchants().catch(() => {});
       back();
@@ -137,7 +161,10 @@ export async function editView(id: string): Promise<View> {
         ]);
         save.disabled = false;
         if (answer === 0) return submit();
-        if (answer === 1) form.show(receipt);
+        if (answer === 1) {
+          form.show(receipt);
+          showItems(receipt.items);
+        }
         return;
       }
       status.textContent = message(error);
@@ -150,7 +177,7 @@ export async function editView(id: string): Promise<View> {
     barTitle: true,
     nodes: [h('div', { class: 'body review' }, status,
       h('div', { class: 'card hero' }, h('div', { class: 'pages' }, pictureTile('View picture', files[0]?.src, () => openViewer(files))), form.total),
-      form.element)],
+      form.element, editor.element)],
     footer: h('div', { class: 'save-bar' }, save),
   };
 }

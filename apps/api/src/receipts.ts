@@ -1,13 +1,14 @@
 import { settleCategory } from './categories.ts';
+import { insertItems, ITEMS, learnNames } from './items.ts';
 import { addAlias, resolveMerchant } from './merchants.ts';
 import { FROM, SUMMARY } from './search.ts';
-import type { Bucket, Database, Env, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptFile, SourceInfo, Statement } from './types.ts';
+import type { Bucket, Database, Env, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptFile, ReceiptItem, SourceInfo, Statement } from './types.ts';
 
 const EXPORT_PAGE_SIZE = 20;
 
 const DETAIL = `${SUMMARY}, r.n, r.merchant_text AS merchantText, r.purchase_time AS purchaseTime, r.subtotal_minor AS subtotalMinor,
   r.tax_minor AS taxMinor, r.store_number AS storeNumber, r.address, r.category_id AS categoryId, r.fuel_minor AS fuelMinor,
-  r.gallons_milli AS gallonsMilli, r.gallon_price_milli AS gallonPriceMilli, r.notes, r.ocr_text AS ocrText, r.recognition, r.updated_at AS updatedAt`;
+  r.gallons_milli AS gallonsMilli, r.gallon_price_milli AS gallonPriceMilli, r.notes, r.ocr_text AS ocrText, r.recognition, r.updated_at AS updatedAt, ${ITEMS}`;
 
 type Row = Record<string, unknown>;
 
@@ -25,10 +26,11 @@ async function detail(db: Database, row: Row): Promise<ReceiptDetail> {
       .bind(row.id)
       .all<SourceInfo>(),
   ]);
-  const { n: _n, recognition, ...rest } = row;
+  const { n: _n, recognition, items, ...rest } = row;
   return {
     ...rest,
     recognition: JSON.parse(String(recognition)),
+    items: JSON.parse(String(items)),
     files: files.results.map((file) => ({ ...file, crop: typeof file.crop === 'string' ? JSON.parse(file.crop) : null })),
     sources: sources.results,
   } as unknown as ReceiptDetail;
@@ -70,6 +72,7 @@ export async function startReceipt(env: Env, id: string, receipt: NewReceipt, no
         id, merchantId, receipt.merchantText, receipt.purchaseDate, receipt.purchaseTime, receipt.currency, receipt.totalMinor, receipt.subtotalMinor,
         receipt.taxMinor, receipt.storeNumber, receipt.address, categoryId, receipt.fuelMinor, receipt.gallonsMilli, receipt.gallonPriceMilli, receipt.notes, receipt.ocrText, JSON.stringify(receipt.recognition), current?.createdAt ?? now, now,
       ),
+    insertItems(db, id, receipt.items),
     // Receipts split from one scan share its source.
     ...receipt.sources.map((s) =>
       db.prepare('INSERT INTO sources (id, sha256, name, mime, bytes) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(s.id, s.sha256, s.name, s.mime, s.bytes),
@@ -86,6 +89,7 @@ export async function startReceipt(env: Env, id: string, receipt: NewReceipt, no
         ),
     ),
   ]);
+  await learnNames(db, merchantId, receipt.items, now);
   const unused = old.filter((o) => !kept.has(o.id)).map((o) => o.key);
   if (unused.length) await env.IMAGES.delete(unused);
   return { saved: false, missing: receipt.files.filter((f) => !kept.has(f.id)).map((f) => f.id) };
@@ -115,6 +119,8 @@ export async function updateReceipt(
   id: string,
   base: number,
   fields: ReceiptFields,
+  /** Undefined leaves them as they are. */
+  items: ReceiptItem[] | undefined,
   alias: string | undefined,
   now: string,
 ): Promise<{ receipt: ReceiptDetail } | { conflict: ReceiptDetail } | null> {
@@ -124,7 +130,7 @@ export async function updateReceipt(
   const merchantId = await resolveMerchant(db, fields.merchant);
   if (merchantId && alias) await addAlias(db, merchantId, alias);
   const categoryId = await settleCategory(db, merchantId, fields);
-  const updated = await db
+  const update = db
     .prepare(
       `UPDATE receipts SET merchant_id = ?, purchase_date = ?, purchase_time = ?, currency = ?, total_minor = ?, subtotal_minor = ?, tax_minor = ?,
          store_number = ?, address = ?, category_id = ?, fuel_minor = ?, gallons_milli = ?, gallon_price_milli = ?, notes = ?, revision = revision + 1, updated_at = ? WHERE id = ? AND revision = ?`,
@@ -132,12 +138,22 @@ export async function updateReceipt(
     .bind(
       merchantId, fields.purchaseDate, fields.purchaseTime, fields.currency, fields.totalMinor, fields.subtotalMinor, fields.taxMinor,
       fields.storeNumber, fields.address, categoryId, fields.fuelMinor, fields.gallonsMilli, fields.gallonPriceMilli, fields.notes, now, id, base,
-    )
-    .run();
+    );
+  // Only when the update above was done, which gives the receipt this revision and time.
+  const isUpdated = 'SELECT 1 FROM receipts WHERE id = ? AND revision = ? AND updated_at = ?';
+  const changed = JSON.stringify(items ?? current.items) !== JSON.stringify(current.items);
+  const [updated] = await db.batch([
+    update,
+    ...(items && changed
+      ? [db.prepare(`DELETE FROM receipt_items WHERE receipt_id = ? AND EXISTS (${isUpdated})`).bind(id, id, base + 1, now), insertItems(db, id, items, { sql: isUpdated, values: [id, base + 1, now] })]
+      : []),
+  ]);
   const receipt = await getReceipt(db, id);
   if (!receipt) return null;
-  if (!updated.meta.changes) return { conflict: receipt };
-  const changes = Object.fromEntries(EDITABLE.filter((k) => current[k] !== receipt[k]).map((k) => [k, [current[k], receipt[k]]]));
+  if (!updated!.meta.changes) return { conflict: receipt };
+  if (items) await learnNames(db, merchantId, items, now);
+  const changes: Record<string, unknown> = Object.fromEntries(EDITABLE.filter((k) => current[k] !== receipt[k]).map((k) => [k, [current[k], receipt[k]]]));
+  if (changed) changes.items = [current.items, receipt.items];
   if (Object.keys(changes).length) await history(db, id, 'edited', changes, now).run();
   return { receipt };
 }

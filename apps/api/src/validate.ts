@@ -1,10 +1,11 @@
 import { parseIsoPurchaseDate } from '@receipts/domain';
-import { FILE_KINDS, type NewReceipt, type ReceiptFields, type ReceiptFile, type SourceInfo } from './types.ts';
+import { FILE_KINDS, type NewReceipt, type ReceiptFields, type ReceiptFile, type ReceiptItem, type SourceInfo } from './types.ts';
 
 export class InvalidInput extends Error {}
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 80;
+const MAX_ITEMS = 300;
 const MAX_MINOR = 9_999_999_999;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MIME = { archive: 'image/jpeg', thumbnail: 'image/jpeg', ocr: 'application/json' } as const;
@@ -92,6 +93,34 @@ export function readFields(input: Input): ReceiptFields {
   };
 }
 
+function readItem(value: unknown): ReceiptItem {
+  const input = record(value, 'Item');
+  check(typeof input.suggested === 'boolean', 'An item must say whether its name was suggested.');
+  const name = text(input.name, 'Item name', 120).trim();
+  const printed = text(input.text, 'Printed item', 200).trim();
+  check(name !== '' || printed !== '', 'An item needs a name.');
+  return {
+    text: printed || name,
+    code: text(input.code, 'Item code', 40).trim(),
+    name,
+    suggested: input.suggested && name !== '',
+    quantityMilli: integer(input.quantityMilli, 'Quantity', 1, 1_000_000_000),
+    unit: text(input.unit, 'Unit', 8).trim(),
+    minor: amount(input.minor, 'Item price'),
+  };
+}
+
+export const readItems = (value: unknown): ReceiptItem[] => list(value, 'Items', MAX_ITEMS).map(readItem);
+
+/** What to look up names for. */
+export const readShorthand = (value: unknown): Pick<ReceiptItem, 'text' | 'code'>[] =>
+  list(value, 'Items', MAX_ITEMS).map((entry) => {
+    const input = record(entry, 'Item');
+    return { text: text(input.text, 'Printed item', 200).trim(), code: text(input.code, 'Item code', 40).trim() };
+  });
+
+export const readMerchant = (value: unknown): string => text(value, 'Merchant', 120).trim();
+
 export function readAlias(input: Input): string | undefined {
   return input.alias === undefined ? undefined : text(input.alias, 'Printed name', 120).trim() || undefined;
 }
@@ -149,6 +178,8 @@ export function readNewReceipt(input: Input): NewReceipt {
   const alias = readAlias(input);
   return {
     ...readFields(input),
+    // Left out by receipts that were scanned before items were read.
+    items: readItems(input.items ?? []),
     merchantText: text(input.merchantText, 'Printed name', 200),
     ...(alias ? { alias } : {}),
     ocrText: text(input.ocrText, 'Receipt text', 200_000, true),

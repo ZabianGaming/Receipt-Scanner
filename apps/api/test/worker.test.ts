@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { CATEGORY, DEFAULT_CATEGORIES } from '@receipts/merchant-profiles';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { MerchantSummary, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptPage, Spending } from '../src/types.ts';
+import type { MerchantSummary, NewReceipt, Purchase, ReceiptDetail, ReceiptFields, ReceiptItem, ReceiptPage, Spending } from '../src/types.ts';
 import worker from '../src/worker.ts';
 import { fakeEnv, fakeFetch, signIn } from './fakes.ts';
 
@@ -72,7 +72,7 @@ function sample(fields: Partial<NewReceipt> = {}, content = 'picture ' + randomU
     width: 1100, height: 2400, sourceId: source.id, sourcePage: 0, crop: { x: 1, y: 2, width: 3, height: 4, rotation: 90 },
   };
   const receipt: NewReceipt = {
-    ...FIELDS, merchantText: 'THE HOME DEPOT #0117', ocrText: 'CORDLESS DRILL 79.00\nTOTAL 84.12', recognition: { parser: '0.1.0' },
+    ...FIELDS, merchantText: 'THE HOME DEPOT #0117', ocrText: 'CORDLESS DRILL 79.00\nTOTAL 84.12', recognition: { parser: '0.1.0' }, items: [],
     sources: [source], files: [file], ...fields,
   };
   return { id: randomUUID(), content, file, source, receipt };
@@ -99,6 +99,7 @@ describe('access', () => {
     ['GET', '/receipts/api/duplicates'], ['GET', '/receipts/api/merchants'], ['PUT', `/receipts/api/merchants/${id}`],
     ['POST', `/receipts/api/merchants/${id}/merge`], ['DELETE', `/receipts/api/merchants/${id}/aliases`], ['GET', '/receipts/api/export'],
     ['GET', '/receipts/api/categories'], ['PUT', `/receipts/api/categories/${id}`], ['DELETE', `/receipts/api/categories/${id}`], ['GET', '/receipts/api/spending'],
+    ['GET', `/receipts/api/receipts/${id}/purchases`], ['POST', '/receipts/api/names'],
     ['GET', '/receipts/api/anything-else'],
   ];
   const refused: [string, number, () => Promise<string | null>][] = [
@@ -210,6 +211,7 @@ describe('saving', () => {
 
   test.each([
     [{ purchaseDate: '2026-02-30' }], [{ purchaseTime: '25:00' }], [{ totalMinor: 1.5 }], [{ currency: 'usd' }], [{ merchant: 'a\nb' }],
+    [{ items: [{ text: 'A' }] }], [{ items: [{ text: '', code: '', name: '', suggested: false, quantityMilli: 1000, unit: '', minor: 1 }] }],
     [{ files: [] }], [{ sources: [] }], [{ ocrText: 7 }], [{ notes: 'x'.repeat(10_001) }], [{ base: 'x' }],
   ])('invalid input %j is refused', async (change) => {
     const { id, receipt } = sample();
@@ -472,4 +474,100 @@ test('export returns every saved receipt once, including the trash', async () =>
   expect(seen.map((r) => r.id)).toEqual(saved);
   expect(seen[0]!.deletedAt).not.toBeNull();
   expect(seen[1]).toMatchObject({ ocrText: expect.stringContaining('DRILL'), files: [{ kind: 'archive' }], sources: [{ name: 'IMG_1.jpg' }] });
+});
+
+describe('items', () => {
+  const item = (text: string, more: Partial<ReceiptItem> = {}): ReceiptItem => ({ text, code: '', name: '', suggested: false, quantityMilli: 1000, unit: '', minor: 100, ...more });
+  const asked: string[] = [];
+  /** Answers like the real models do. */
+  const answer = (names: Record<string, string>) => ({
+    async run(_model: string, input: Record<string, unknown>) {
+      const [, { content }] = input.messages as [unknown, { content: string }];
+      asked.push(content);
+      return { response: { names: content.split('\n').slice(1).map((row, i) => ({ line: i + 1, name: names[row.replace(/^\d+\. /, '')] ?? '' })) } };
+    },
+  });
+  const nameThem = async (merchant: string, items: ReceiptItem[]) => (await (await api('POST', 'names', { body: { merchant, items } })).json()) as { names: ({ name: string; suggested: boolean } | null)[]; complete: boolean };
+  beforeEach(() => void (asked.length = 0));
+
+  test('are saved, edited, exported and searched with their receipt', async () => {
+    const items = [item('KS ORG EGGS', { code: '745002', name: 'Organic Eggs', suggested: true, minor: 949 }), item('BANANAS', { quantityMilli: 1250, unit: 'lb', minor: null })];
+    const saved = await save({ items });
+    expect(saved.items).toEqual(items);
+    expect(await ids('q=organic+egg')).toEqual([saved.id]);
+    expect(await ids('q=rganic')).toEqual([]);
+    const update = async (body: object) => ((await (await api('PUT', `receipts/${saved.id}`, { body })).json()) as { receipt: ReceiptDetail }).receipt;
+    expect((await update({ base: 1, ...FIELDS, notes: 'x' })).items).toEqual(items);
+    const next = [item('SODA')];
+    expect((await update({ base: 2, ...FIELDS, items: next })).items).toEqual(next);
+    expect((await api('PUT', `receipts/${saved.id}`, { body: { base: 2, ...FIELDS, items: [] } })).status).toBe(409);
+    const page = (await (await api('GET', 'export')).json()) as { receipts: ReceiptDetail[] };
+    expect(page.receipts[0]!.items).toEqual(next);
+    await api('DELETE', `receipts/${saved.id}`);
+    await api('DELETE', `receipts/${saved.id}?forever=1`);
+    expect(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM receipt_items').get()!.n).toBe(0);
+  });
+
+  test('a confirmed name is used from then on, by code or shorthand, without asking again', async () => {
+    env.AI = answer({ 'ORG EGGS': 'Organic Eggs', SODA: 'Soda' });
+    await save({ merchant: 'Costco', items: [item('KS ORG EGGS', { code: '745002', name: 'My Eggs' })] });
+    expect(await nameThem('Costco', [item('KS 0RG EGG5', { code: '745002' }), item('ks org eggs'), item('ORG EGGS'), item('ZX')])).toEqual({
+      names: [{ name: 'My Eggs', suggested: false }, { name: 'My Eggs', suggested: false }, { name: 'Organic Eggs', suggested: true }, null], complete: true,
+    });
+    expect(asked).toEqual(['Store: Costco\n1. ORG EGGS\n2. ZX']);
+    // A suggestion is remembered too, but never replaces a confirmed name.
+    env.AI = answer({ ZX: 'Zed' });
+    await nameThem('Costco', [item('ORG EGGS'), item('KS ORG EGGS', { code: '745002' })]);
+    expect(asked).toHaveLength(1);
+    await save({ merchant: 'Costco', items: [item('KS ORG EGGS', { code: '745002', name: 'Other', suggested: true })] });
+    expect((await nameThem('Costco', [item('KS ORG EGGS')])).names).toEqual([{ name: 'My Eggs', suggested: false }]);
+    // Another store may mean something else.
+    expect((await nameThem('Aldi', [item('KS ORG EGGS')])).names).toEqual([null]);
+  });
+
+  test('names move along when stores are merged', async () => {
+    const a = await save({ merchant: 'Cosco', items: [item('EGGS', { name: 'Brown Eggs' })] });
+    const b = await save({ merchant: 'Costco' });
+    await api('POST', `merchants/${a.merchantId}/merge`, { body: { into: b.merchantId } });
+    expect((await nameThem('Costco', [item('EGGS')])).names).toEqual([{ name: 'Brown Eggs', suggested: false }]);
+  });
+
+  test('only words are sent, and made-up names are dropped', async () => {
+    env.AI = answer({ 'MILK GAL': 'Milk 2 Gallon', 'BREAD WHT': 'White Bread', 'FZ PISTACHIO': 'Iceberg Lettuce' });
+    expect((await nameThem('Aldi', [item('MILK GAL 4111111111111111', { code: '12345' }), item('BREAD WHT ****1234'), item('FZ PISTACHIO')])).names).toEqual([null, { name: 'White Bread', suggested: true }, null]);
+    expect(asked).toEqual(['Store: Aldi\n1. MILK GAL\n2. BREAD WHT\n3. FZ PISTACHIO']);
+  });
+
+  test('the next model is used when one was retired, and without any the shorthand stays', async () => {
+    const models: string[] = [];
+    const working = answer({ EGGS: 'Eggs' });
+    env.AI = { run: async (model, input) => (models.push(model) === 1 ? Promise.reject(new Error('deprecated')) : { choices: [{ message: { content: JSON.stringify(((await working.run(model, input)) as { response: unknown }).response) } }] }) };
+    expect(await nameThem('Aldi', [item('EGGS')])).toEqual({ names: [{ name: 'Eggs', suggested: true }], complete: true });
+    expect(new Set(models).size).toBe(2);
+    env.AI = { run: () => Promise.reject(new Error('daily limit')) };
+    expect(await nameThem('Aldi', [item('EGGS')])).toEqual({ names: [null], complete: false });
+    delete env.AI;
+    expect(await nameThem('Aldi', [item('EGGS')])).toEqual({ names: [null], complete: false });
+  });
+
+  test('a long receipt is split into several questions', async () => {
+    const texts = Array.from({ length: 40 }, (_, i) => `THING ${String.fromCharCode(65 + (i % 26))}${i}`);
+    env.AI = answer(Object.fromEntries(texts.map((text) => [text, `Thing ${text.slice(6)}`])));
+    const { names } = await nameThem('Aldi', texts.map((text) => item(text)));
+    expect(asked).toHaveLength(3);
+    expect(names.map((name) => name?.name)).toEqual(texts.map((text) => `Thing ${text.slice(6)}`));
+  });
+
+  test('earlier purchases of an item are listed, newest first', async () => {
+    const eggs = (minor: number, more = {}) => ({ items: [item('SODA'), item('EGGS', { minor, ...more })] });
+    const old = await save({ merchant: 'Aldi', purchaseDate: '2026-01-05', ...eggs(300) });
+    const recent = await save({ merchant: 'Aldi', purchaseDate: '2026-02-05', ...eggs(350, { name: 'Eggs' }) });
+    const other = await save({ merchant: 'Publix', purchaseDate: '2026-03-05', items: [item('LG EGG', { name: 'eggs', minor: 400 })] });
+    await save({ merchant: 'Target', purchaseDate: '2026-04-05', ...eggs(999) });
+    const purchases = async (id: string, position: number) => ((await (await api('GET', `receipts/${id}/purchases?item=${position}`)).json()) as { purchases: Purchase[] }).purchases;
+    expect((await purchases(old.id, 1)).map((p) => p.receiptId)).toEqual([recent.id, old.id]);
+    expect((await purchases(recent.id, 1)).map((p) => [p.merchant, p.minor])).toEqual([['Publix', 400], ['Aldi', 350], ['Aldi', 300]]);
+    expect((await purchases(other.id, 0)).map((p) => p.receiptId)).toEqual([other.id, recent.id]);
+    expect((await api('GET', `receipts/${old.id}/purchases?item=x`)).status).toBe(422);
+  });
 });

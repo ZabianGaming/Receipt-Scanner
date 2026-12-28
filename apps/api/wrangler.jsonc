@@ -7,6 +7,8 @@
   "preview_urls": false,
   "keep_vars": true,
   "assets": { "directory": "../web/dist", "binding": "ASSETS", "run_worker_first": true },
+  // Suggests full names for shorthand items. Only models of the free plan are used.
+  "ai": { "binding": "AI" },
   "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "receipt-images" }],
   "d1_databases": [{ "binding": "DB", "database_name": "receipts", "database_id": "35354b64-7657-4b56-93d5-3cadf40c1a60", "migrations_dir": "migrations" }]
 }

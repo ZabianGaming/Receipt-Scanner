@@ -20,6 +20,10 @@
 
 ### Added
 
+- **Items:** what was bought is read from the receipt, with codes, quantities, weights and discounts, and compared with the subtotal. Prices that are missing or don't add up are read again. Items can be added, corrected and removed, also on saved receipts.
+- **Full item names:** a name you confirm is used for that store's shorthand from then on. For other items, a free Cloudflare language model suggests a name, marked until you accept it. Only the store and the words of the items are sent.
+- Tap an item on a saved receipt to see when it was bought before and for how much. Search finds full names. The export has `items.csv`.
+- Colored pen marks across a receipt no longer hide the print below them.
 - **Known locations:** the phone number and address on a saved receipt are remembered with its store, so the next receipt from there is recognized even when the name can't be read. A corrected, merged or deleted receipt is taken into account at once.
 - A store can be recognized by its web address on the receipt. The name is then marked to check.
 - **Categories:** each store has a usual one, and any receipt can differ. The first choice for a new store is remembered. Add, rename and remove them under **⋯ → Categories**.

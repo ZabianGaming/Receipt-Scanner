@@ -8,7 +8,7 @@ import { applyReading, merchantCatalog } from './suggest.ts';
 
 const NOW = new Date(2026, 11, 27);
 const blank = (): Draft => ({
-  id: '', createdAt: '', state: 'reading', version: 0, pages: [], fields: { ...EMPTY_FIELDS }, typed: [], doubts: {}, merchantText: '', recognition: {}, files: null,
+  id: '', createdAt: '', state: 'reading', version: 0, pages: [], fields: { ...EMPTY_FIELDS }, typed: [], items: [], doubts: {}, merchantText: '', recognition: {}, files: null,
 });
 function read(text: string, own: MerchantSummary[] = [], draft = blank(), width: number | null = 20) {
   applyReading(draft, textToOcrDocument(text), width, merchantCatalog(own), NOW);

@@ -1,0 +1,101 @@
+import { textToOcrDocument } from '@receipts/ocr-core';
+import { expect, test } from 'vitest';
+import { expectedSum, findItems, settleItems, sumItems } from './items.ts';
+import { assembleLines } from './lines.ts';
+
+const find = (text: string) => findItems(assembleLines(textToOcrDocument(text)));
+const short = (text: string) => find(text).map(({ text: name, code, quantityMilli, unit, minor }) => [name, code, quantityMilli / 1000 + unit, minor]);
+
+test('a warehouse receipt with codes', () => {
+  expect(short(`COSTCO WHOLESALE
+Sampletown #12
+SELF-CHECKOUT
+Member 111222333444
+***START OF PRE-SCANNED ITEMS***
+T45001 30GALTRASHBAG 7.99 A
+E 745002 KS ORG EGGS 9.49 E |
+0000331447 / 745002 2.00-
+TOTAL NUMBER OF PRE-SCANNED ITEMS=2
+SUBTOTAL 15.48
+TAX 0.96
+**** TOTAL 16.44
+VISA 16.44`)).toEqual([
+    ['30GALTRASHBAG', '745001', '1', 799],
+    ['KS ORG EGGS', '745002', '1', 949],
+    ['Discount', '', '1', -200],
+  ]);
+});
+
+test('a grocery receipt with sections, weights and savings', () => {
+  expect(short(`Fernwood
+12 Test Pkwy Sample City, GA 30000
+STORE #12 770-555-0100
+Grocery
+A PASTA.RTB C.CH 5.98 B
+2 @ 1.50
+A YOGURT STRW 3.00 B
+Produce
+BANANAS
+1.25 lb @ 0.60 /lb 0.75 F
+GRN ONIONS 0.89 F
+AD SAVINGS 1.40
+ADVANTAGE CUSTOMER *****1234
+TAX 0.20
+**** BALANCE 10.82`)).toEqual([
+    ['PASTA.RTB C.CH', '', '1', 598],
+    ['YOGURT STRW', '', '2', 300],
+    ['BANANAS', '', '1.25lb', 75],
+    ['GRN ONIONS', '', '1', 89],
+  ]);
+});
+
+test('a barcode after the name, and a quantity below its item', () => {
+  expect(short(`WALMART
+GV WHL MLK 007874235186 F 3.48 X
+SHELF BRKT 088748004874 11.96 X
+2 @ 5.98
+PAPER TOWELS <A> 18.97
+SUBTOTAL 34.41
+TOTAL 35.00`)).toEqual([
+    ['GV WHL MLK', '007874235186', '1', 348],
+    ['SHELF BRKT', '088748004874', '2', 1196],
+    ['PAPER TOWELS', '', '1', 1897],
+  ]);
+});
+
+test('a price on the next line, several for one price, and small letters', () => {
+  expect(short(`Joe's Deli
+Turkey Sandwich
+9.50
+Cola 3 @ 2/5.00 7.50
+Subtotal 17.00`)).toEqual([['Turkey Sandwich', '', '1', 950], ['Cola', '', '3', 750]]);
+});
+
+test('names with words from the totals are items, and card lines are not', () => {
+  expect(short(`SHOP\nTURBOTAX DELUXE 49.99\nVITAMIN C 5.99 T\nTOTAL 55.98\nVISA 55.98\nGIFT WRAP 1.00`)).toEqual([['TURBOTAX DELUXE', '', '1', 4999], ['VITAMIN C', '', '1', 599]]);
+  expect(find('PARKING LOT\n12/24/2026 14:05\nTOTAL 12.00\nVISA 12.00')).toEqual([]);
+});
+
+test('two of the same product share the better reading, without marks', () => {
+  expect(short(`SHOP
+745002 30GALT "ASHBAG 7.99 A
+745002 30GALTRASHBAG 7.99 A
+BOX{ LID| 1.00
+TOTAL 16.98`).map(([text]) => text)).toEqual(['30GALTRASHBAG', '30GALTRASHBAG', 'BOX LID']);
+});
+
+test('one unreadable price follows from the sum', () => {
+  const items = find('SHOP\nBOX LARGE 5.00 A\nBOX SMALL 7.9 A\nSUBTOTAL 12.99\nTAX 1.00');
+  expect(items.map((item) => item.minor)).toEqual([500, null]);
+  expect(sumItems(items)).toBeNull();
+  expect(settleItems(items, 1299).map((item) => item.minor)).toEqual([500, 799]);
+  expect(settleItems(items, 400).map((item) => item.minor)).toEqual([500, null]);
+});
+
+test('what the items should add up to', () => {
+  expect(expectedSum({ subtotal: 900, total: 1000, tax: 50 })).toBe(900);
+  expect(expectedSum({ subtotal: null, total: 1000, tax: 50 })).toBe(950);
+  expect(expectedSum({ subtotal: null, total: null, tax: 50 })).toBeNull();
+  const refund = find('RETURN: CAULK GUN 24.97\nREFUND TOTAL -24.97');
+  expect(settleItems(refund, -2497).map((item) => item.minor)).toEqual([-2497]);
+});

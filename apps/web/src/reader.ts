@@ -5,6 +5,8 @@ import { addHeader, joinPages, joinStrips, medianCharWidth, OcrCancelledError, t
 import { browserAssetOptions, createTesseractEngine, TESSERACT_JS_VERSION } from '@receipts/ocr-tesseract';
 import { checkDates } from './dates.ts';
 import { message } from './dom.ts';
+import { checkItems } from './item-lines.ts';
+import type { ReadPart } from './reread.ts';
 import { PARSER_VERSION } from '@receipts/receipt-parser';
 import { changeDraft, onDraft, readCache, readDraft, readDrafts, readFile, type Draft, type DraftPage, type StoredFile } from './store.ts';
 import { applyReading, merchantCatalog, READER_VERSION } from './suggest.ts';
@@ -62,11 +64,12 @@ async function readPage(id: string, draftPage: DraftPage, step: string, signal: 
   const top = await page.header();
   const header = await reader.recognize({ pageIndex: 0, width: top.width, height: top.height, data: top.image }, { signal, scattered: true });
   const whole = addHeader(joinStrips(strips, page.width, page.height, 0), header, top.pageHeight);
-  const text = await checkDates(whole, async (from, to, attempt) => {
+  const readPart: ReadPart = async (from, to, attempt) => {
     const { image, y, width, height } = await page.part(from * page.height, to * page.height, attempt);
     const doc = await reader.recognize({ pageIndex: 0, width, height, data: image }, { signal });
     return joinStrips([{ doc, y, height: (height * page.width) / width }], page.width, page.height, 0).lines;
-  });
+  };
+  const text = await checkItems(await checkDates(whole, readPart), readPart);
   const docs = strips.map((strip) => strip.doc);
   const width = medianCharWidth(joinPages([text], docs));
   return { text, docs, characterWidth: width && width / page.scale };

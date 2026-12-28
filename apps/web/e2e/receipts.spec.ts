@@ -798,3 +798,78 @@ test('every screen fits a small phone', async ({ page }) => {
     await fits(name);
   }
 });
+
+test('items are read, named once, and found again', async ({ page, server }) => {
+  const items = page.locator('.items').first();
+  const row = (name: string) => items.locator('.item').filter({ hasText: name });
+  await open(page);
+  // A pen line crosses the items.
+  await choose(page, [join(FILES, 'marked.jpg')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await expect(items.locator('summary')).toContainText('2 · $15.98');
+  await expect(row('Storage Box With Lid')).toHaveCount(2);
+  await expect(row('Storage Box With Lid').first()).toContainText('Suggested name');
+
+  await row('Storage Box With Lid').first().click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toContainText('Printed as “718 STORAGE BOX”');
+  await sheet.getByLabel('Name').fill('Big Blue Tote');
+  await sheet.getByRole('button', { name: 'Accept' }).click();
+  // Both lines are the same product.
+  await expect(row('Big Blue Tote')).toHaveCount(2);
+  await expect(items).not.toContainText('Suggested name');
+  await row('Big Blue Tote').last().click();
+  await sheet.getByLabel('Price').fill('9');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(items).toContainText('These add up to $16.99, but the total before tax is $15.98.');
+  await row('$9.00').click();
+  await sheet.getByLabel('Price').fill('7.99');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(items.locator('.items-note')).toBeHidden();
+  await save(page);
+  await expect(page.locator('#results .row')).toHaveCount(1);
+
+  // The next receipt from there uses the corrected name at once.
+  await expect.poll(async () => (await server.receipts()).count).toBe(1);
+  await choose(page, [join(FILES, 'boxed.jpg')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await expect(row('Big Blue Tote')).toHaveCount(2);
+  await expect(items).not.toContainText('Suggested name');
+  await save(page);
+  await expect(page.locator('#results .row')).toHaveCount(2);
+  const { receipts } = await server.receipts('q=tote');
+  expect(receipts).toHaveLength(2);
+  expect((await server.receipt(receipts[0]!.id)).items[0]).toMatchObject({ text: '718 STORAGE BOX', code: '', name: 'Big Blue Tote', suggested: false, minor: 799 });
+
+  await page.locator('#results .row').first().click();
+  await row('Big Blue Tote').first().click();
+  await expect(sheet).toContainText('Bought 4 times');
+  await sheet.locator('.item:enabled').first().click();
+  await expect(page).toHaveURL(new RegExp(receipts[1]!.id));
+});
+
+test('items can be added, removed and corrected on a saved receipt', async ({ page, server }) => {
+  await open(page);
+  await add(page, depot);
+  await page.locator('#results .row').click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit receipt' })).toBeVisible();
+  const items = page.locator('.items').first();
+  await expect(items.locator('.item')).toHaveCount(3);
+  await items.locator('.item').last().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove item' }).click();
+  await items.getByRole('button', { name: 'Add item' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Add item' }).click();
+  await expect(sheet).toContainText('Enter a name.');
+  await sheet.getByLabel('Name').fill('Coupon');
+  await sheet.getByLabel('Price').fill('2.50');
+  await sheet.getByLabel('Discount or return').check();
+  await sheet.getByRole('button', { name: 'Add item' }).click();
+  await expect(items.locator('.item').last()).toContainText('-$2.50');
+  await saveButton(page).click();
+  await expect(page.locator('.total')).toHaveText('$87.52');
+  const { receipts } = await server.receipts();
+  const saved = (await server.receipt(receipts[0]!.id)).items;
+  expect(saved.map((item) => item.minor)).toEqual([1297, 2998, -250]);
+});

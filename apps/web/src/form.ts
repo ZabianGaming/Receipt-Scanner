@@ -18,6 +18,8 @@ export interface ReceiptForm {
   banner: HTMLElement;
   /** Shows new values, except in the field being typed in. */
   show(fields: ReceiptFields, doubts?: Draft['doubts']): void;
+  /** The values as they are, with nothing for those that can't be read. */
+  current(): ReceiptFields;
   /** The values as typed, or null after pointing out one that can't be saved. */
   read(): ReceiptFields | null;
   /** The printed name to remember, when the owner asked for that. */
@@ -259,6 +261,7 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
       describeCategory();
       showValues();
     },
+    current: () => values().fields,
     read() {
       const { fields, invalid } = values();
       if (!invalid) return fields;

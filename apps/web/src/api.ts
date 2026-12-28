@@ -1,4 +1,4 @@
-import type { Category, MerchantSummary, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptPage, ReceiptSummary, Spending } from '@receipts/api/types';
+import type { Category, ItemName, MerchantSummary, NewReceipt, Purchase, ReceiptDetail, ReceiptFields, ReceiptItem, ReceiptPage, ReceiptSummary, Spending } from '@receipts/api/types';
 
 export class SignInRequired extends Error {
   constructor() {
@@ -73,8 +73,12 @@ export const api = {
   start: async (id: string, receipt: NewReceipt) => (await request('PUT', `receipts/${id}`, { base: null, ...receipt })).json() as Promise<{ saved: boolean; missing: string[] }>,
   upload: (id: string, file: string, content: Blob) => request('PUT', `receipts/${id}/files/${file}`, content, 120_000),
   complete: (id: string) => request('POST', `receipts/${id}/complete`),
-  update: async (id: string, base: number, fields: ReceiptFields, alias?: string) =>
-    ((await (await request('PUT', `receipts/${id}`, { base, ...fields, ...(alias ? { alias } : {}) })).json()) as { receipt: ReceiptDetail }).receipt,
+  update: async (id: string, base: number, fields: ReceiptFields, items: ReceiptItem[], alias?: string) =>
+    ((await (await request('PUT', `receipts/${id}`, { base, ...fields, items, ...(alias ? { alias } : {}) })).json()) as { receipt: ReceiptDetail }).receipt,
+  /** Full names for a store's shorthand. `complete` is false when suggestions weren't available. */
+  names: async (merchant: string, items: ReceiptItem[]) =>
+    (await request('POST', 'names', { merchant, items: items.map(({ text, code }) => ({ text, code })) }, 70_000)).json() as Promise<{ names: (ItemName | null)[]; complete: boolean }>,
+  purchases: async (id: string, item: number) => (await get<{ purchases: Purchase[] }>(`receipts/${id}/purchases?item=${item}`)).purchases,
   trash: (id: string) => request('DELETE', `receipts/${id}`),
   restore: (id: string) => request('POST', `receipts/${id}/restore`),
   purge: (id: string) => request('DELETE', `receipts/${id}?forever=1`),

@@ -1,4 +1,4 @@
-import type { FileKind, ReceiptFields } from '@receipts/api/types';
+import type { FileKind, ReceiptFields, ReceiptItem } from '@receipts/api/types';
 import type { OcrPage } from '@receipts/domain';
 import type { CropBox, Rotation } from '@receipts/image-processing';
 
@@ -44,6 +44,11 @@ export interface Draft {
   fields: ReceiptFields;
   /** Fields the owner filled in. Reading never changes these. */
   typed: (keyof ReceiptFields)[];
+  items: ReceiptItem[];
+  /** The owner changed the items, so reading leaves them alone. */
+  itemsTyped?: boolean;
+  /** The store that names were looked up for. */
+  namedFor?: string;
   /** Why a value should be checked, by field. */
   doubts: Partial<Record<keyof ReceiptFields | 'picture', string>>;
   merchantText: string;
@@ -137,7 +142,7 @@ export async function readFile(id: string): Promise<Blob> {
 }
 
 /** Fills in fields that were added after this draft was stored. */
-const upToDate = (draft: Draft): Draft => ({ ...draft, fields: { ...EMPTY_FIELDS, ...draft.fields } });
+const upToDate = (draft: Draft): Draft => ({ ...draft, items: draft.items ?? [], fields: { ...EMPTY_FIELDS, ...draft.fields } });
 
 export async function readDraft(id: string): Promise<Draft | undefined> {
   const draft = await transact(['drafts'], 'readonly', (drafts) => wait<Draft | undefined>(drafts!.get(id)));

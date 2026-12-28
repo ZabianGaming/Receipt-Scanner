@@ -43,6 +43,7 @@ function toReceipt(draft: Draft, files: PreparedFile[]): NewReceipt {
   const lines = draft.pages.flatMap((page) => page.text?.lines.map((line) => line.text) ?? []);
   return {
     ...draft.fields,
+    items: draft.items,
     merchantText: draft.merchantText,
     ...(draft.alias ? { alias: draft.alias } : {}),
     ocrText: lines.join('\n').slice(0, MAX_TEXT),

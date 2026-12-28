@@ -49,7 +49,36 @@ export interface ReceiptFields {
   notes: string;
 }
 
+/** One line of what was bought. */
+export interface ReceiptItem {
+  /** The store's shorthand, as printed. */
+  text: string;
+  /** The store's own number or barcode. Empty when none is printed. */
+  code: string;
+  /** The full name. Empty when it isn't known. */
+  name: string;
+  /** The name was suggested, and the owner hasn't confirmed it. */
+  suggested: boolean;
+  /** Thousandths, because weights have decimals. */
+  quantityMilli: number;
+  /** Such as "lb". Empty when things are counted. */
+  unit: string;
+  /** For the whole line. Negative for discounts, null when it couldn't be read. */
+  minor: number | null;
+}
+
+export type ItemName = Pick<ReceiptItem, 'name' | 'suggested'>;
+
+/** One time a product was bought. */
+export interface Purchase extends Pick<ReceiptItem, 'quantityMilli' | 'unit' | 'minor'> {
+  receiptId: string;
+  purchaseDate: string | null;
+  currency: string;
+  merchant: string;
+}
+
 export interface NewReceipt extends ReceiptFields {
+  items: ReceiptItem[];
   /** The merchant line as it was read. */
   merchantText: string;
   /** Printed name the owner asked to remember for this merchant. */
@@ -76,6 +105,7 @@ export interface ReceiptSummary {
 }
 
 export interface ReceiptDetail extends ReceiptSummary, ReceiptFields {
+  items: ReceiptItem[];
   merchantText: string;
   ocrText: string;
   recognition: Record<string, unknown>;
@@ -164,11 +194,17 @@ export interface Bucket {
   put(key: string, body: ReadableStream | null, options: { sha256: string; httpMetadata: { contentType: string } }): Promise<StoredObject | null>;
   delete(keys: string | string[]): Promise<void>;
 }
+/** Cloudflare's language models. */
+export interface TextModel {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
 export interface Env {
   ACCESS_ISSUER?: string;
   ACCESS_AUD?: string;
   OWNER_EMAIL?: string;
   DB: Database;
   IMAGES: Bucket;
+  /** Left out where suggestions aren't wanted. Everything else works without it. */
+  AI?: TextModel;
   ASSETS: { fetch(request: Request): Promise<Response> };
 }

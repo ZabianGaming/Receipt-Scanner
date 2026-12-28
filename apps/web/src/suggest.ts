@@ -1,12 +1,13 @@
-import type { MerchantSummary, ReceiptFields } from '@receipts/api/types';
+import type { MerchantSummary, ReceiptFields, ReceiptItem } from '@receipts/api/types';
 import { makePurchaseDate, purchaseDateToIso, type LocalTime, type NormalizedOcrDocument } from '@receipts/domain';
 import { CATEGORY, compactMerchantText, recognizeReceipt, SEED_MERCHANTS, type MerchantRecord, type RecognitionResult } from '@receipts/merchant-profiles';
 import { readability } from '@receipts/ocr-core';
+import { type PrintedItem } from '@receipts/receipt-parser';
 import { printedStoreNumber, readableName, titleCase } from './format.ts';
 import type { Draft } from './store.ts';
 
 /** Changes when pictures are looked at or read in a better way, so that waiting drafts are read again. */
-export const READER_VERSION = 4;
+export const READER_VERSION = 5;
 
 const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
 
@@ -66,6 +67,9 @@ function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord
   return { fields, doubts, merchantText: (merchant.rawText ?? printed).replace(/\s+/g, ' ').slice(0, 200) };
 }
 
+/** An item as it was read, still without its full name. */
+export const toItem = ({ text, code, quantityMilli, unit, minor }: PrintedItem): ReceiptItem => ({ text: text.slice(0, 200), code: code.slice(0, 40), name: '', suggested: false, quantityMilli: Math.max(1, quantityMilli), unit, minor });
+
 /** Fills in a draft from what was read, leaving everything the owner typed alone. */
 export function applyReading(draft: Draft, doc: NormalizedOcrDocument, characterWidth: number | null, catalog: MerchantRecord[], now = new Date()): void {
   const scanDate = makePurchaseDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -75,6 +79,10 @@ export function applyReading(draft: Draft, doc: NormalizedOcrDocument, character
   else if (!doc.text) doubts.picture = 'No text could be read. You can still save the picture and fill in the details.';
   for (const name of draft.typed) delete doubts[name];
   draft.fields = { ...fields, ...Object.fromEntries(draft.typed.map((name) => [name, draft.fields[name]])) };
+  if (!draft.itemsTyped) {
+    draft.items = result.parse.items.map(toItem);
+    delete draft.namedFor;
+  }
   draft.doubts = doubts;
   draft.merchantText = merchantText;
   draft.recognition = {

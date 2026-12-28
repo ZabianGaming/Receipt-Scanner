@@ -216,3 +216,18 @@ html { overflow: hidden; overscroll-behavior: none; }
 .saved-text [data-problem] { color: #f8cd74; }
 .saved-rows button:disabled { opacity: 1; }
 .big { width: 100%; min-height: 3.2rem; border-radius: .9rem; font-weight: 650; }
+
+/* What was bought. */
+.items ul, .purchases { margin: 0; padding: 0; list-style: none; }
+.items li { border-top: 1px solid var(--line); }
+.purchases li:first-child { border-top: 0; }
+.purchases { overflow: hidden; }
+.item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 3.1rem; padding: .5rem .9rem; border-radius: 0; text-align: start; }
+.item:disabled { opacity: 1; }
+.item .row-copy { min-width: 0; }
+.item-name { overflow-wrap: anywhere; font-weight: 550; }
+.item .row-meta { overflow-wrap: anywhere; white-space: normal; }
+.suggested { justify-self: start; padding: .05rem .5rem; border-radius: 99px; background: #2a2650; color: var(--accent); font-size: .76rem; font-weight: 600; }
+.items-note { margin: 0; padding: .55rem .9rem; border-top: 1px solid var(--line); color: #f8cd74; font-size: .86rem; line-height: 1.4; }
+.item-actions { display: flex; flex-wrap: wrap; gap: .6rem; padding: .7rem .9rem .85rem; border-top: 1px solid var(--line); }
+.item-actions > * { flex: 1 1 8rem; min-height: 2.75rem; }

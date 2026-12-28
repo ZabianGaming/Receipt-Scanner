@@ -46,13 +46,16 @@ function decodeCursor(cursor: string): [SortKey, string] {
   throw new InvalidInput('Invalid page.');
 }
 
-/** One searched word: it may match the receipt's text, its merchant, or its total. */
+/** One searched word: it may match the receipt's text, its items, its merchant, or its total. */
 function wordFilter(word: string): { sql: string; values: unknown[] } | null {
   const options: string[] = [];
   const values: unknown[] = [];
   if (/[\p{L}\p{N}]/u.test(word)) {
     options.push('r.n IN (SELECT rowid FROM receipt_search WHERE receipt_search MATCH ?)');
     values.push(`"${word.replaceAll('"', ' ')}"*`);
+    // Full names aren't in the printed text.
+    options.push("r.id IN (SELECT receipt_id FROM receipt_items WHERE instr(' ' || LOWER(name), ' ' || ?))");
+    values.push(word.toLowerCase());
     const key = merchantKey(word);
     if (/[\p{L}\p{N}]/u.test(key)) {
       options.push('r.merchant_id IN (SELECT id FROM merchants WHERE instr(key, ?) UNION SELECT merchant_id FROM merchant_aliases WHERE instr(key, ?))');

@@ -171,6 +171,7 @@ export function newDraft(pages: DraftPage[], order = 0): Draft {
     pages,
     fields: { ...EMPTY_FIELDS },
     typed: [],
+    items: [],
     doubts: {},
     merchantText: '',
     recognition: {},
