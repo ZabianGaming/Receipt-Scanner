@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Totals and dates printed in white on a black box, as on Costco receipts, are read.
+- Slanted logos, such as Costco's, are found more reliably.
+- When a total can't be read, a card charge that equals subtotal plus tax is used without a warning. A date printed twice but read differently is marked to check.
 - A receipt on a speckled or colored surface that is as bright as the paper is found by its lack of color. Only the paper is read, turned upright, so the background is no longer read as text.
 - Drafts that were read by an earlier version are read again from their pictures, not only from the text found back then.
 - Reading no longer fails with "Importing a module script failed" when the app was updated while it was open. Drafts that failed are read again by themselves.

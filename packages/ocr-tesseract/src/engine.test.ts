@@ -7,12 +7,13 @@ const image: PreparedReceiptImage = { pageIndex: 0, width: 400, height: 1000, da
 const OPTIONS = { languages: ['eng'], assetBaseUrl: '/ocr/tesseract/7.0.0' };
 
 function fakeWorkers(recognize?: TesseractWorkerLike['recognize']) {
-  const workers: { terminate: ReturnType<typeof vi.fn> }[] = [];
+  const workers: { setParameters: ReturnType<typeof vi.fn>; terminate: ReturnType<typeof vi.fn> }[] = [];
   const calls: Parameters<CreateWorkerFn>[] = [];
   const createWorker: CreateWorkerFn = async (...args) => {
     calls.push(args);
     const w = {
       recognize: recognize ?? (async () => ({ data: raw })),
+      setParameters: vi.fn(async () => {}),
       terminate: vi.fn(async () => {}),
     };
     workers.push(w);
@@ -37,6 +38,14 @@ describe('tesseract engine', () => {
     expect(doc.engine.id).toBe('tesseract');
     expect(doc.pages[0]!.lines[0]!.text).toBe('THE HOME DEPOT');
     expect(doc.text).toBe('THE HOME DEPOT\nTOTAL 87.52\n');
+  });
+
+  test('looks for scattered text only when asked, and then reads pages as before', async () => {
+    const f = fakeWorkers();
+    const engine = createTesseractEngine({ createWorker: f.createWorker });
+    await engine.initialize(OPTIONS);
+    for (const scattered of [false, true, true, false, false]) await engine.recognize(image, { scattered });
+    expect(f.workers[0]!.setParameters.mock.calls).toEqual([[{ tessedit_pageseg_mode: '11' }], [{ tessedit_pageseg_mode: '6' }]]);
   });
 
   test('cancelling terminates the worker and the next scan starts a new one', async () => {

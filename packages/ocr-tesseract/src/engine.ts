@@ -17,10 +17,13 @@ export const TESSERACT_ENGINE_ID = 'tesseract';
 export const TESSERACT_JS_VERSION = '7.0.0';
 /** LSTM-only engine mode; uses the smaller *-lstm cores and best_int models. */
 const OEM_LSTM_ONLY = 1;
+/** Page segmentation: one block of lines (the default), or any text wherever it is. */
+const LAYOUT = { page: '6', scattered: '11' };
 export const TESSERACT_MODEL = '4.0.0_best_int';
 
 export interface TesseractWorkerLike {
   recognize(image: Uint8Array, options?: object, output?: object): Promise<{ data: TesseractPageLike }>;
+  setParameters(params: Record<string, string>): Promise<unknown>;
   terminate(): Promise<unknown>;
 }
 
@@ -59,6 +62,7 @@ class TesseractEngine implements OcrEngine {
 
   #options: OcrOptions | null = null;
   #worker: Promise<TesseractWorkerLike> | null = null;
+  #layout = LAYOUT.page;
   #onProgress: ((p: OcrProgress) => void) | undefined;
   readonly #createWorker: CreateWorkerFn;
   readonly #now: () => number;
@@ -79,6 +83,7 @@ class TesseractEngine implements OcrEngine {
     const options = this.#options;
     if (!options) return Promise.reject(new Error('Tesseract engine is not initialized'));
     if (!this.#worker) {
+      this.#layout = LAYOUT.page;
       const created = this.#createWorker(options.languages, OEM_LSTM_ONLY, {
         ...this.#workerOptions(options.assetBaseUrl),
         gzip: true,
@@ -108,7 +113,7 @@ class TesseractEngine implements OcrEngine {
 
   async recognize(
     input: PreparedReceiptImage,
-    opts: { signal?: AbortSignal; onProgress?: (p: OcrProgress) => void },
+    opts: { signal?: AbortSignal; onProgress?: (p: OcrProgress) => void; scattered?: boolean },
   ): Promise<NormalizedOcrDocument> {
     this.#onProgress = opts.onProgress;
     const { signal } = opts;
@@ -128,6 +133,11 @@ class TesseractEngine implements OcrEngine {
     try {
       const work = (async () => {
         const worker = await this.#ensureWorker();
+        const layout = opts.scattered ? LAYOUT.scattered : LAYOUT.page;
+        if (layout !== this.#layout) {
+          await worker.setParameters({ tessedit_pageseg_mode: layout });
+          this.#layout = layout;
+        }
         const bytes = new Uint8Array(await input.data.arrayBuffer());
         return worker.recognize(bytes, {}, { text: true, blocks: true });
       })();

@@ -6,7 +6,7 @@ import { assembleLines, hasMoneyToken, type Candidate, type ReceiptLine } from '
 import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.5.0';
+export const PARSER_VERSION = '0.6.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -125,6 +125,19 @@ function storeNumberCandidates(lines: ReceiptLine[], labels: string[]): Candidat
   return out;
 }
 
+/** How much less sure a second reading may be and still count. */
+const DATE_LEAD = 0.3;
+
+/** Many receipts print the date twice. When the two differ in one digit, one of them was misread. */
+function misreadDate([best, ...others]: Candidate<DateValue>[], lines: ReceiptLine[]): boolean {
+  if (!best) return false;
+  const digits = ({ value: { date } }: Candidate<DateValue>) => `${date.year}${String(date.month).padStart(2, '0')}${String(date.day).padStart(2, '0')}`;
+  const sure = (c: Candidate<DateValue>) => lines[c.lineIndex]?.confidence ?? 1;
+  const own = digits(best);
+  return others.some((other) => other.score > 0 && other.lineIndex !== best.lineIndex && sure(other) >= sure(best) - DATE_LEAD
+    && [...digits(other)].filter((digit, i) => digit !== own[i]).length === 1);
+}
+
 /** Generic receipt interpretation of an OCR document. Never invents values. */
 export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}): ParseResult {
   const rules = opts.rules ?? DEFAULT_FIELD_RULES;
@@ -156,14 +169,21 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     ),
   );
   const date = toField('date', findDateCandidates(lines, rules.date, opts.scanDate));
+  if (misreadDate(date.candidates, lines)) date.confidence = 'low';
   const merchantText = toField('merchant', merchantCandidates(lines, rules));
   const storeNumber = toField('store number', storeNumberCandidates(lines, rules.storeNumberLabels));
 
   for (const f of [merchantText, date, total]) warnings.push(...f.warnings);
 
   if (total.value && subtotal.value && tax.value) {
-    const diff = subtotal.value.minor + tax.value.minor - total.value.minor;
-    if (Math.abs(diff) > 1) warnings.push('total does not equal subtotal + tax');
+    const sum = subtotal.value.minor + tax.value.minor;
+    // Another amount, such as the card charge, that the subtotal and tax confirm is better than a misread total.
+    const confirmed = total.candidates.find((c) => c.value.minor === sum);
+    if (confirmed) {
+      total.value = confirmed.value;
+      if (total.confidence === 'low') total.confidence = 'medium';
+    }
+    if (Math.abs(sum - total.value.minor) > 1) warnings.push('total does not equal subtotal + tax');
   }
 
   return {

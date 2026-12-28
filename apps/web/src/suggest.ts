@@ -6,7 +6,7 @@ import { printedStoreNumber, readableName, titleCase } from './format.ts';
 import type { Draft } from './store.ts';
 
 /** Changes when pictures are looked at or read in a better way, so that waiting drafts are read again. */
-export const READER_VERSION = 2;
+export const READER_VERSION = 3;
 
 const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
 

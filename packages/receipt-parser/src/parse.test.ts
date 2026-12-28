@@ -29,6 +29,28 @@ describe('parseReceipt', () => {
     expect(total.confidence).toBe('low');
   });
 
+  test('trusts a card charge as the total when the subtotal and tax add up to it', () => {
+    const total = (tax: string) => parse(`SHOP\nMILK 15.98\nSUBTOTAL 15.98\nTAX ${tax}\nTOTAL EET [LE\nVISA 16.94`).total;
+    expect(total('0.96')).toMatchObject({ value: { minor: 1694 }, confidence: 'medium' });
+    expect(total('0.56').confidence).toBe('low');
+  });
+
+  test('prefers a card charge that the subtotal and tax confirm over a misread total', () => {
+    const total = (charge: string) => parse(`SHOP\nMILK 15.98\nSUBTOTAL 15.98\nTAX 0.96\nTOTAL 216.94\nVISA ${charge}`);
+    expect(total('16.94').total.value?.minor).toBe(1694);
+    expect(total('16.94').warnings).not.toContain('total does not equal subtotal + tax');
+    expect(total('10.00').total.value?.minor).toBe(21694);
+    expect(total('10.00').warnings).toContain('total does not equal subtotal + tax');
+  });
+
+  test('doubts a date that is printed twice but read differently', () => {
+    const date = (second: string) => parse(`SHOP\nMILK 9.96\nTOTAL 9.96\n12/27/2026 15:41\n${second}`).date;
+    expect(date('12/21/2026 15:41').confidence).toBe('low');
+    expect(date('12/27/2026 15:41').confidence).not.toBe('low');
+    expect(date('RETURN BY 12/28/2026').confidence).not.toBe('low');
+    expect(date('01/15/2027').confidence).not.toBe('low');
+  });
+
   test('takes the store from the thank-you line when the logo was not read', () => {
     expect(parse('~x| i\nLow Prices\nMILK 9.96\nTOTAL 9.96\nTHANK YOU FOR SHOPPING FERNWOOD #474').merchantText.value).toBe('FERNWOOD');
     for (const line of ['THANK YOU FOR SHOPPING WITH US', 'THANK YOU FOR SHOPPING', 'THANK YOU FOR SHOPPING AT YOUR LOCAL STORE']) {

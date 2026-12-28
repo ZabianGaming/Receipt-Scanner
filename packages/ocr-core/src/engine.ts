@@ -29,9 +29,10 @@ export interface OcrEngine {
     wordConfidence: boolean;
   }>;
   initialize(options: OcrOptions): Promise<void>;
+  /** `scattered` finds text anywhere, such as a logo, instead of assuming a page of lines. */
   recognize(
     input: PreparedReceiptImage,
-    options: { signal?: AbortSignal; onProgress?: (p: OcrProgress) => void },
+    options: { signal?: AbortSignal; onProgress?: (p: OcrProgress) => void; scattered?: boolean },
   ): Promise<NormalizedOcrDocument>;
   dispose(): Promise<void>;
 }

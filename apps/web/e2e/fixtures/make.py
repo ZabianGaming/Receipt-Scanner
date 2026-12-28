@@ -59,6 +59,19 @@ paper = paper.rotate(-7, resample=Image.BICUBIC, expand=True)
 counter.paste(paper, (400, 300), paper)
 counter.save(here / 'counter.jpg', quality=85)
 
+# The total and date are white on black boxes that the digits cut through.
+boxed = Image.new('RGB', (640, 1000), (214, 214, 212))
+draw = ImageDraw.Draw(boxed)
+mono = ImageFont.truetype('courbd.ttf', 26)
+draw.text((320, 90), 'FERNWOOD', font=ImageFont.truetype('ariblk.ttf', 80), fill=(20, 20, 20), anchor='mm')
+for i, row in enumerate(['1200 Test Drive', 'Sample City, GA 30000', '', '718 STORAGE BOX          7.99 A', '718 STORAGE BOX          7.99 A', '', '**** TOTAL', '', 'THANK YOU']):
+    draw.text((60, 200 + 60 * i), row, font=mono, fill=(35, 35, 35))
+for box, text in (((380, 560, 580, 583), '15.98'), ((60, 800, 224, 823), '12/27/2026')):
+    draw.rectangle(box, fill=(20, 20, 20))
+    draw.text((box[2] - 4, box[3] - 1), text, font=mono, fill=(225, 225, 225), anchor='rs')
+draw.text((240, 822), '15:41 187 204', font=mono, fill=(35, 35, 35), anchor='ls')
+boxed.save(here / 'boxed.jpg', quality=85)
+
 # A scanner's PDF: two pages of pictures without text.
 depot.save(here / 'scanned.pdf', save_all=True, append_images=[lowes], resolution=200)
 

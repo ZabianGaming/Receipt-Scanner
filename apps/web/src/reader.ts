@@ -59,7 +59,7 @@ async function readPage(id: string, draftPage: DraftPage, step: string, signal: 
     strips.push({ doc: await reader.recognize({ pageIndex: 0, width, height, data: image }, { signal, onProgress }), y, height });
   }
   const top = await page.header();
-  const header = await reader.recognize({ pageIndex: 0, width: top.width, height: top.height, data: top.image }, { signal });
+  const header = await reader.recognize({ pageIndex: 0, width: top.width, height: top.height, data: top.image }, { signal, scattered: true });
   const text = addHeader(joinStrips(strips, page.width, page.height, 0), header, top.pageHeight);
   const docs = strips.map((strip) => strip.doc);
   const width = medianCharWidth(joinPages([text], docs));

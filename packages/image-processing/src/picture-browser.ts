@@ -1,4 +1,5 @@
 import { ARCHIVE_SETTINGS, findPaperShape, findReceiptBounds, findReceiptRegions, padBox, splitHeight, type CropBox } from './archive.ts';
+import { invertBoxes } from './boxes.ts';
 import { DecodeError, encodePng } from './decode-browser.ts';
 import { applyVariant, toGrayscale } from './ops.ts';
 import { rotate, type Point } from './paper.ts';
@@ -21,6 +22,8 @@ const READ_OVERLAP = 160;
 /** Large lettering, such as a store's name in its logo, is only read well at a small size. */
 const HEADER_WIDTH = 500;
 const HEADER_SHAPE = 0.6;
+/** Logos are above this part of the width. */
+const LOGO_SHAPE = 0.45;
 const LOOK_SIZE = 1024;
 const THUMBNAIL = { width: 160, height: 220 };
 
@@ -171,15 +174,15 @@ export async function preparePage(picture: Picture, crop: CropBox): Promise<Read
   const scale = Math.min(1, READ_WIDTH / Math.min(area.width, area.height));
   const width = Math.max(1, Math.round(area.width * scale));
   const pageHeight = Math.max(1, Math.round(area.height * scale));
-  const draw = (y: number, height: number, toWidth: number, toHeight: number) =>
+  const draw = (y: number, height: number, toWidth: number, toHeight: number, change = (image: RasterImage) => image) =>
     withCanvas(picture, { x: area.x, y: area.y + y / scale, width: area.width, height: height / scale }, toWidth, toHeight,
-      (canvas, context) => encodePng(applyVariant(pixels(canvas, context), 'gray-contrast')), cutout);
+      (canvas, context) => encodePng(change(applyVariant(pixels(canvas, context), 'gray-contrast'))), cutout);
   return {
     width,
     height: pageHeight,
     scale,
     async *strips() {
-      for (const { y, height } of splitHeight(pageHeight, READ_STRIP, READ_OVERLAP)) yield { image: await draw(y, height, width, height), y, width, height };
+      for (const { y, height } of splitHeight(pageHeight, READ_STRIP, READ_OVERLAP)) yield { image: await draw(y, height, width, height, (image) => invertBoxes(image, LOGO_SHAPE * width - y)), y, width, height };
     },
     async header() {
       const height = Math.min(pageHeight, Math.round(width * HEADER_SHAPE));

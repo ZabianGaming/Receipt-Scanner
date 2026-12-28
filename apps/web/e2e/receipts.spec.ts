@@ -444,6 +444,15 @@ test('a tilted receipt on a speckled counter is found and read, logo included', 
   await expect(field(page, 'Store location')).toHaveValue('1200 Test Pkwy Sample City');
 });
 
+test('a total and date in white on black are read', async ({ page }) => {
+  await open(page);
+  await choose(page, [join(FILES, 'boxed.jpg')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await expect(field(page, 'Merchant')).toHaveValue(/^fernwood$/i);
+  await expect(field(page, 'Total')).toHaveValue('15.98');
+  await expect(field(page, 'Date')).toHaveValue('2026-12-27');
+});
+
 test('a location is recognized after its first receipt', async ({ page, server }) => {
   await open(page);
   await choose(page, [join(FILES, 'counter.jpg')]);
