@@ -1,16 +1,17 @@
 import type { ReceiptFields, ReceiptSummary } from '@receipts/api/types';
 import { openPicture, previewPicture, type Picture } from '@receipts/image-processing';
-import { connectPicker } from './add.ts';
+import { connectPicker, scanButton } from './add.ts';
 import { api } from './api.ts';
 import { savedCategories } from './categories.ts';
 import { byId, choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, fullDate } from './format.ts';
 import { newDraft } from './import.ts';
-import { adjustPicture, openViewer, type ShownPicture } from './pictures.ts';
+import { adjustPicture, keepPicture, openViewer, pictureTile, type ShownPicture } from './pictures.ts';
 import { sendWaiting } from './queue.ts';
 import { changePictures, onProgress, readWaiting } from './reader.ts';
 import { back, go, savedMerchants, type View } from './router.ts';
+import { steps } from './saved.ts';
 import { addDrafts, changeDraft, onDraft, readDraft, readFile, removeDraft, type Draft, type DraftPage } from './store.ts';
 
 const QUICK_WIDTH = 500;
@@ -60,6 +61,7 @@ export async function reviewView(id: string): Promise<View> {
     merchants: await savedMerchants(),
     categories: await savedCategories(),
     printed: () => ({ text: draft?.merchantText ?? '', recognized: (draft?.recognition.merchant as { status?: string } | undefined)?.status === 'matched' ? (draft?.recognition.read as ReceiptFields).merchant : '' }),
+    readTotal: () => (draft?.recognition.read as ReceiptFields | undefined)?.totalMinor ?? null,
     onInput(names, fields) {
       unsaved = { names: new Set([...(unsaved?.names ?? []), ...names]), fields };
       clearTimeout(timer);
@@ -70,14 +72,16 @@ export async function reviewView(id: string): Promise<View> {
   const progressText = h('p', { role: 'status' });
   const progressPart = h('span');
   const progress = h('div', { class: 'progress', 'data-unknown': true }, progressPart);
-  const reading = h('div', { class: 'reading' }, progressText, progress,
-    h('button', { type: 'button', class: 'plain outline', onclick: () => void changeDraft(id, (d) => { if (d.state === 'reading') d.state = 'review'; }) }, 'Stop and fill in by hand'));
+  const reading = h('div', { class: 'card reading' }, progressText, progress,
+    h('button', { type: 'button', class: 'outline', onclick: () => void changeDraft(id, (d) => { if (d.state === 'reading') d.state = 'review'; }) }, 'Stop and fill in by hand'));
   const notices = h('div', { class: 'actions' });
   // Never replaced, because a choice made in the open picker would be lost with it.
-  const addPage = h('label', { class: 'plain picker add-page' },
-    connectPicker(h('input', { type: 'file', accept: byId<HTMLInputElement>('add').accept, multiple: true }), id), icon('plus'), 'Add picture');
+  const addPage = h('label', { class: 'picker add-page' },
+    connectPicker(h('input', { type: 'file', accept: byId<HTMLInputElement>('add').accept, multiple: true }), id), icon('plus'), 'Add photo');
   const pages = h('div', { class: 'pages' }, addPage);
-  const save = h('button', { type: 'button', class: 'primary', onclick: () => void saveReceipt() }, 'Save');
+  const hero = h('div', { class: 'card hero' }, pages, form.total);
+  const progressSteps = h('div');
+  const save = h('button', { type: 'button', class: 'primary', onclick: () => void saveReceipt() }, icon('check'), 'Save receipt');
 
   const showProgress = (text: string, part: number | null) => {
     progressText.textContent = text;
@@ -102,7 +106,7 @@ export async function reviewView(id: string): Promise<View> {
     });
     if (!saved) return;
     void sendWaiting();
-    back();
+    go(`saved=${id}`, { replace: true });
   }
 
   async function remove(): Promise<void> {
@@ -121,6 +125,18 @@ export async function reviewView(id: string): Promise<View> {
       // Text that came with a PDF covers the whole page, so a smaller part is read from the picture.
       if (target) Object.assign(target, change, { receipts: [], embedded: null });
     });
+  }
+
+  async function openMenu(): Promise<void> {
+    const current = draft?.pages ?? [];
+    const number = (i: number) => (current.length > 1 ? ` ${i + 1}` : '');
+    const actions = [
+      ...current.map((page, i) => ({ label: `Crop or turn picture${number(i)}`, icon: 'r-crop', run: () => adjust(page) })),
+      ...(current.length > 1 ? current.map((page, i) => ({ label: `Remove picture${number(i)}`, icon: 'trash-2', run: () => changePictures(id, (d) => { d.pages = d.pages.filter((p) => p.id !== page.id); }) })) : []),
+      { label: 'Discard receipt', icon: 'trash-2', danger: true, run: remove },
+    ];
+    const answer = await choose('Receipt', '', actions);
+    if (answer !== null) await actions[answer]!.run();
   }
 
   async function split(page: DraftPage): Promise<void> {
@@ -146,6 +162,7 @@ export async function reviewView(id: string): Promise<View> {
         throw new Error('This picture is no longer shown.');
       }
       const { blob, width, height } = await previewPicture(picture, page.crop ?? { x: 0, y: 0, width: picture.width, height: picture.height }, size);
+      if (size === QUICK_WIDTH && page.id === draft?.pages[0]?.id) keepPicture(id, blob);
       const src = URL.createObjectURL(blob);
       urls.push(src);
       if (left) URL.revokeObjectURL(src);
@@ -177,45 +194,23 @@ export async function reviewView(id: string): Promise<View> {
     return made;
   }
 
-  /** Hides the add button while pictures beside it still change size, so it can't move away from a finger. */
-  async function placeAddButton(current: Draft): Promise<void> {
-    const finding = current.state === 'reading' && current.pages.some((page) => !page.crop);
-    addPage.classList.toggle('waiting', finding || !settled);
-    if (finding || settled) return;
-    const key = shownPages;
-    await Promise.allSettled(current.pages.map((page) => preview(page).quick));
-    if (key !== shownPages) return;
-    settled = true;
-    // The picture itself appears one step later.
-    requestAnimationFrame(() => requestAnimationFrame(() => key === shownPages && addPage.classList.remove('waiting')));
-  }
-
-  let settled = false;
   let shownPages = '';
   function showPages(current: Draft): void {
     const key = JSON.stringify(current.pages.map((p) => [p.id, p.rotation, p.crop]));
     if (key === shownPages) return;
     shownPages = key;
-    settled = false;
+    hero.toggleAttribute('data-several', current.pages.length > 1);
     while (addPage.previousSibling) addPage.previousSibling.remove();
-    addPage.before(
-      ...current.pages.map((page, i) => {
-        const { quick, sharp } = preview(page);
-        const view = h('button', { type: 'button', 'aria-label': `View picture ${i + 1}`, disabled: true }, h('span', { class: 'placeholder' }));
-        quick.then(async (picture) => {
-          const image = h('img', { ...picture, alt: `Picture ${i + 1}` });
-          await image.decode();
-          view.replaceChildren(image);
-          view.addEventListener('click', () => openViewer([{ ...picture, sharper: sharp() }]));
-          view.disabled = false;
-        }).catch(() => {});
-        return h('div', { class: 'page-tile' },
-          view,
-          h('div', { class: 'page-tools' },
-            iconButton('r-crop', `Adjust picture ${i + 1}`, () => void adjust(page)),
-            current.pages.length > 1 && iconButton('trash-2', `Remove picture ${i + 1}`, () => void changePictures(id, (d) => { d.pages = d.pages.filter((p) => p.id !== page.id); }))));
-      }),
-    );
+    addPage.before(...current.pages.map((page, i) => {
+      const slot = pictureTile(`View picture ${i + 1}`, undefined, () => {});
+      const { quick, sharp } = preview(page);
+      quick.then(async (picture) => {
+        const tile = pictureTile(`View picture ${i + 1}`, picture.src, () => openViewer([{ ...picture, sharper: sharp() }]));
+        await tile.querySelector('img')!.decode();
+        slot.replaceWith(tile);
+      }).catch(() => {});
+      return slot;
+    }));
   }
 
   let checked = '';
@@ -247,13 +242,16 @@ export async function reviewView(id: string): Promise<View> {
     notices.hidden = !notices.childElementCount;
   }
 
+  let shownStep = -1;
   function update(current: Draft): void {
     draft = current;
+    const step = current.state === 'reading' ? 0 : 1;
+    if (shownStep !== step) progressSteps.replaceChildren(steps((shownStep = step)));
     reading.hidden = current.state !== 'reading';
     save.disabled = current.state === 'reading';
     showPages(current);
-    void placeAddButton(current);
     showNotices(current);
+    form.describe(current.state === 'review' && Boolean(current.recognition.engine) && !current.doubts.picture);
     if (!unsaved) form.show(current.fields, current.state === 'review' ? current.doubts : {});
     if (current.state === 'review') void checkDuplicates(current);
   }
@@ -266,9 +264,10 @@ export async function reviewView(id: string): Promise<View> {
   }));
 
   return {
-    title: 'New receipt',
-    actions: [iconButton('trash-2', 'Discard receipt', () => void remove().catch((error) => alert(message(error)))), save],
-    nodes: [h('div', { class: 'body' }, reading, notices, pages, form.element)],
+    title: 'Review receipt',
+    barTitle: true,
+    actions: [iconButton('ellipsis', 'More', () => void openMenu().catch((error) => alert(message(error))))],
+    nodes: [h('div', { class: 'body review' }, progressSteps, hero, reading, notices, form.banner, form.element, h('div', { class: 'save-bar' }, scanButton('Scan another', 'outline'), save))],
     leave: () => cleanups.forEach((cleanup) => cleanup()),
   };
 }

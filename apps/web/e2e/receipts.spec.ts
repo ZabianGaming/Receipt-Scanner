@@ -66,14 +66,26 @@ async function choose(page: Page, files: string[], button = 'Add receipt'): Prom
   await (await chooser).setFiles(files);
 }
 
-const field = (page: Page, name: string) => page.locator('.form').getByLabel(name, { exact: false }).first();
-const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
+const field = (page: Page, name: string) => page.locator('#page').getByLabel(name, { exact: false }).first();
+const saveButton = (page: Page) => page.getByRole('button', { name: /^Save (receipt|changes)$/ });
+const openDetails = (page: Page) => page.locator('#page summary').getByText('Additional details').click();
+const menu = async (page: Page, name: string) => {
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name }).click();
+};
+
+/** Saves the reviewed receipt and returns to the list. */
+async function save(page: Page): Promise<void> {
+  await saveButton(page).click();
+  await expect(page.getByRole('heading', { name: 'Receipt saved', level: 1 })).toBeVisible();
+  await page.locator('.bar .back').click();
+}
 
 /** Adds a receipt without changes and waits until `count` are saved. */
 async function add(page: Page, file: string, count = 1): Promise<void> {
   await choose(page, [file]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toHaveCount(count);
 }
 
@@ -85,8 +97,10 @@ test('a photo is read, checked, saved and shown', async ({ page, server }) => {
   await expect(field(page, 'Date')).toHaveValue('2026-12-12');
   await expect(field(page, 'Total')).toHaveValue('87.52');
   await expect(page.locator('.doubt:not(:empty)')).toHaveCount(0);
+  await expect(page.getByText('Read from receipt')).toBeVisible();
+  await openDetails(page);
   await field(page, 'Notes').fill('Deck repair');
-  await saveButton(page).click();
+  await save(page);
 
   const row = page.locator('#results .row');
   await expect(row).toContainText('Home Depot');
@@ -126,7 +140,7 @@ test('one tap on an add button opens the picker', async ({ page }) => {
     return chooser;
   };
   await (await opens('Add receipt')).setFiles(depot);
-  await opens('Add picture');
+  await opens('Add photo');
 });
 
 test('a tap shows the picture at once, then a sharper one over it', async ({ page }) => {
@@ -142,7 +156,6 @@ test('a tap shows the picture at once, then a sharper one over it', async ({ pag
   });
   await open(page);
   await choose(page, [join(FILES, 'long.jpg')]);
-  await page.getByRole('button', { name: 'Discard receipt' }).waitFor();
   await page.getByRole('button', { name: 'Stop and fill in by hand' }).click();
   await page.getByRole('button', { name: 'View picture 1' }).click();
   const images = page.locator('.viewer img');
@@ -189,10 +202,63 @@ test('values typed while the receipt is being read are kept', async ({ page, ser
   await saveButton(page).click();
   await expect(page.getByText('Enter an amount such as 12.34.')).toBeVisible();
   await field(page, 'Total').fill('12');
-  await page.getByText('This is a refund').click();
-  await saveButton(page).click();
+  await page.getByRole('button', { name: 'Transaction' }).click();
+  await page.getByText('Refund', { exact: true }).click();
+  await expect(page.locator('.total-box')).toContainText('-$');
+  await save(page);
   await expect(page.locator('#results .row')).toContainText('-$12.00');
   expect((await server.receipts()).receipts[0]).toMatchObject({ merchant: 'My own name', totalMinor: -1200 });
+});
+
+test('saving leads to a summary, and from there to the receipt or the next one', async ({ page, server }) => {
+  await open(page);
+  await choose(page, [join(IMAGES, 'unknown-deli.png')]);
+  await expect(page.locator('.steps [aria-current]')).toContainText('Scan');
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator('.steps [aria-current]')).toContainText('Review');
+  await expect(page.locator('.banner')).toContainText('Check 1 field');
+  await expect(page.locator('[data-field="merchant"]')).toHaveAttribute('data-doubt');
+  await field(page, 'Merchant').fill('Corner Deli');
+  await expect(page.locator('.banner')).toContainText('The receipt details are filled in.');
+  // The control over the row takes the tap, wherever the row is touched.
+  for (const name of ['purchaseDate', 'categoryId']) {
+    const row = page.locator(`[data-field="${name}"]`);
+    expect(await row.evaluate((e) => {
+      e.scrollIntoView({ block: 'center' });
+      const { left, right, top, height } = e.getBoundingClientRect();
+      return [left + 20, right - 10].every((x) => document.elementFromPoint(x, top + height / 2)?.matches('.cover'));
+    }), name).toBe(true);
+  }
+  await field(page, 'Date').fill('2026-12-05');
+  await expect(page.locator('[data-field="purchaseDate"] .shown')).toHaveText('Dec 5, 2026');
+  await field(page, 'Total').focus();
+  await page.getByRole('button', { name: 'Clear the total' }).click();
+  await expect(field(page, 'Total')).toBeFocused();
+  await field(page, 'Total').fill('8.25');
+  await saveButton(page).click();
+  await expect(page.locator('.saved-text')).toContainText('$8.25 at Corner Deli');
+  await expect(page.locator('.saved-text')).toContainText('Dec 5, 2026');
+  await expect.poll(async () => (await server.receipts()).count).toBe(1);
+  await expect(page.locator('.saved-text')).not.toContainText('Uploading…');
+
+  await page.reload();
+  await expect(page.locator('.saved-text')).toContainText('$8.25 at Corner Deli');
+  await expect.poll(() => page.locator('.page-tile img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(50);
+  await page.locator('.saved-rows').getByText('Merchant').click();
+  await field(page, 'Merchant').fill('Corner Cafe');
+  await saveButton(page).click();
+  await expect(page.locator('.saved-text')).toContainText('Corner Cafe');
+
+  await choose(page, [depot], 'Scan another receipt');
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await choose(page, [lowes], 'Scan another');
+  await expect(field(page, 'Merchant')).toHaveValue("Lowe's", { timeout: 60_000 });
+  await saveButton(page).click();
+  await page.getByRole('button', { name: 'View in Receipts' }).click();
+  await expect(page.locator('#results')).toContainText('$27.24');
+  // The one that was not saved is still there too.
+  await expect(page.locator('#waiting .row')).toContainText('Home Depot');
+  await expect(page.locator('#results .row')).toHaveCount(2);
 });
 
 test('a remembered name is used for the next receipt', async ({ page, server }) => {
@@ -202,14 +268,14 @@ test('a remembered name is used for the next receipt', async ({ page, server }) 
   await expect(page.getByText('New merchant. Check the spelling.')).toBeVisible();
   await field(page, 'Merchant').fill('Corner Deli');
   await page.getByText('Next time, read').click();
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toHaveCount(1);
   await choose(page, [join(IMAGES, 'unknown-deli.png')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await expect(field(page, 'Merchant')).toHaveValue('Corner Deli');
   await expect(page.getByText('This may already be saved')).toBeVisible();
-  await page.getByRole('button', { name: 'Discard receipt' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Discard receipt' }).click();
+  await menu(page, 'Discard receipt');
+  await page.getByRole('dialog', { name: 'Discard this receipt?' }).getByRole('button', { name: 'Discard receipt' }).click();
   await expect(page.locator('#list')).toBeVisible();
   await expect(page.getByText('Not saved yet')).toBeHidden();
   expect((await server.receipts()).count).toBe(1);
@@ -227,7 +293,7 @@ test('receipts added offline are read, kept and uploaded later', async ({ page, 
   await choose(page, [depot]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await expect(field(page, 'Merchant')).toHaveValue('Home Depot');
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#waiting .row')).toContainText("Can't reach Receipts");
   await page.reload();
   await expect(page.locator('#waiting .row')).toContainText('Home Depot');
@@ -244,7 +310,7 @@ test('an expired sign-in and failed uploads lose nothing', async ({ page, server
   await choose(page, [depot]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await server.set({ signedIn: false });
-  await saveButton(page).click();
+  await save(page);
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await expect(page.locator('#waiting .row')).toContainText('Sign in to use Receipts.');
   await server.set({ signedIn: true, failUploads: 2 });
@@ -274,7 +340,7 @@ test('one scan of two receipts becomes two receipts', async ({ page, server }) =
     await expect(field(page, 'Merchant')).toHaveValue(name!);
     await expect(field(page, 'Total')).toHaveValue(total!);
     await expect(page.getByText('This may already be saved')).toBeHidden();
-    await saveButton(page).click();
+    await save(page);
     await expect(page.locator('#results')).toContainText(name!);
     await expect(page.locator('#waiting')).not.toContainText(name!);
   }
@@ -287,7 +353,7 @@ test('one scan of two receipts becomes two receipts', async ({ page, server }) =
 test('a sideways photo can be turned and cropped', async ({ page, server }) => {
   await open(page);
   await choose(page, [join(FILES, 'sideways.jpg')]);
-  await page.getByRole('button', { name: 'Adjust picture 1' }).click();
+  await menu(page, 'Crop or turn picture');
   await page.getByRole('button', { name: 'Turn a quarter' }).click();
   const box = page.locator('.crop-box');
   await expect(box).toBeVisible();
@@ -306,7 +372,7 @@ test('a sideways photo can be turned and cropped', async ({ page, server }) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await expect(field(page, 'Total')).toHaveValue('87.52');
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toHaveCount(1);
   const { id } = (await server.receipts()).receipts[0]!;
   const archive = (await server.receipt(id)).files.find((f) => f.kind === 'archive')!;
@@ -319,7 +385,7 @@ test('a long receipt is kept in overlapping parts and read once', async ({ page,
   await choose(page, [join(FILES, 'long.jpg')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 80_000 });
   await expect(field(page, 'Total')).toHaveValue('330.79');
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toContainText('Publix');
   const { id } = (await server.receipts()).receipts[0]!;
   const saved = await server.receipt(id);
@@ -332,10 +398,10 @@ test('a long receipt is kept in overlapping parts and read once', async ({ page,
 test('several pictures can be one receipt', async ({ page, server }) => {
   await open(page);
   await choose(page, [depot]);
-  await choose(page, [lowes], 'Add picture');
+  await choose(page, [lowes], 'Add photo');
   await expect(page.locator('.page-tile')).toHaveCount(2);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toHaveCount(1);
   const { id } = (await server.receipts()).receipts[0]!;
   const saved = await server.receipt(id);
@@ -350,13 +416,13 @@ test('PDFs and iPhone photos can be imported', async ({ page }) => {
   await expect(field(page, 'Merchant')).toHaveValue('Best Buy');
   await expect(field(page, 'Total')).toHaveValue('40.65');
   await expect.poll(() => page.locator('.page-tile img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toHaveCount(1);
 
   await choose(page, [join(FILES, 'photo.heic')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await expect(field(page, 'Total')).toHaveValue('87.52');
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toHaveCount(2);
 
   await choose(page, [join(FILES, 'scanned.pdf')]);
@@ -403,6 +469,7 @@ test('receipts can be found, edited, merged, deleted and exported', async ({ pag
     const { receipt } = await (await fetch(path)).json();
     await fetch(path, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Receipts': '1' }, body: JSON.stringify({ ...receipt, base: receipt.revision, notes: 'from the PC' }) });
   }, `/receipts/api/receipts/${id}`);
+  await openDetails(page);
   await field(page, 'Notes').fill('from the phone');
   await saveButton(page).click();
   await page.getByRole('button', { name: 'Save my version' }).click();
@@ -450,11 +517,11 @@ test('fuel is found, split from the rest, and added up by month', async ({ page,
   await expect(field(page, 'Merchant')).toHaveValue('RaceWay');
   await expect(field(page, 'Category').locator('option').first()).toHaveText('Gas (fuel)');
   await expect(page.getByText("$2.19 of this isn't fuel. It counts as Food & Dining.")).toBeVisible();
-  await page.getByText('More details').click();
+  await openDetails(page);
   await expect(field(page, 'Gallons')).toHaveValue('14.459');
   await expect(field(page, 'Price per gallon')).toHaveValue('2.699');
-  await expect(field(page, 'Address')).toHaveValue('100 Test Rd, Atlanta, GA 30303');
-  await saveButton(page).click();
+  await expect(field(page, 'Store location')).toHaveValue('100 Test Rd, Atlanta, GA 30303');
+  await save(page);
   const rows = page.locator('#results .row');
   await expect(rows).toContainText('Gas + Food & Dining');
   await add(page, depot, 2);
@@ -496,7 +563,7 @@ test('categories are chosen once per store, and can be changed', async ({ page, 
   await field(page, 'Merchant').fill('Corner Deli');
   await field(page, 'Category').selectOption({ label: 'Food & Dining' });
   await expect(page.getByText('Food & Dining will be the usual category for Corner Deli.')).toBeVisible();
-  await saveButton(page).click();
+  await save(page);
   await expect(page.locator('#results .row')).toContainText('Food & Dining');
 
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -531,6 +598,7 @@ test('a draft read by an older version is filled in again', async ({ page }) => 
   await open(page);
   await choose(page, [join(FILES, 'fuel.png')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await openDetails(page);
   await field(page, 'Notes').fill('road trip');
   await page.waitForTimeout(600);
   await page.evaluate(() => new Promise<void>((resolve) => {
@@ -559,18 +627,27 @@ test('every screen fits a small phone', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name).toBe(true);
   };
   await fits('list');
+  await choose(page, [join(IMAGES, 'unknown-deli.png')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Transaction' }).click();
+  await openDetails(page);
+  await fits('review');
+  await saveButton(page).click();
+  await expect(page.getByRole('heading', { name: 'Receipt saved', level: 1 })).toBeVisible();
+  await fits('saved');
+  await page.locator('.bar .back').click();
   const tabs = await page.locator('.phone-nav a').evaluateAll((links) => links.map((a) => {
     const range = document.createRange();
     range.selectNode(a.lastChild!);
     return range.getBoundingClientRect().width <= a.getBoundingClientRect().width && a.getBoundingClientRect().width >= 44;
   }));
   expect(tabs).toEqual([true, true, true, true, true, true]);
-  await page.locator('#results .row').click();
+  await page.locator('#results .row').first().click();
   await expect(page.locator('.total')).toBeVisible();
   await fits('receipt');
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect(field(page, 'Merchant')).toBeVisible();
-  await page.getByText('More details').click();
+  await openDetails(page);
   await fits('edit');
   for (const name of ['merchants', 'categories', 'settings', 'trash', 'spending&period=2026-12', 'spending&period=2026', 'spending&period=2026-12&category=00000000-0000-4000-8000-000000000004']) {
     await page.goto(`/receipts/?page=${name}`);

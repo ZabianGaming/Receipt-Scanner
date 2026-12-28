@@ -5,7 +5,7 @@ import { savedCategories } from './categories.ts';
 import { choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, clock, fullDate, longDate, milliText, today } from './format.ts';
-import { openViewer } from './pictures.ts';
+import { openViewer, pictureTile } from './pictures.ts';
 import { saveFiles } from './save.ts';
 import { back, go, loadMerchants, render, savedMerchants, type View } from './router.ts';
 import { readCache, writeCache } from './store.ts';
@@ -18,7 +18,7 @@ async function remember(receipt: ReceiptDetail): Promise<void> {
   await writeCache('recent', [receipt, ...recent.filter((r) => r.id !== receipt.id)].slice(0, KEPT));
 }
 
-async function load(id: string): Promise<ReceiptDetail> {
+export async function loadReceipt(id: string): Promise<ReceiptDetail> {
   try {
     const receipt = await api.receipt(id);
     await remember(receipt);
@@ -31,7 +31,7 @@ async function load(id: string): Promise<ReceiptDetail> {
 }
 
 export async function detailView(id: string): Promise<View> {
-  const receipt = await load(id);
+  const receipt = await loadReceipt(id);
   const archive = receipt.files.filter((file) => file.kind === 'archive');
   const pictures = archive.map((file) => ({ src: fileUrl(file.id), width: file.width, height: file.height }));
   const fact = (label: string, value: string | null | undefined) => (value ? [h('dt', {}, label), h('dd', {}, value)] : []);
@@ -111,11 +111,12 @@ export async function editView(id: string): Promise<View> {
   const form = receiptForm({
     merchants: await savedMerchants(),
     categories: await savedCategories(),
+    readTotal: () => (receipt.recognition.read as ReceiptFields | undefined)?.totalMinor ?? null,
     printed: () => ({ text: receipt.merchantText, recognized: matched ? String((receipt.recognition.read as ReceiptFields | undefined)?.merchant ?? '') : receipt.merchant }),
   });
   form.show(receipt);
   const status = h('p', { class: 'page-status problem', role: 'alert' });
-  const save = h('button', { type: 'button', class: 'primary', onclick: () => void submit() }, 'Save');
+  const save = h('button', { type: 'button', class: 'primary', onclick: () => void submit() }, icon('check'), 'Save changes');
 
   async function submit(): Promise<void> {
     const fields = form.read();
@@ -146,7 +147,9 @@ export async function editView(id: string): Promise<View> {
   const files = receipt.files.filter((file) => file.kind === 'archive').map((file) => ({ src: fileUrl(file.id), width: file.width, height: file.height }));
   return {
     title: 'Edit receipt',
-    actions: [save],
-    nodes: [h('div', { class: 'body' }, status, form.element, h('button', { type: 'button', class: 'outline', onclick: () => openViewer(files) }, 'View picture'))],
+    barTitle: true,
+    nodes: [h('div', { class: 'body review' }, status,
+      h('div', { class: 'card hero' }, h('div', { class: 'pages' }, pictureTile('View picture', files[0]?.src, () => openViewer(files))), form.total),
+      form.element, h('div', { class: 'save-bar' }, save))],
   };
 }

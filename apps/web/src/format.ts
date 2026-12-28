@@ -70,3 +70,7 @@ export function titleCase(name: string): string {
     return i && SMALL.has(lower) ? lower : lower.replace(/^\p{L}|(?<=[-.])\p{L}/gu, (letter) => letter.toUpperCase());
   }).join(' ');
 }
+
+/** The sign in front of an amount, such as "$". */
+export const currencySign = (currency: string): string =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency }).formatToParts(0).find((part) => part.type === 'currency')?.value ?? '';

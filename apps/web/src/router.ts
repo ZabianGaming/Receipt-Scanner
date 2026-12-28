@@ -6,6 +6,8 @@ import { readCache, writeCache } from './store.ts';
 /** A full-page screen that covers the list. */
 export interface View {
   title: string;
+  /** Shows the title in the top bar, for screens without their own heading. */
+  barTitle?: boolean;
   /** Buttons at the right of the top bar. */
   actions?: Node[];
   nodes: Node[];
@@ -74,7 +76,7 @@ export async function render(): Promise<void> {
   current = view;
   document.title = `${view.title} · Atlas Receipts`;
   page.replaceChildren(
-    h('header', { class: 'bar' }, h('button', { type: 'button', class: 'plain back', onclick: back }, icon('chevron-left'), 'Receipts'), h('span', { class: 'space' }), ...(view.actions ?? [])),
+    h('header', { class: `bar${view.barTitle ? ' titled' : ''}` }, h('button', { type: 'button', class: 'plain back', onclick: back }, icon('chevron-left'), 'Receipts'), view.barTitle ? h('h1', {}, view.title) : h('span', { class: 'space' }), h('div', { class: 'bar-actions' }, ...(view.actions ?? []))),
     ...view.nodes,
   );
   list.hidden = true;

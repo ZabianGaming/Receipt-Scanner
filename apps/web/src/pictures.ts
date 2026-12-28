@@ -1,5 +1,5 @@
 import { openPicture, previewPicture, rotatePicture, type CropBox, type Rotation } from '@receipts/image-processing';
-import { h, iconButton } from './dom.ts';
+import { h, icon, iconButton } from './dom.ts';
 
 function openFull(label: string, className: string, content: (close: () => void) => Node[]): HTMLDialogElement {
   const dialog = h('dialog', { class: `full ${className}`, 'aria-label': label });
@@ -47,6 +47,17 @@ export function openViewer(pictures: (ShownPicture & { sharper?: Promise<ShownPi
   });
   openFull('Receipt picture', '', (close) => [h('div', { class: 'bar' }, enhance, h('span', { class: 'space' }), h('button', { type: 'button', class: 'plain', autofocus: true, onclick: close }, 'Done')), area]);
 }
+
+/** A small picture that opens on the whole screen, once it has a source. */
+export function pictureTile(label: string, src: string | undefined, onclick: () => void): HTMLButtonElement {
+  return h('button', { type: 'button', class: 'page-tile', 'aria-label': label, disabled: !src, onclick },
+    src && h('img', { src, alt: '' }), h('span', { class: 'expand' }, icon('r-expand')));
+}
+
+/** The small picture of the last reviewed receipt, for the screen after saving. */
+let kept: { id: string; blob: Blob } | undefined;
+export const keepPicture = (id: string, blob: Blob): void => void (kept = { id, blob });
+export const keptPicture = (id: string): Blob | undefined => (kept?.id === id ? kept.blob : undefined);
 
 const HANDLES = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]] as const;
 const HANDLE_NAMES = ['Top left', 'Top', 'Top right', 'Right', 'Bottom right', 'Bottom', 'Bottom left', 'Left'];

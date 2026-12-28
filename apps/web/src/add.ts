@@ -1,4 +1,4 @@
-import { choose, h, message, openSheet } from './dom.ts';
+import { byId, choose, h, icon, message, openSheet } from './dom.ts';
 import { newDraft, openFiles } from './import.ts';
 import { changePictures, readWaiting } from './reader.ts';
 import { go } from './router.ts';
@@ -17,6 +17,10 @@ export function connectPicker(input: HTMLInputElement, draftId?: string): HTMLIn
   });
   return input;
 }
+
+/** A button that adds a new receipt. It holds its own file control, see above. */
+export const scanButton = (label: string, className: string): HTMLLabelElement =>
+  h('label', { class: `picker ${className}` }, connectPicker(h('input', { type: 'file', accept: byId<HTMLInputElement>('add').accept, multiple: true })), icon('r-camera'), label);
 
 export async function useFiles(files: File[], draftId?: string): Promise<void> {
   const busy = openSheet('Opening…', () => [h('p', { role: 'status' }, files.length > 1 ? `Opening ${files.length} files` : 'Opening the file')]);
@@ -44,7 +48,10 @@ export async function useFiles(files: File[], draftId?: string): Promise<void> {
     await addDrafts(drafts, images);
     void navigator.storage?.persist?.();
     void readWaiting();
-    if (together) go(`draft=${drafts[0]!.id}`);
+    // From another receipt's screen, the new one takes its place, so going back leads to the list.
+    const replace = !byId('page').hidden;
+    if (together) go(`draft=${drafts[0]!.id}`, { replace });
+    else if (replace) go('', { replace });
   } catch (error) {
     busy.close();
     const full = error instanceof DOMException && error.name === 'QuotaExceededError';

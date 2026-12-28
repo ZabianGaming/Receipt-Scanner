@@ -1,4 +1,4 @@
-import type { Category, MerchantSummary } from '@receipts/api/types';
+import type { Category, MerchantSummary, ReceiptFields } from '@receipts/api/types';
 import { CATEGORY, compactMerchantText, DEFAULT_CATEGORIES, SEED_MERCHANTS } from '@receipts/merchant-profiles';
 import { api } from './api.ts';
 import { choose, h, iconButton, message, openSheet } from './dom.ts';
@@ -22,6 +22,22 @@ export function usualCategory(name: string, merchants: MerchantSummary[]): strin
   const same = (known: string) => compactMerchantText(known) === key;
   const own = merchants.find((m) => [m.name, ...m.aliases].some(same));
   return own ? own.categoryId : (SEED_MERCHANTS.find((m) => [m.canonicalName, ...m.aliases].some(same))?.category ?? null);
+}
+
+const ICONS: Record<string, string> = {
+  [CATEGORY.gas]: 'r-fuel', [CATEGORY.groceries]: 'shopping-cart', [CATEGORY.dining]: 'r-utensils', [CATEGORY.home]: 'house',
+  [CATEGORY.auto]: 'car', [CATEGORY.health]: 'heart', [CATEGORY.shopping]: 'r-bag',
+};
+export const categoryIcon = (id: string | null): string => ICONS[id ?? ''] ?? 'r-tag';
+
+/** The category that these values lead to. Its label says why when it wasn't chosen. */
+export function appliedCategory({ categoryId, fuelMinor, merchant }: Pick<ReceiptFields, 'categoryId' | 'fuelMinor' | 'merchant'>, merchants: MerchantSummary[], categories: Category[]): { id: string | null; label: string } {
+  const nameOf = (id: string) => categories.find((c) => c.id === id)?.name;
+  if (categoryId) return { id: categoryId, label: nameOf(categoryId) ?? 'Unknown category' };
+  if (fuelMinor) return { id: GAS, label: `${nameOf(GAS) ?? 'Gas'} (fuel)` };
+  const usual = usualCategory(merchant, merchants);
+  const name = usual && nameOf(usual);
+  return name ? { id: usual, label: `${name} (usual)` } : { id: null, label: '' };
 }
 
 export function categorySelect(categories: Category[], value: string | null, none: string): HTMLSelectElement {
