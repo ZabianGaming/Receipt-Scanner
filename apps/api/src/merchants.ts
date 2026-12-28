@@ -99,7 +99,7 @@ export async function mergeMerchant(db: Database, id: string, into: string, now:
     db.prepare('UPDATE merchants SET category_id = COALESCE(category_id, (SELECT category_id FROM merchants WHERE id = ?)) WHERE id = ?').bind(id, into),
     db.prepare('UPDATE merchant_aliases SET merchant_id = ? WHERE merchant_id = ?').bind(into, id),
     // A name confirmed for either store is kept.
-    db.prepare('INSERT INTO item_names SELECT ?, item_key, name, suggested, updated_at FROM item_names WHERE merchant_id = ? ON CONFLICT(merchant_id, item_key) DO UPDATE SET name = excluded.name, suggested = excluded.suggested WHERE excluded.suggested < item_names.suggested').bind(into, id),
+    db.prepare('INSERT INTO item_names (merchant_id, item_key, name, suggested, updated_at, product_id, researched) SELECT ?, item_key, name, suggested, updated_at, product_id, researched FROM item_names WHERE merchant_id = ? ON CONFLICT(merchant_id, item_key) DO UPDATE SET name = excluded.name, suggested = excluded.suggested, product_id = excluded.product_id, researched = excluded.researched WHERE (excluded.suggested, excluded.researched) < (item_names.suggested, item_names.researched)').bind(into, id),
     db.prepare('DELETE FROM item_names WHERE merchant_id = ?').bind(id),
     db.prepare('DELETE FROM merchants WHERE id = ?').bind(id),
     aliasStatement(db, into, from.name),

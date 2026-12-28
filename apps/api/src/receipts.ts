@@ -1,5 +1,5 @@
 import { settleCategory } from './categories.ts';
-import { insertItems, ITEMS, learnNames } from './items.ts';
+import { fillNames, insertItems, itemKey, ITEMS, learnNames } from './items.ts';
 import { addAlias, resolveMerchant } from './merchants.ts';
 import { FROM, SUMMARY } from './search.ts';
 import type { Bucket, Database, Env, NewReceipt, ReceiptDetail, ReceiptFields, ReceiptFile, ReceiptItem, SourceInfo, Statement } from './types.ts';
@@ -59,6 +59,7 @@ export async function startReceipt(env: Env, id: string, receipt: NewReceipt, no
   const merchantId = await resolveMerchant(db, receipt.merchant);
   if (merchantId && receipt.alias) await addAlias(db, merchantId, receipt.alias);
   const categoryId = await settleCategory(db, merchantId, receipt);
+  const items = await fillNames(db, merchantId, receipt.items);
   await db.batch([
     db.prepare('DELETE FROM receipt_files WHERE receipt_id = ?').bind(id),
     db.prepare('DELETE FROM receipts WHERE id = ?').bind(id),
@@ -72,7 +73,7 @@ export async function startReceipt(env: Env, id: string, receipt: NewReceipt, no
         id, merchantId, receipt.merchantText, receipt.purchaseDate, receipt.purchaseTime, receipt.currency, receipt.totalMinor, receipt.subtotalMinor,
         receipt.taxMinor, receipt.storeNumber, receipt.address, categoryId, receipt.fuelMinor, receipt.gallonsMilli, receipt.gallonPriceMilli, receipt.notes, receipt.ocrText, JSON.stringify(receipt.recognition), current?.createdAt ?? now, now,
       ),
-    insertItems(db, id, receipt.items),
+    insertItems(db, [{ id, items }]),
     // Receipts split from one scan share its source.
     ...receipt.sources.map((s) =>
       db.prepare('INSERT INTO sources (id, sha256, name, mime, bytes) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING').bind(s.id, s.sha256, s.name, s.mime, s.bytes),
@@ -145,13 +146,15 @@ export async function updateReceipt(
   const [updated] = await db.batch([
     update,
     ...(items && changed
-      ? [db.prepare(`DELETE FROM receipt_items WHERE receipt_id = ? AND EXISTS (${isUpdated})`).bind(id, id, base + 1, now), insertItems(db, id, items, { sql: isUpdated, values: [id, base + 1, now] })]
+      ? [db.prepare(`DELETE FROM receipt_items WHERE receipt_id = ? AND EXISTS (${isUpdated})`).bind(id, id, base + 1, now), insertItems(db, [{ id, items }], { sql: isUpdated, values: [id, base + 1, now] })]
       : []),
   ]);
   const receipt = await getReceipt(db, id);
   if (!receipt) return null;
   if (!updated!.meta.changes) return { conflict: receipt };
-  if (items) await learnNames(db, merchantId, items, now);
+  // An older name that was left alone must not replace a newer one.
+  const isKept = (item: ReceiptItem) => merchantId === current.merchantId && current.items.some((old) => old.name === item.name && !old.suggested && itemKey(old) === itemKey(item));
+  if (items) await learnNames(db, merchantId, items.filter((item) => !isKept(item)), now);
   const changes: Record<string, unknown> = Object.fromEntries(EDITABLE.filter((k) => current[k] !== receipt[k]).map((k) => [k, [current[k], receipt[k]]]));
   if (changed) changes.items = [current.items, receipt.items];
   if (Object.keys(changes).length) await history(db, id, 'edited', changes, now).run();

@@ -1,6 +1,6 @@
 import { refusal } from './access.ts';
 import { GAS, listCategories, removeCategory, saveCategory, setUsualCategory } from './categories.ts';
-import { listPurchases, nameItems } from './items.ts';
+import { listProducts, listPurchases, nameItems } from './items.ts';
 import { listMerchants, mergeMerchant, removeAlias, renameMerchant, type MerchantChange } from './merchants.ts';
 import { completeReceipt, exportPage, getReceipt, purgeReceipt, setDeleted, startReceipt, updateReceipt } from './receipts.ts';
 import { findDuplicates, listReceipts } from './search.ts';
@@ -150,8 +150,10 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
     }
     case 'POST names': {
       const input = await readJson(request);
-      return json(await nameItems(env, readMerchant(input.merchant), readShorthand(input.items), now));
+      return json(await nameItems(env, readMerchant(input.merchant), readShorthand(input.items), input.suggest === true, now));
     }
+    case 'GET products':
+      return json({ products: await listProducts(db) });
     case 'GET files/:id':
       return download(env, id);
     case 'GET duplicates':

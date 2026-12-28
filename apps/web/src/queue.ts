@@ -47,7 +47,7 @@ function toReceipt(draft: Draft, files: PreparedFile[]): NewReceipt {
     merchantText: draft.merchantText,
     ...(draft.alias ? { alias: draft.alias } : {}),
     ocrText: lines.join('\n').slice(0, MAX_TEXT),
-    recognition: draft.recognition,
+    recognition: { ...draft.recognition, ...(draft.itemsCorrected ? { itemsCorrected: true } : {}) },
     sources: [...sources.values()],
     files: files.map(({ pageId, ...file }) => {
       const page = draft.pages.find((p) => p.id === pageId)!;

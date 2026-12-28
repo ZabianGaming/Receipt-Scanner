@@ -7,7 +7,7 @@ import { savedCategories } from './categories.ts';
 import { choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, clock, fullDate, longDate, milliText, today } from './format.ts';
-import { findNames, itemsEditor, itemsList } from './items.ts';
+import { findNames, itemsEditor, itemsList, namesProblem } from './items.ts';
 import { openViewer, pictureTile } from './pictures.ts';
 import { saveFiles } from './save.ts';
 import { back, go, loadMerchants, render, savedMerchants, type View } from './router.ts';
@@ -129,6 +129,12 @@ export async function editView(id: string): Promise<View> {
   }
   const editor = itemsEditor({
     onChange: showItems,
+    async suggest() {
+      const asked = items;
+      const found = await findNames(form.current().merchant, asked, true);
+      if (found) showItems(found.apply(items));
+      return namesProblem(found, asked);
+    },
     find: () => {
       const found = parseReceipt(textToOcrDocument(receipt.ocrText)).items.map(toItem);
       // Shown first, then named.

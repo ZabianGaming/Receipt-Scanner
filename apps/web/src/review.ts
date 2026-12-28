@@ -7,7 +7,7 @@ import { byId, choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, fullDate } from './format.ts';
 import { newDraft } from './import.ts';
-import { findNames, itemsEditor } from './items.ts';
+import { findNames, isCorrected, itemsEditor, namesProblem } from './items.ts';
 import { adjustPicture, keepPicture, openViewer, pictureTile, type ShownPicture } from './pictures.ts';
 import { sendWaiting } from './queue.ts';
 import { changePictures, onProgress, readWaiting } from './reader.ts';
@@ -72,9 +72,17 @@ export async function reviewView(id: string): Promise<View> {
 
   const items = itemsEditor({
     onChange: (changed) => void changeDraft(id, (d) => {
+      if (isCorrected(d.items, changed)) d.itemsCorrected = true;
       d.items = changed;
       d.itemsTyped = true;
     }),
+    async suggest() {
+      const current = await readDraft(id);
+      if (!current) return '';
+      const found = await findNames(current.fields.merchant, current.items, true);
+      if (found) await changeDraft(id, (d) => (d.items = found.apply(d.items)));
+      return namesProblem(found, current.items);
+    },
   });
   /** Stores that were asked about on this screen, so a failure isn't repeated over and over. */
   const asked = new Set<string>();

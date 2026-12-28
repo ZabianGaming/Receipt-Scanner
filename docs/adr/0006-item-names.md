@@ -1,6 +1,6 @@
 # ADR 0006 — Full names for shorthand items
 
-**Status:** accepted 2026-12-28
+**Status:** accepted 2026-12-28. Since ADR 0007, suggestions are only made when asked for.
 
 ## Context
 

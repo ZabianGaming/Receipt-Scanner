@@ -30,4 +30,4 @@ Apply a migration before the code that needs it. Migrations only add things, so 
 
 ## Backup
 
-**Receipts → ⋯ → Export everything** makes one ZIP with every picture as stored, `receipts.csv`, `items.csv`, `archive.jsonl` with complete records, `merchants.json`, `categories.json`, the reading results, and `manifest.json` with the SHA-256 of every file. Importing it again is not built yet. D1 also keeps its own restore points (`npx wrangler d1 time-travel`), but that doesn't cover pictures.
+**Receipts → ⋯ → Export everything** makes one ZIP with every picture as stored, `receipts.csv`, `items.csv`, `products.json`, `archive.jsonl` with complete records, `merchants.json`, `categories.json`, the reading results, and `manifest.json` with the SHA-256 of every file. Importing it again is not built yet. D1 also keeps its own restore points (`npx wrangler d1 time-travel`), but that doesn't cover pictures.

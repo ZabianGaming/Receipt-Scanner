@@ -69,6 +69,20 @@ export interface ReceiptItem {
 
 export type ItemName = Pick<ReceiptItem, 'name' | 'suggested'>;
 
+/** Something that can be bought, whatever a store calls it. */
+export interface Product {
+  id: string;
+  name: string;
+  brand: string;
+  size: string;
+  /** Such as "Paper goods". */
+  type: string;
+  /** Where it was looked up. */
+  source: string;
+  /** `item` is the store's code after a "#", or its shorthand without spaces. */
+  printed: { merchant: string; item: string }[];
+}
+
 /** One time a product was bought. */
 export interface Purchase extends Pick<ReceiptItem, 'quantityMilli' | 'unit' | 'minor'> {
   receiptId: string;

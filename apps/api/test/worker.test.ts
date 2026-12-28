@@ -487,7 +487,7 @@ describe('items', () => {
       return { response: { names: content.split('\n').slice(1).map((row, i) => ({ line: i + 1, name: names[row.replace(/^\d+\. /, '')] ?? '' })) } };
     },
   });
-  const nameThem = async (merchant: string, items: ReceiptItem[]) => (await (await api('POST', 'names', { body: { merchant, items } })).json()) as { names: ({ name: string; suggested: boolean } | null)[]; complete: boolean };
+  const nameThem = async (merchant: string, items: ReceiptItem[], suggest = true) => (await (await api('POST', 'names', { body: { merchant, items, suggest } })).json()) as { names: ({ name: string; suggested: boolean } | null)[]; complete: boolean };
   beforeEach(() => void (asked.length = 0));
 
   test('are saved, edited, exported and searched with their receipt', async () => {
@@ -523,6 +523,15 @@ describe('items', () => {
     expect((await nameThem('Costco', [item('KS ORG EGGS')])).names).toEqual([{ name: 'My Eggs', suggested: false }]);
     // Another store may mean something else.
     expect((await nameThem('Aldi', [item('KS ORG EGGS')])).names).toEqual([null]);
+  });
+
+  test('suggestions are only made when asked for', async () => {
+    env.AI = answer({ SODA: 'Soda' });
+    await save({ merchant: 'Aldi', items: [item('EGGS', { name: 'Eggs' })] });
+    expect(await nameThem('Aldi', [item('EGGS'), item('SODA')], false)).toEqual({ names: [{ name: 'Eggs', suggested: false }, null], complete: true });
+    expect(asked).toEqual([]);
+    await nameThem('Aldi', [item('SODA')]);
+    expect((await nameThem('Aldi', [item('SODA')], false)).names).toEqual([null]);
   });
 
   test('names move along when stores are merged', async () => {

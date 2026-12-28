@@ -1,4 +1,4 @@
-import type { Category, ItemName, MerchantSummary, NewReceipt, Purchase, ReceiptDetail, ReceiptFields, ReceiptItem, ReceiptPage, ReceiptSummary, Spending } from '@receipts/api/types';
+import type { Category, ItemName, MerchantSummary, NewReceipt, Product, Purchase, ReceiptDetail, ReceiptFields, ReceiptItem, ReceiptPage, ReceiptSummary, Spending } from '@receipts/api/types';
 
 export class SignInRequired extends Error {
   constructor() {
@@ -64,6 +64,7 @@ export const api = {
   list: (query: URLSearchParams) => get<ReceiptPage>(`receipts?${query}`),
   receipt: async (id: string) => (await get<{ receipt: ReceiptDetail }>(`receipts/${id}`)).receipt,
   merchants: async () => (await get<{ merchants: MerchantSummary[] }>('merchants')).merchants,
+  products: async () => (await get<{ products: Product[] }>('products')).products,
   categories: async () => (await get<{ categories: Category[] }>('categories')).categories,
   spending: (from: string, to: string) => get<Spending>(`spending?${new URLSearchParams({ from, to })}`),
   duplicates: (query: Record<string, string>) => get<{ sameFile: ReceiptSummary[]; similar: ReceiptSummary[] }>(`duplicates?${new URLSearchParams(query)}`),
@@ -75,9 +76,9 @@ export const api = {
   complete: (id: string) => request('POST', `receipts/${id}/complete`),
   update: async (id: string, base: number, fields: ReceiptFields, items: ReceiptItem[], alias?: string) =>
     ((await (await request('PUT', `receipts/${id}`, { base, ...fields, items, ...(alias ? { alias } : {}) })).json()) as { receipt: ReceiptDetail }).receipt,
-  /** Full names for a store's shorthand. `complete` is false when suggestions weren't available. */
-  names: async (merchant: string, items: ReceiptItem[]) =>
-    (await request('POST', 'names', { merchant, items: items.map(({ text, code }) => ({ text, code })) }, 70_000)).json() as Promise<{ names: (ItemName | null)[]; complete: boolean }>,
+  /** Full names for a store's shorthand that are known. `suggest` adds suggestions, and `complete` is false when those weren't available. */
+  names: async (merchant: string, items: ReceiptItem[], suggest: boolean) =>
+    (await request('POST', 'names', { merchant, items: items.map(({ text, code }) => ({ text, code })), suggest }, 70_000)).json() as Promise<{ names: (ItemName | null)[]; complete: boolean }>,
   purchases: async (id: string, item: number) => (await get<{ purchases: Purchase[] }>(`receipts/${id}/purchases?item=${item}`)).purchases,
   trash: (id: string) => request('DELETE', `receipts/${id}`),
   restore: (id: string) => request('POST', `receipts/${id}/restore`),

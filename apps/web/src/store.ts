@@ -47,6 +47,8 @@ export interface Draft {
   items: ReceiptItem[];
   /** The owner changed the items, so reading leaves them alone. */
   itemsTyped?: boolean;
+  /** More than their names, so they are right as they are. */
+  itemsCorrected?: boolean;
   /** The store that names were looked up for. */
   namedFor?: string;
   /** Why a value should be checked, by field. */

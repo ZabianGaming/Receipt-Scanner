@@ -807,6 +807,12 @@ test('items are read, named once, and found again', async ({ page, server }) => 
   await choose(page, [join(FILES, 'marked.jpg')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await expect(items.locator('summary')).toContainText('2 · $15.98');
+  // Folded away, and without names until they are asked for.
+  await expect(items.locator('.item').first()).toBeHidden();
+  await items.locator('summary').click();
+  await expect(row('718 STORAGE BOX')).toHaveCount(2);
+  await expect(items).not.toContainText('Suggested name');
+  await items.getByRole('button', { name: 'Find names' }).click();
   await expect(row('Storage Box With Lid')).toHaveCount(2);
   await expect(row('Storage Box With Lid').first()).toContainText('Suggested name');
 
@@ -814,7 +820,8 @@ test('items are read, named once, and found again', async ({ page, server }) => 
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText('Printed as “718 STORAGE BOX”');
   await sheet.getByLabel('Name').fill('Big Blue Tote');
-  await sheet.getByRole('button', { name: 'Accept' }).click();
+  await expect(items.getByRole('button', { name: 'Find names' })).toBeHidden();
+  await sheet.getByRole('button', { name: 'Done' }).click();
   // Both lines are the same product.
   await expect(row('Big Blue Tote')).toHaveCount(2);
   await expect(items).not.toContainText('Suggested name');
@@ -833,6 +840,7 @@ test('items are read, named once, and found again', async ({ page, server }) => 
   await expect.poll(async () => (await server.receipts()).count).toBe(1);
   await choose(page, [join(FILES, 'boxed.jpg')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await items.locator('summary').click();
   await expect(row('Big Blue Tote')).toHaveCount(2);
   await expect(items).not.toContainText('Suggested name');
   await save(page);
@@ -856,6 +864,7 @@ test('items can be added, removed and corrected on a saved receipt', async ({ pa
   await expect(page.getByRole('heading', { name: 'Edit receipt' })).toBeVisible();
   const items = page.locator('.items').first();
   await expect(items.locator('.item')).toHaveCount(3);
+  await items.locator('summary').click();
   await items.locator('.item').last().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove item' }).click();
   await items.getByRole('button', { name: 'Add item' }).click();

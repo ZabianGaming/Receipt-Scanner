@@ -78,13 +78,13 @@ function editItem(item: ReceiptItem | null, done: (item: ReceiptItem | null) => 
     };
     return [
       item && h('p', { class: 'usage' }, `Printed as “${item.text}”${item.code && item.code !== item.text ? `, code ${item.code}` : ''}`),
-      item?.suggested && h('p', { class: 'usage' }, 'This name is a suggestion. Once you accept or correct it, it is used on every receipt from this store.'),
+      item?.suggested && h('p', { class: 'usage' }, 'This name is a suggestion.'),
       problem,
       h('form', { class: 'form', novalidate: true, onsubmit: (event: Event) => { event.preventDefault(); save(); } },
         h('label', {}, 'Name', name),
         h('div', { class: 'pair' }, h('label', {}, 'Price', price), h('label', {}, item?.unit ? `Quantity (${item.unit})` : 'Quantity', quantity)),
         h('label', { class: 'check' }, discount, 'Discount or return'),
-        h('button', { type: 'submit', class: 'primary' }, item?.suggested ? 'Accept' : item ? 'Done' : 'Add item')),
+        h('button', { type: 'submit', class: 'primary' }, item ? 'Done' : 'Add item')),
       item && h('button', { type: 'button', class: 'calendar-danger wide remove', onclick: () => { done(null); close(); } }, 'Remove item'),
     ];
   });
@@ -99,10 +99,12 @@ interface EditorOptions {
   onChange: (items: ReceiptItem[]) => void;
   /** Finds the items of a receipt that was saved before they were read. */
   find?: (() => ReceiptItem[]) | undefined;
+  /** Adds suggested names, and says why when it can't. */
+  suggest: () => Promise<string>;
 }
 
 /** The items of a receipt that is being reviewed or edited. */
-export function itemsEditor({ onChange, find }: EditorOptions): ItemsEditor {
+export function itemsEditor({ onChange, find, suggest }: EditorOptions): ItemsEditor {
   let items: ReceiptItem[] = [];
   let currency = 'USD';
   const count = h('span', { class: 'shown' });
@@ -112,7 +114,16 @@ export function itemsEditor({ onChange, find }: EditorOptions): ItemsEditor {
     items = next;
     onChange(next);
   };
-  const accept = h('button', { type: 'button', class: 'outline', onclick: () => change(items.map((item) => ({ ...item, suggested: false }))) });
+  const nameButton = h('button', { type: 'button', class: 'outline', onclick: async () => {
+    nameButton.disabled = true;
+    nameButton.textContent = 'Finding names…';
+    const problem = await suggest();
+    nameButton.disabled = false;
+    nameButton.textContent = 'Find names';
+    if (!problem) return;
+    note.textContent = problem;
+    note.hidden = false;
+  } }, 'Find names');
   const search = h('button', { type: 'button', class: 'outline', onclick: () => {
     const found = find!();
     if (found.length) change(found);
@@ -120,10 +131,9 @@ export function itemsEditor({ onChange, find }: EditorOptions): ItemsEditor {
     note.hidden = false;
   } }, 'Find items');
   const element = h('details', { class: 'card more items' },
-    h('summary', { class: 'field-row' }, icon('list-bullets', 'lead'), h('span', { class: 'name' }, 'Items'), h('span', { class: 'value' }, count, icon('triangle-alert', 'warn')), icon('chevron-right', 'chevron')),
+    h('summary', { class: 'field-row' }, icon('list-bullets', 'lead'), h('span', { class: 'name' }, 'Items'), h('span', { class: 'value' }, count), icon('chevron-right', 'chevron')),
     note, list,
-    h('div', { class: 'item-actions' }, accept, find && search, h('button', { type: 'button', class: 'outline', onclick: () => editItem(null, (item) => item && change([...items, item])) }, icon('plus'), 'Add item')));
-  let opened = false;
+    h('div', { class: 'item-actions' }, nameButton, find && search, h('button', { type: 'button', class: 'outline', onclick: () => editItem(null, (item) => item && change([...items, item])) }, icon('plus'), 'Add item')));
 
   return {
     element,
@@ -133,7 +143,6 @@ export function itemsEditor({ onChange, find }: EditorOptions): ItemsEditor {
       const sum = sumItems(items);
       const expected = expectedSum({ subtotal: fields.subtotalMinor, total: fields.totalMinor, tax: fields.taxMinor });
       const unread = items.filter((item) => item.minor === null).length;
-      const suggested = items.filter((item) => item.suggested).length;
       count.textContent = items.length ? String(items.length) + (sum === null ? '' : ` · ${amountText(sum, currency)}`) : 'None';
       count.toggleAttribute('data-empty', !items.length);
       let text = '';
@@ -141,14 +150,24 @@ export function itemsEditor({ onChange, find }: EditorOptions): ItemsEditor {
       else if (sum !== null && expected !== null && sum !== expected) text = `These add up to ${amountText(sum, currency)}, but the ${fields.subtotalMinor === null ? 'total before tax' : 'subtotal'} is ${amountText(expected, currency)}. An item may be missing or misread.`;
       note.textContent = text;
       note.hidden = !text;
-      element.toggleAttribute('data-doubt', Boolean(text));
       list.replaceChildren(...items.map((item, i) => itemRow(item, currency, () => editItem(item, (edited) => change(edited ? items.map((other, n) => (n === i ? edited : isSame(other, item) && (!other.name || other.suggested) ? { ...other, name: edited.name, suggested: false } : other)) : items.filter((_, n) => n !== i))))));
-      accept.hidden = !suggested;
-      accept.textContent = `Accept ${plural(suggested, 'name')}`;
+      nameButton.hidden = !items.some((item) => !item.name && (item.minor ?? 0) >= 0);
       search.hidden = Boolean(items.length);
-      if (!opened && items.length && items.length <= MOST_OPEN) element.open = opened = true;
     },
   };
+}
+
+/** Whether the owner changed more than names, compared with what was read. */
+export const isCorrected = (before: ReceiptItem[], after: ReceiptItem[]): boolean => {
+  const printed = (items: ReceiptItem[]) => JSON.stringify(items.map(({ text, code, quantityMilli, unit, minor }) => [text, code, quantityMilli, unit, minor]));
+  return printed(before) !== printed(after);
+};
+
+/** Why **Find names** changed nothing, or an empty text. */
+export function namesProblem(found: { apply: (current: ReceiptItem[]) => ReceiptItem[]; complete: boolean } | null, items: ReceiptItem[]): string {
+  if (!found) return 'Names can’t be looked up right now. Check the connection.';
+  if (!found.complete) return 'Suggestions aren’t available right now. Try again later.';
+  return found.apply(items).every((item, i) => item.name === items[i]!.name) ? 'No names were found for these.' : '';
 }
 
 /** Whether two lines are the same product. */
@@ -156,11 +175,11 @@ const isSame = (a: ReceiptItem, b: ReceiptItem) => a.code === b.code && (Boolean
 
 const wantsName = (item: ReceiptItem) => (!item.name || item.suggested) && (item.minor ?? 0) >= 0;
 
-/** Asks for the full names of items that have none, or only a suggested one. Null when there is nothing to ask or no connection. */
-export async function findNames(merchant: string, items: ReceiptItem[]): Promise<{ apply: (current: ReceiptItem[]) => ReceiptItem[]; complete: boolean } | null> {
+/** Looks up the known names of items that have none, or only a suggested one. Null when there is nothing to ask or no connection. */
+export async function findNames(merchant: string, items: ReceiptItem[], suggest = false): Promise<{ apply: (current: ReceiptItem[]) => ReceiptItem[]; complete: boolean } | null> {
   const asked = items.filter(wantsName);
   if (!asked.length || !navigator.onLine) return null;
-  const answer = await api.names(merchant, asked).catch(() => null);
+  const answer = await api.names(merchant, asked, suggest).catch(() => null);
   if (!answer) return null;
   return {
     complete: answer.complete,

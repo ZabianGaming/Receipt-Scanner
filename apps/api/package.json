@@ -6,6 +6,7 @@
   "exports": { ".": "./src/worker.ts", "./types": "./src/types.ts", "./testing": "./test/fakes.ts" },
   "scripts": {
     "test": "vitest run",
+    "cleanup": "node cleanup/run.ts",
     "typecheck": "tsc --noEmit -p .",
     "deploy": "pnpm --filter @receipts/web build && wrangler deploy"
   },
