@@ -37,7 +37,7 @@ function isBox(isDark: (i: number) => boolean, width: number, x0: number, w: num
   }
   const part = dark / (w * h);
   // Without any print it is only a bar, and light from side to side means several lines.
-  return part >= 0.7 && part < 0.97 && full > 0.7 * w && rows.every((count) => count > 0.25 * w);
+  return part >= 0.62 && part < 0.97 && full > 0.7 * w && rows.every((count) => count > 0.25 * w);
 }
 
 /**

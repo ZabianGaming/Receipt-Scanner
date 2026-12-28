@@ -24,6 +24,8 @@ const HEADER_WIDTH = 500;
 const HEADER_SHAPE = 0.6;
 /** Logos are above this part of the width. */
 const LOGO_SHAPE = 0.45;
+/** A few lines on their own are read at this width, then at the next ones for a second opinion. */
+const LINE_WIDTHS = [1000, 1500, 700];
 const LOOK_SIZE = 1024;
 const THUMBNAIL = { width: 160, height: 220 };
 
@@ -167,6 +169,8 @@ export interface ReadingPage {
   strips(): AsyncGenerator<ReadingStrip>;
   /** The top part again, small, for large lettering. Its position and height are those within the page. */
   header(): Promise<{ image: Blob; width: number; height: number; pageHeight: number }>;
+  /** Only the part from `top` to `bottom`, in pixels of the page. Each attempt has another size. */
+  part(top: number, bottom: number, attempt: number): Promise<ReadingStrip>;
 }
 
 export async function preparePage(picture: Picture, crop: CropBox): Promise<ReadingPage> {
@@ -189,6 +193,13 @@ export async function preparePage(picture: Picture, crop: CropBox): Promise<Read
       const small = Math.min(1, HEADER_WIDTH / width);
       const size = { width: Math.round(width * small), height: Math.max(1, Math.round(height * small)) };
       return { image: await draw(0, height, size.width, size.height), ...size, pageHeight: height };
+    },
+    async part(top, bottom, attempt) {
+      const y = Math.max(0, Math.floor(top));
+      const height = Math.max(1, Math.min(pageHeight, Math.ceil(bottom)) - y);
+      const toWidth = LINE_WIDTHS[attempt % LINE_WIDTHS.length]!;
+      const size = { width: toWidth, height: Math.max(1, Math.round((height * toWidth) / width)) };
+      return { image: await draw(y, height, size.width, size.height, (image) => invertBoxes(image, ((LOGO_SHAPE * width - y) * toWidth) / width)), y, ...size };
     },
   };
 }

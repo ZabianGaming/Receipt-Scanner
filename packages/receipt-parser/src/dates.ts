@@ -1,5 +1,5 @@
 import { daysBetween, makePurchaseDate, type LocalTime, type PurchaseDate } from '@receipts/domain';
-import type { Candidate, ReceiptLine } from './lines.ts';
+import { normalizeLineText, type Candidate, type ReceiptLine } from './lines.ts';
 import { containsPhrase, type DateOrder, type DateRules } from './rules.ts';
 
 export interface DateValue {
@@ -57,6 +57,11 @@ function datesOnLine(normalized: string, order: DateOrder): PurchaseDate[] {
     if (d) found.push(d);
   }
   return found;
+}
+
+/** The first date printed on a line, whatever it is the date of. */
+export function dateOn(text: string, order: DateOrder): PurchaseDate | null {
+  return datesOnLine(normalizeLineText(text), order)[0] ?? null;
 }
 
 /** Candidate purchase dates, best first. Never invents a date. */

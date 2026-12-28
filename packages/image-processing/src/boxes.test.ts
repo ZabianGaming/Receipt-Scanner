@@ -27,6 +27,13 @@ describe('white print on a black box', () => {
     for (let row = 140; row < 190; row++) expect(at(out, 250, row)).toBeGreaterThan(200);
   });
 
+  test('is found when a bright photo makes the print wide', () => {
+    const isWide = (x: number, y: number) => x > 210 && x < 430 && x % 13 < (y > 157 && y < 165 ? 7 : 4);
+    const out = invertBoxes(picture((x, y) => (isBox(x, y) && !isWide(x, y) ? 15 : 230)));
+    expect(at(out, 313, 162)).toBe(0);
+    expect(at(out, 320, 162)).toBe(230);
+  });
+
   test.each([
     ['dark print', (x: number, y: number) => isBox(x, y) && x % 13 < 6],
     ['a bar without print', (x: number, y: number) => isBox(x, y)],

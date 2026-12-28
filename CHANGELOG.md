@@ -5,6 +5,7 @@
 ### Fixed
 
 - Totals and dates printed in white on a black box, as on Costco receipts, are read.
+- Dates are read a second time on their own, at another size. Large print below small print, such as the last line of a Costco receipt, used to be garbled, and a 7 could be read as a 1. When no date is found, unclear lines are tried this way too.
 - Slanted logos, such as Costco's, are found more reliably.
 - When a total can't be read, a card charge that equals subtotal plus tax is used without a warning. A date printed twice but read differently is marked to check.
 - A receipt on a speckled or colored surface that is as bright as the paper is found by its lack of color. Only the paper is read, turned upright, so the background is no longer read as text.
