@@ -281,6 +281,24 @@ test('the header, buttons and tabs stay in place', async ({ page }) => {
   expect(await page.evaluate(() => { window.scrollTo(0, 500); return window.scrollY; })).toBe(0);
   await expect(field(page, 'Notes')).toBeInViewport();
 
+  // A finger may only move the part that scrolls, and only while there is more to see. Otherwise iOS moves the whole page.
+  const blocked = (selector: string, down: number) => page.evaluate(([target, by]) => {
+    const element = document.querySelector(target as string)!;
+    const touch = (type: string, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', { value: [{ clientX: 100, clientY: y }] });
+      return element.dispatchEvent(event);
+    };
+    touch('touchstart', 300);
+    return !touch('touchmove', 300 + (by as number));
+  }, [selector, down] as const);
+  for (const part of ['.bar h1', '.save-bar', '.dock']) for (const down of [40, -40]) expect(await blocked(part, down), part).toBe(true);
+  expect(await blocked('.hero', -40)).toBe(true);
+  expect(await blocked('.hero', 40)).toBe(false);
+  await scroller.evaluate((e) => e.scrollTo(0, 0));
+  expect(await blocked('.hero', 40)).toBe(true);
+  expect(await blocked('.hero', -40)).toBe(false);
+
   // Imitates the iPhone's keyboard, which covers the page without making it smaller.
   await field(page, 'Notes').focus();
   await page.evaluate(() => {

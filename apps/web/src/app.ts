@@ -12,6 +12,7 @@ import { readWaiting } from './reader.ts';
 import { reviewView } from './review.ts';
 import { go, startRouter } from './router.ts';
 import { savedView } from './saved.ts';
+import { lockScroll } from './scroll-lock.ts';
 import { spendingView } from './spending.ts';
 import { onDraft, readDrafts } from './store.ts';
 
@@ -19,6 +20,7 @@ const RETRY = 30_000;
 
 const dock = document.querySelector<HTMLElement>('.dock')!;
 fitKeyboard();
+lockScroll();
 
 let signedIn = true;
 let refused = new URLSearchParams(location.search).get('refused');
