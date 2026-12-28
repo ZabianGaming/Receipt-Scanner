@@ -444,6 +444,21 @@ test('a tilted receipt on a speckled counter is found and read, logo included', 
   await expect(field(page, 'Store location')).toHaveValue('1200 Test Pkwy Sample City');
 });
 
+test('a location is recognized after its first receipt', async ({ page, server }) => {
+  await open(page);
+  await choose(page, [join(FILES, 'counter.jpg')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await field(page, 'Merchant').fill('My Grocer');
+  await save(page);
+  await expect(page.locator('#results .row')).toHaveCount(1);
+  await expect.poll(async () => (await server.receipts()).count).toBe(1);
+  await page.waitForLoadState('networkidle');
+  await choose(page, [join(FILES, 'counter.jpg')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await expect(field(page, 'Merchant')).toHaveValue('My Grocer');
+  await expect(page.getByText('You were at this address before.')).toBeVisible();
+});
+
 test('a long receipt is kept in overlapping parts and read once', async ({ page, server }) => {
   await open(page);
   await choose(page, [join(FILES, 'long.jpg')]);

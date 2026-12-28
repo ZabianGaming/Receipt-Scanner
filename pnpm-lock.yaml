@@ -29,6 +29,12 @@ importers:
       '@receipts/merchant-profiles':
         specifier: workspace:*
         version: link:../../packages/merchant-profiles
+      '@receipts/ocr-core':
+        specifier: workspace:*
+        version: link:../../packages/ocr-core
+      '@receipts/receipt-parser':
+        specifier: workspace:*
+        version: link:../../packages/receipt-parser
       jose:
         specifier: 6.3.1
         version: 6.3.1

@@ -74,6 +74,17 @@ describe('applyReading', () => {
     expect(read('RaceWay 0947\n12/22/26\nCOLA 2.19\nTOTAL 2.19').fields).toMatchObject({ fuelMinor: null, categoryId: null });
   });
 
+  test('recognizes a location it knows, and asks when only an address or web address matched', () => {
+    const at = (line: string, places: string[] = []) => read(`~x| i\n${line}\n12/24/26\nMILK 2.00\nTOTAL 2.00`, [{ ...own('Corner Deli'), places }]);
+    expect(at('404-555-0123', ['tel:4045550123'])).toMatchObject({ fields: { merchant: 'Corner Deli' }, doubts: {} });
+    expect(Object.keys(at('1200 TEST PKWY SAMPLE CITY', ['at:1200 TEST PKWY SAMPLE CITY']).doubts)).toEqual(['merchant']);
+    const web = read('~x| i\n12/24/26\nMILK 2.00\nTOTAL 2.00\nTARGET.COM/RETURNS');
+    expect(web.fields.merchant).toBe('Target');
+    expect(web.doubts.merchant).toContain('web address');
+    // The address isn't offered as another name of the store.
+    expect(web.merchantText).not.toContain('TARGET');
+  });
+
   test('keeps a refund negative', () => {
     expect(read('TARGET\n12/24/26\nREFUND\nTOTAL -12.50').fields.totalMinor).toBe(-1250);
   });

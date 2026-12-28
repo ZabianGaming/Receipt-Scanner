@@ -1,4 +1,6 @@
 import { compactMerchantText, SEED_MERCHANTS } from '@receipts/merchant-profiles';
+import { textToOcrDocument } from '@receipts/ocr-core';
+import { assembleLines, placeKeys } from '@receipts/receipt-parser';
 import type { Database, MerchantSummary, Statement } from './types.ts';
 
 /** Spelling-independent form, so "THE HOME DEPOT #0117" and "Home Depot" are one merchant. */
@@ -35,18 +37,36 @@ export async function addAlias(db: Database, merchantId: string, alias: string):
   if (!(await findMerchant(db, alias))) await aliasStatement(db, merchantId, alias).run();
 }
 
+const PLACES_AT_ONCE = 100;
+
+/** Looks up the locations of receipts that don't have them yet. */
+async function findPlaces(db: Database): Promise<void> {
+  const { results } = await db.prepare(`SELECT n, ocr_text AS text FROM receipts WHERE places IS NULL AND status = 'saved' LIMIT ${PLACES_AT_ONCE}`).all<{ n: number; text: string }>();
+  if (!results.length) return;
+  await db.batch(results.map(({ n, text }) => db.prepare('UPDATE receipts SET places = ? WHERE n = ?').bind(JSON.stringify(placeKeys(assembleLines(textToOcrDocument(text)))), n)));
+}
+
 export async function listMerchants(db: Database): Promise<MerchantSummary[]> {
-  const [merchants, aliases] = await Promise.all([
+  await findPlaces(db);
+  const [merchants, aliases, places] = await Promise.all([
     db
       .prepare(
         `SELECT m.id, m.name, m.category_id AS categoryId, COUNT(r.n) AS count, MAX(r.purchase_date) AS lastDate FROM merchants m
          LEFT JOIN receipts r ON r.merchant_id = m.id AND r.status = 'saved' AND r.deleted_at IS NULL
          GROUP BY m.id ORDER BY m.name COLLATE NOCASE, m.id`,
       )
-      .all<Omit<MerchantSummary, 'aliases'>>(),
+      .all<Omit<MerchantSummary, 'aliases' | 'places'>>(),
     db.prepare('SELECT merchant_id AS id, alias FROM merchant_aliases ORDER BY alias').all<{ id: string; alias: string }>(),
+    // A place where the owner used several stores, such as a mall, says nothing.
+    db
+      .prepare(
+        `SELECT MIN(r.merchant_id) AS id, p.value AS place FROM receipts r, json_each(r.places) p
+         WHERE r.status = 'saved' AND r.deleted_at IS NULL AND r.merchant_id IS NOT NULL
+         GROUP BY p.value HAVING COUNT(DISTINCT r.merchant_id) = 1 ORDER BY p.value`,
+      )
+      .all<{ id: string; place: string }>(),
   ]);
-  return merchants.results.map((m) => ({ ...m, aliases: aliases.results.filter((a) => a.id === m.id).map((a) => a.alias) }));
+  return merchants.results.map((m) => ({ ...m, aliases: aliases.results.filter((a) => a.id === m.id).map((a) => a.alias), places: places.results.filter((p) => p.id === m.id).map((p) => p.place) }));
 }
 
 export type MerchantChange = 'done' | 'missing' | 'taken';

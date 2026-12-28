@@ -321,6 +321,21 @@ describe('finding', () => {
 describe('merchants', () => {
   const merchants = async () => ((await (await api('GET', 'merchants')).json()) as { merchants: { id: string; name: string; aliases: string[]; count: number; lastDate: string }[] }).merchants;
 
+  test('locations are remembered with their store, and follow every correction', async () => {
+    const places = async () => Object.fromEntries((await merchants()).map((m) => [m.name, (m as unknown as MerchantSummary).places]));
+    const ocrText = 'x |\n100 Test Rd\nAtlanta, GA 30303\n404-555-0123\nMILK 2.00\nTOTAL 2.00';
+    const keys = ['at:100 TEST 30303', 'tel:4045550123'];
+    const first = await save({ merchant: 'Targe', ocrText });
+    expect(await places()).toEqual({ Targe: keys });
+    await api('PUT', `receipts/${first.id}`, { body: { base: 1, ...FIELDS, merchant: 'Target' } });
+    expect(await places()).toEqual({ Targe: [], Target: keys });
+    // Another store in the same building has its own phone number.
+    const other = await save({ merchant: 'Corner Deli', ocrText: ocrText.replace('0123', '0199') });
+    expect(await places()).toMatchObject({ Target: ['tel:4045550123'], 'Corner Deli': ['tel:4045550199'] });
+    await api('DELETE', `receipts/${other.id}`);
+    expect(await places()).toMatchObject({ Target: keys, 'Corner Deli': [] });
+  });
+
   test('spellings and remembered names group under one merchant', async () => {
     await save();
     await save({ merchant: 'THE HOME DEPOT #0117', alias: 'HD SUPPLY' });

@@ -12,6 +12,8 @@
   "dependencies": {
     "@receipts/domain": "workspace:*",
     "@receipts/merchant-profiles": "workspace:*",
+    "@receipts/ocr-core": "workspace:*",
+    "@receipts/receipt-parser": "workspace:*",
     "jose": "6.3.1"
   },
   "devDependencies": { "wrangler": "4.173.1" }

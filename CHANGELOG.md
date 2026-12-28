@@ -13,6 +13,8 @@
 
 ### Added
 
+- **Known locations:** the phone number and address on a saved receipt are remembered with its store, so the next receipt from there is recognized even when the name can't be read. A corrected, merged or deleted receipt is taken into account at once.
+- A store can be recognized by its web address on the receipt. The name is then marked to check.
 - **Categories:** each store has a usual one, and any receipt can differ. The first choice for a new store is remembered. Add, rename and remove them under **⋯ → Categories**.
 - **Fuel:** gallons and price per gallon are read, and trusted only when they multiply to an amount on the receipt. Fuel counts as Gas, and anything else on the receipt as the store's usual category.
 - **Spending:** totals by category for a month or year. A category shows its stores and receipts. Gas shows gallons, the average price and the cheapest station.

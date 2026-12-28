@@ -88,6 +88,8 @@ export interface MerchantSummary {
   id: string;
   name: string;
   aliases: string[];
+  /** Phone numbers and addresses seen only on its receipts. Missing in copies saved by an earlier version. */
+  places?: string[];
   /** Its usual category. */
   categoryId: string | null;
   count: number;

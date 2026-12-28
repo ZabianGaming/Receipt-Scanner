@@ -1,4 +1,4 @@
-import { containsPhrase, type ReceiptLine } from '@receipts/receipt-parser';
+import { containsPhrase, placeKeys, type ReceiptLine } from '@receipts/receipt-parser';
 import { compactMerchantText, normalizeMerchantText } from './normalize.ts';
 import type { RecognitionProfile } from './schema.ts';
 
@@ -9,12 +9,17 @@ export interface MerchantRecord {
   domains: string[];
   /** ID of its usual category. */
   category?: string;
+  /** Phone numbers and addresses of its known locations, see `placeKeys`. */
+  places?: string[];
 }
 
 export interface MerchantMatch {
   status: 'matched' | 'ambiguous' | 'unknown';
   merchantKey: string | null;
   score: number;
+  /** What gave it away. Anything but a name or phone number is worth a second look. */
+  by: 'name' | 'phone' | 'address' | 'web' | null;
+  /** The printed name, if that was it. */
   rawText: string | null;
   alternatives: { merchantKey: string; score: number }[];
   evidence: string[];
@@ -28,6 +33,9 @@ const SHORT_ALIAS = 4;
 const FUZZY_SIMILARITY = 0.85;
 /** "Thank you for shopping …" is enough by itself, for receipts whose logo can't be read. */
 const THANKED = 4;
+/** A location that was seen on an earlier receipt. A clearly printed name still wins. */
+const KNOWN_PLACE = 4;
+const WEB_ADDRESS = 3;
 const NOISE_CONTEXTS = ['COUPON', 'ACCEPTED', 'GIFT CARD', 'PAID WITH', 'VISIT', 'SURVEY'];
 
 /** Optimal-string-alignment Damerau-Levenshtein distance. */
@@ -65,6 +73,32 @@ function termsFor(m: MerchantRecord, profiles: RecognitionProfile[]): Term[] {
   return [...seen.values()];
 }
 
+/** Reads "WWW.INGLES-MARKETS.COM" as "INGLESMARKETS". Email addresses don't count: they may belong to a parent company. */
+const HOST = /(?<![A-Z0-9@=-])([A-Z0-9]+(?:[=-][A-Z0-9]+)*) ?[.,] ?(?:COM|NET|ORG|US|CA)\b/g;
+const AN_OFFER = ['COUPON', 'GIFT CARD', 'ACCEPTED', 'PAID WITH'];
+
+const hostOf = (domain: string) => domain.toUpperCase().replace(/\.[A-Z]+$/, '').replace(/[^A-Z0-9]/g, '');
+
+/** The only merchant whose web address is on the receipt. With several of them, one may be an advertisement. */
+function webMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): string | null {
+  const hosts = lines
+    .filter((line) => !AN_OFFER.some((phrase) => containsPhrase(line.normalized, phrase)))
+    .flatMap((line) => [...line.normalized.matchAll(HOST)].map((m) => m[1]!.replace(/[=-]/g, '')));
+  const isSame = (host: string, own: string) => host === own || (own.length >= FUZZY_MIN_LENGTH + 2 && similarity(host, own) >= FUZZY_SIMILARITY);
+  const found = merchants.filter((m) => m.domains.some((domain) => hosts.some((host) => isSame(host, hostOf(domain)))));
+  return found.length === 1 ? found[0]!.key : null;
+}
+
+/** The merchant with a location at this phone number or address. */
+function placeMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): { key: string; by: 'phone' | 'address' } | null {
+  const keys = placeKeys(lines);
+  for (const [prefix, by] of [['tel:', 'phone'], ['at:', 'address']] as const) {
+    const found = merchants.filter((m) => m.places?.some((place) => place.startsWith(prefix) && keys.includes(place)));
+    if (found.length === 1) return { key: found[0]!.key, by };
+  }
+  return null;
+}
+
 type LineHit = { kind: 'exact' | 'fuzzy'; term: Term };
 
 function hitOnLine(lineNorm: string, terms: Term[]): LineHit | null {
@@ -88,14 +122,17 @@ function hitOnLine(lineNorm: string, terms: Term[]): LineHit | null {
 /**
  * Scores every merchant against the receipt lines. Exact whole-word alias hits score
  * 2 × headerWeight in the header and 2 elsewhere; fuzzy hits (long aliases only) score
- * half. Lines in payment/coupon/advert context are ignored.
+ * half. Lines in payment/coupon/advert context are ignored. A known location or the store's
+ * web address can also identify it.
  */
 export function matchMerchant(
   lines: ReceiptLine[],
   merchants: MerchantRecord[],
   profiles: RecognitionProfile[],
 ): MerchantMatch {
-  const scored: { merchantKey: string; score: number; rawText: string; evidence: string }[] = [];
+  const scored: { merchantKey: string; score: number; by: NonNullable<MerchantMatch['by']>; rawText: string | null; evidence: string }[] = [];
+  const web = webMerchant(lines, merchants);
+  const place = placeMerchant(lines, merchants);
   for (const m of merchants) {
     const own = profiles.filter((p) => p.merchantKey === m.key);
     const terms = termsFor(m, own);
@@ -113,21 +150,24 @@ export function matchMerchant(
         best = {
           merchantKey: m.key,
           score,
+          by: 'name',
           rawText: line.text.trim(),
           evidence: `${hit.kind} "${hit.term.spaced}" on ${line.region} line ${line.index}`,
         };
       }
     }
+    if (place?.key === m.key && (!best || best.score < KNOWN_PLACE)) best = { merchantKey: m.key, score: KNOWN_PLACE, by: place.by, rawText: null, evidence: `known ${place.by}` };
+    if (web === m.key && (!best || best.score < WEB_ADDRESS)) best = { merchantKey: m.key, score: WEB_ADDRESS, by: 'web', rawText: null, evidence: 'web address' };
     if (best) scored.push(best);
   }
   scored.sort((a, b) => b.score - a.score);
   const [top, runnerUp] = scored;
   const alternatives = scored.map(({ merchantKey, score }) => ({ merchantKey, score }));
   if (!top || top.score < MATCH_THRESHOLD) {
-    return { status: 'unknown', merchantKey: null, score: top?.score ?? 0, rawText: null, alternatives, evidence: scored.map((s) => s.evidence) };
+    return { status: 'unknown', merchantKey: null, by: null, score: top?.score ?? 0, rawText: null, alternatives, evidence: scored.map((s) => s.evidence) };
   }
   if (runnerUp && top.score < LEAD_RATIO * runnerUp.score) {
-    return { status: 'ambiguous', merchantKey: null, score: top.score, rawText: top.rawText, alternatives, evidence: scored.map((s) => s.evidence) };
+    return { status: 'ambiguous', merchantKey: null, by: null, score: top.score, rawText: top.rawText, alternatives, evidence: scored.map((s) => s.evidence) };
   }
-  return { status: 'matched', merchantKey: top.merchantKey, score: top.score, rawText: top.rawText, alternatives, evidence: [top.evidence] };
+  return { status: 'matched', merchantKey: top.merchantKey, by: top.by, score: top.score, rawText: top.rawText, alternatives, evidence: [top.evidence] };
 }

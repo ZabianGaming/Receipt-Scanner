@@ -20,7 +20,7 @@ export function merchantCatalog(own: MerchantSummary[]): MerchantRecord[] {
   return [
     ...own.map((m) => {
       const seed = builtIn.get(compactMerchantText(m.name));
-      return { key: m.id, canonicalName: m.name, aliases: [...m.aliases, ...(seed?.aliases ?? [])], domains: seed?.domains ?? [] };
+      return { key: m.id, canonicalName: m.name, aliases: [...m.aliases, ...(seed?.aliases ?? [])], domains: seed?.domains ?? [], places: m.places ?? [] };
     }),
     ...[...builtIn].filter(([name]) => !taken.has(name)).map(([, seed]) => seed),
   ];
@@ -52,6 +52,8 @@ function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord
   const doubts: Draft['doubts'] = {};
   if (!fields.merchant) doubts.merchant = 'No merchant name was found.';
   else if (!match) doubts.merchant = 'New merchant. Check the spelling.';
+  else if (merchant.by === 'web') doubts.merchant = 'Recognized by a web address. Check the name.';
+  else if (merchant.by === 'address') doubts.merchant = 'You were at this address before. Check the name.';
   if (!fields.purchaseDate) doubts.purchaseDate = 'No date was found.';
   else if (parse.date.confidence === 'low') doubts.purchaseDate = 'Check this date.';
   if (fields.totalMinor === null) doubts.totalMinor = 'No total was found.';
@@ -77,7 +79,7 @@ export function applyReading(draft: Draft, doc: NormalizedOcrDocument, character
     parser: result.parse.parserVersion,
     durationMs: doc.durationMs,
     characterWidth: characterWidth === null ? null : Math.round(characterWidth * 10) / 10,
-    merchant: { status: result.merchant.status, score: result.merchant.score },
+    merchant: { status: result.merchant.status, score: result.merchant.score, by: result.merchant.by },
     read: fields,
   };
 }

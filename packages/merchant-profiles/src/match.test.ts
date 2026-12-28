@@ -40,4 +40,25 @@ describe('matchMerchant', () => {
   test('a body-only mention is not enough', () => {
     expect(match('SHOP\nWALMART GIFT 1.00\nTOTAL 1.00').status).toBe('unknown');
   });
+
+  test.each(['VISIT WWW.HOMEDEPOT.COM/SURVEY', 'at homedepot.com', 'HOMEDEP0T . COM'])('a web address identifies a store whose name is missing: %s', (line) => {
+    expect(match(`~ x |\nITEM 1.00\nTOTAL 1.00\n${line}`)).toMatchObject({ status: 'matched', merchantKey: 'home-depot', by: 'web', rawText: null });
+  });
+  test('web addresses of other companies are ignored', () => {
+    for (const lines of ['GUEST@HOMEDEPOT.COM', 'HOMEDEPOT.COM GIFT CARD COUPON', 'HOMEDEPOT.COM\nWALMART.COM']) {
+      expect(match(`~ x |\nITEM 1.00\nTOTAL 1.00\n${lines}`).status, lines).toBe('unknown');
+    }
+    expect(match('PUBLIX\nITEM 1.00\nTOTAL 1.00\nWALMART.COM').merchantKey).toBe('publix');
+  });
+
+  const places = (own: Record<string, string[]>) => TEST_MERCHANTS.map((m) => ({ ...m, places: own[m.key] ?? [] }));
+  const matchAt = (text: string, own: Record<string, string[]>) => matchMerchant(assembleLines(textToOcrDocument(text)), places(own), []);
+  test('a known phone number or address identifies a store whose name is missing', () => {
+    const known = { publix: ['tel:4045550123', 'at:100 TEST 30303'] };
+    expect(matchAt('~ x |\n(404) 555-0123\nITEM 1.00\nTOTAL 1.00', known)).toMatchObject({ merchantKey: 'publix', by: 'phone' });
+    expect(matchAt('~ x |\n100 Test Rd\nAtlanta, GA 30303\nITEM 1.00\nTOTAL 1.00', known)).toMatchObject({ merchantKey: 'publix', by: 'address' });
+    // The name on the receipt counts more than who was at that address before.
+    expect(matchAt('HOME DEPOT\n(404) 555-0123\nITEM 1.00\nTOTAL 1.00', known)).toMatchObject({ merchantKey: 'home-depot', by: 'name' });
+    expect(matchAt('~ x |\n(404) 555-0123\nITEM 1.00\nTOTAL 1.00', { publix: ['tel:4045550123'], walmart: ['tel:4045550123'] }).status).toBe('unknown');
+  });
 });
