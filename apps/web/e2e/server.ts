@@ -34,17 +34,21 @@ let env = newEnv();
 let signedIn = true;
 /** Makes the next uploads fail, as a bad connection would. */
 let failUploads = 0;
+/** Removes the files of the version that is open, as an update does. */
+let updated = false;
 
 async function respond(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
   if (pathname === '/__test') {
-    const settings = (await request.json()) as { reset?: boolean; signedIn?: boolean; failUploads?: number };
+    const settings = (await request.json()) as { reset?: boolean; signedIn?: boolean; failUploads?: number; updated?: boolean };
     if (settings.reset) env = newEnv();
     signedIn = settings.signedIn ?? true;
     failUploads = settings.failUploads ?? 0;
+    updated = settings.updated ?? false;
     return new Response(null, { status: 204 });
   }
+  if (updated && pathname.startsWith('/receipts/assets/')) return new Response('Not found', { status: 404 });
   if (pathname === '/receipts' || pathname.startsWith('/receipts/')) {
     const isPrivate = pathname.startsWith('/receipts/api/') || pathname === '/receipts/sign-in';
     if (isPrivate && !signedIn) return new Response(null, { status: 302, headers: { Location: 'https://sign-in.example/' } });

@@ -10,7 +10,7 @@ const depot = join(IMAGES, 'home-depot-basic.png');
 const lowes = join(IMAGES, 'lowes-basic.png');
 
 interface Server {
-  set(settings: { reset?: boolean; signedIn?: boolean; failUploads?: number }): Promise<void>;
+  set(settings: { reset?: boolean; signedIn?: boolean; failUploads?: number; updated?: boolean }): Promise<void>;
   receipts(query?: string): Promise<ReceiptPage>;
   receipt(id: string): Promise<ReceiptDetail>;
   file(id: string): Promise<Buffer>;
@@ -723,6 +723,32 @@ test('a receipt that an older version could not find in its picture is read agai
   await expect(field(page, 'Merchant')).toHaveValue(/^fernwood$/i);
   await expect(field(page, 'Total')).toHaveValue('11.62');
   await expect(field(page, 'Notes')).toHaveValue('snacks');
+});
+
+test('a page that was open during an update can still read', async ({ page, server }) => {
+  await open(page);
+  await server.set({ updated: true });
+  await choose(page, [depot]);
+  await expect(field(page, 'Merchant')).toHaveValue('Home Depot', { timeout: 60_000 });
+  await choose(page, [join(FILES, 'scanned.pdf')], 'Scan another');
+  await expect(page.getByText('Close and reopen the app')).toBeVisible();
+});
+
+test('a draft that could not be read is read again the next time', async ({ page }) => {
+  await open(page);
+  const reader = '**/receipts/ocr/tesseract/**';
+  await page.context().route(reader, (route) => route.fulfill({ status: 404 }));
+  await choose(page, [depot]);
+  const failure = page.getByText('You can still fill in the details yourself.');
+  await expect(failure).toBeVisible({ timeout: 60_000 });
+  await openDetails(page);
+  await field(page, 'Notes').fill('paint');
+  await page.waitForTimeout(600);
+  await page.context().unroute(reader);
+  await page.reload();
+  await expect(field(page, 'Merchant')).toHaveValue('Home Depot', { timeout: 60_000 });
+  await expect(field(page, 'Notes')).toHaveValue('paint');
+  await expect(failure).toHaveCount(0);
 });
 
 test('every screen fits a small phone', async ({ page }) => {

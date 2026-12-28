@@ -6,6 +6,7 @@
 
 - A receipt on a speckled or colored surface that is as bright as the paper is found by its lack of color. Only the paper is read, turned upright, so the background is no longer read as text.
 - Drafts that were read by an earlier version are read again from their pictures, not only from the text found back then.
+- Reading no longer fails with "Importing a module script failed" when the app was updated while it was open. Drafts that failed are read again by themselves.
 - A time printed on its own line below the date is read.
 - A store name in a large logo is read separately. It can also come from the "Thank you for shopping" line.
 - Totals printed as "BALANCE" are recognized. When no total can be read, the card charge is suggested, marked to check. A street without state and ZIP is kept.

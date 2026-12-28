@@ -59,9 +59,14 @@ async function drawPicture(width: number, height: number, draw: (canvas: HTMLCan
   }
 }
 
+/** These readers are large, so they are only loaded when needed. By then, an update may have replaced them. */
+function notLoaded(): never {
+  throw new Error(navigator.onLine ? "This file's reader couldn't be loaded. Close and reopen the app, then add the file again." : 'This kind of file needs an internet connection the first time.');
+}
+
 /** Converts an iPhone photo for browsers that can't show it. Safari can, so it never needs this. */
 async function convertHeic(bytes: Uint8Array): Promise<Blob> {
-  const { default: libheif } = await import('libheif-js/wasm-bundle.js');
+  const { default: libheif } = await import('libheif-js/wasm-bundle.js').catch(notLoaded);
   const images = new libheif.HeifDecoder().decode(bytes);
   const [photo] = images;
   if (!photo) throw new Error("This photo can't be opened.");
@@ -81,7 +86,7 @@ async function convertHeic(bytes: Uint8Array): Promise<Blob> {
 }
 
 async function openPdf(bytes: Uint8Array, source: Source): Promise<OpenedPage[]> {
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs').catch(notLoaded);
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).href;
   const base = `/receipts/ocr/pdf/${pdfjs.version}/`;
   const loading = pdfjs.getDocument({

@@ -96,17 +96,25 @@ async function readReceipt(draft: Draft, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Reads the pictures of waiting drafts again after the app learned to read better. Typed values and chosen crops are kept. */
+/** Drafts that failed since the app was opened. They are tried again the next time. */
+const failed = new Set<string>();
+
+/** Reads the pictures of waiting drafts again after reading failed, or the app learned to read better. Typed values and chosen crops are kept. */
 async function repeatOldReadings(): Promise<void> {
   // The text reader may not be on this device yet.
   if (!navigator.onLine) return;
-  const isOld = (d: Draft) => d.state === 'review' && typeof d.recognition.parser === 'string' && d.recognition.reader !== READER_VERSION && d.pages.some((page) => !page.embedded);
+  const isOld = (d: Draft) => d.state === 'review' && !failed.has(d.id) && d.recognition.reader !== READER_VERSION && d.pages.some((page) => !page.embedded);
   for (const { id, pages } of (await readDrafts()).filter(isOld)) {
     // A crop of the whole picture means that the receipt wasn't found.
     const uncropped = new Set<string>();
-    for (const page of pages) {
-      const { width, height } = await openPicture(await readFile(page.imageId), page.rotation);
-      if (page.crop && page.crop.width >= width && page.crop.height >= height) uncropped.add(page.id);
+    try {
+      for (const page of pages) {
+        const { width, height } = await openPicture(await readFile(page.imageId), page.rotation);
+        if (page.crop && page.crop.width >= width && page.crop.height >= height) uncropped.add(page.id);
+      }
+    } catch {
+      failed.add(id);
+      continue;
     }
     await changeDraft(id, (d) => {
       if (!isOld(d)) return;
@@ -152,9 +160,12 @@ export async function readWaiting(): Promise<void> {
         await readReceipt(draft, reading.controller.signal);
       } catch (error) {
         if (error instanceof OcrCancelledError) continue;
+        // Without a connection, it is tried again as soon as there is one.
+        if (navigator.onLine) failed.add(id);
         await changeDraft(id, (d) => {
           if (d.version !== version || d.state !== 'reading') return;
           d.state = 'review';
+          delete d.recognition.reader;
           d.doubts = { picture: `${message(error)} You can still fill in the details yourself.` };
         });
       }

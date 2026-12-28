@@ -8,6 +8,8 @@ import {
   type OcrProgress,
   type PreparedReceiptImage,
 } from '@receipts/ocr-core';
+// Not loaded on demand: an open page would ask for a file that an update has removed.
+import { createWorker } from 'tesseract.js';
 import { mapTesseractPage, type TesseractPageLike } from './map.ts';
 
 export const TESSERACT_ENGINE_ID = 'tesseract';
@@ -41,10 +43,8 @@ export function browserAssetOptions(assetBaseUrl: string): Record<string, unknow
   return { workerPath: `${base}/worker.min.js`, corePath: `${base}/core/`, langPath: `${base}/lang/`, workerBlobURL: false };
 }
 
-const defaultCreateWorker: CreateWorkerFn = async (langs, oem, options) => {
-  const { createWorker } = await import('tesseract.js');
-  return createWorker(langs, oem, options) as unknown as Promise<TesseractWorkerLike>;
-};
+const defaultCreateWorker: CreateWorkerFn = (langs, oem, options) =>
+  createWorker(langs, oem, options) as unknown as Promise<TesseractWorkerLike>;
 
 function progressStage(status: string): OcrProgress['stage'] {
   if (status.includes('recogniz')) return 'recognizing';
