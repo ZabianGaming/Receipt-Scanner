@@ -261,6 +261,39 @@ test('saving leads to a summary, and from there to the receipt or the next one',
   await expect(page.locator('#results .row')).toHaveCount(2);
 });
 
+test('the header, buttons and tabs stay in place', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await open(page);
+  await choose(page, [depot]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await openDetails(page);
+  const parts = page.locator('.bar, .save-bar, .dock');
+  const places = () => parts.evaluateAll((all) => all.map((e) => { const { top, bottom } = e.getBoundingClientRect(); return [top, bottom]; }));
+  const before = await places();
+  expect(before).toHaveLength(3);
+  expect(before[0]![0]).toBe(0);
+  expect(before[1]![1]).toBe(before[2]![0]);
+  expect(before[2]![1]).toBe(600);
+  const scroller = page.locator('#page .page-scroll');
+  await scroller.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  expect(await scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(200);
+  expect(await places()).toEqual(before);
+  expect(await page.evaluate(() => { window.scrollTo(0, 500); return window.scrollY; })).toBe(0);
+  await expect(field(page, 'Notes')).toBeInViewport();
+
+  // Imitates the iPhone's keyboard, which covers the page without making it smaller.
+  await field(page, 'Notes').focus();
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, value: 300 });
+    visualViewport!.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('.save-bar')).toBeHidden();
+  expect((await page.locator('.bar').boundingBox())!.y).toBe(0);
+  const notes = (await field(page, 'Notes').boundingBox())!;
+  expect(notes.y).toBeGreaterThan(50);
+  expect(notes.y + notes.height).toBeLessThanOrEqual(300);
+});
+
 test('a remembered name is used for the next receipt', async ({ page, server }) => {
   await open(page);
   await choose(page, [join(IMAGES, 'unknown-deli.png')]);
@@ -624,7 +657,7 @@ test('every screen fits a small phone', async ({ page }) => {
   await open(page);
   await add(page, depot);
   const fits = async (name: string) => {
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name).toBe(true);
+    expect(await page.locator('.page-scroll:visible, .bar:visible, .save-bar:visible, .page-header:visible').evaluateAll((all) => all.length > 0 && all.every((e) => e.scrollWidth <= e.clientWidth)), name).toBe(true);
   };
   await fits('list');
   await choose(page, [join(IMAGES, 'unknown-deli.png')]);
@@ -650,6 +683,8 @@ test('every screen fits a small phone', async ({ page }) => {
   await openDetails(page);
   await fits('edit');
   for (const name of ['merchants', 'categories', 'settings', 'trash', 'spending&period=2026-12', 'spending&period=2026', 'spending&period=2026-12&category=00000000-0000-4000-8000-000000000004']) {
+    // Leaving while something loads counts as an error in WebKit.
+    await page.waitForLoadState('networkidle');
     await page.goto(`/receipts/?page=${name}`);
     await expect(page.locator('#page h1')).toBeVisible();
     await fits(name);

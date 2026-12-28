@@ -4,6 +4,7 @@ import { onSignIn } from './api.ts';
 import { categoriesView } from './categories.ts';
 import { detailView, editView } from './detail.ts';
 import { byId, message } from './dom.ts';
+import { fitKeyboard } from './keyboard.ts';
 import { refreshList, refreshMerchants, showList, shownPeriod, startList } from './list.ts';
 import { merchantsView, settingsView, trashView } from './manage.ts';
 import { onSaved, sendWaiting } from './queue.ts';
@@ -17,9 +18,7 @@ import { onDraft, readDrafts } from './store.ts';
 const RETRY = 30_000;
 
 const dock = document.querySelector<HTMLElement>('.dock')!;
-const reserveDock = () => document.documentElement.style.setProperty('--dock-height', `${dock.offsetHeight}px`);
-reserveDock();
-new ResizeObserver(reserveDock).observe(dock);
+fitKeyboard();
 
 let signedIn = true;
 let refused = new URLSearchParams(location.search).get('refused');
@@ -77,7 +76,7 @@ byId('open-settings').addEventListener('click', () => go('page=settings'));
 byId('receipts-link').addEventListener('click', (event) => {
   event.preventDefault();
   if (location.search) go('');
-  else window.scrollTo({ top: 0, behavior: 'smooth' });
+  else byId('list-scroll').scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 // On a computer, receipts can be dropped anywhere on the list.

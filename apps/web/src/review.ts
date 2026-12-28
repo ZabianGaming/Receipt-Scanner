@@ -267,7 +267,8 @@ export async function reviewView(id: string): Promise<View> {
     title: 'Review receipt',
     barTitle: true,
     actions: [iconButton('ellipsis', 'More', () => void openMenu().catch((error) => alert(message(error))))],
-    nodes: [h('div', { class: 'body review' }, progressSteps, hero, reading, notices, form.banner, form.element, h('div', { class: 'save-bar' }, scanButton('Scan another', 'outline'), save))],
+    nodes: [h('div', { class: 'body review' }, progressSteps, hero, reading, notices, form.banner, form.element)],
+    footer: h('div', { class: 'save-bar' }, scanButton('Scan another', 'outline'), save),
     leave: () => cleanups.forEach((cleanup) => cleanup()),
   };
 }

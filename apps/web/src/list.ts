@@ -267,6 +267,6 @@ export function startList(): void {
   });
   new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting)) void loadMore();
-  }, { rootMargin: '800px' }).observe(byId('more'));
+  }, { root: byId('list-scroll'), rootMargin: '800px' }).observe(byId('more'));
   onDraft(() => void renderWaiting());
 }

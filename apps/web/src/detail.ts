@@ -150,6 +150,7 @@ export async function editView(id: string): Promise<View> {
     barTitle: true,
     nodes: [h('div', { class: 'body review' }, status,
       h('div', { class: 'card hero' }, h('div', { class: 'pages' }, pictureTile('View picture', files[0]?.src, () => openViewer(files))), form.total),
-      form.element, h('div', { class: 'save-bar' }, save))],
+      form.element)],
+    footer: h('div', { class: 'save-bar' }, save),
   };
 }

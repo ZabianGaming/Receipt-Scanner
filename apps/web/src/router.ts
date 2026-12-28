@@ -11,6 +11,8 @@ export interface View {
   /** Buttons at the right of the top bar. */
   actions?: Node[];
   nodes: Node[];
+  /** Buttons that stay above the tabs while the rest scrolls. */
+  footer?: Node;
   /** Called when the screen is left. */
   leave?: () => void;
 }
@@ -28,7 +30,7 @@ const query = () => new URLSearchParams(location.search);
 
 /** Opens an address within Receipts, such as "receipt=…". An empty one is the list. */
 export function go(search: string, { replace = false } = {}): void {
-  if (byId('page').hidden) listScroll = window.scrollY;
+  if (byId('page').hidden) listScroll = byId('list-scroll').scrollTop;
   if (!replace) depth += 1;
   history[replace ? 'replaceState' : 'pushState']({ depth }, '', '/receipts/' + (search ? '?' + search : ''));
   void render();
@@ -56,12 +58,12 @@ export async function render(): Promise<void> {
     document.title = 'Atlas Receipts';
     showList(query());
     if (returning) {
-      window.scrollTo(0, listScroll);
+      byId('list-scroll').scrollTop = listScroll;
       byId('list-title').focus({ preventScroll: true });
     }
     return;
   }
-  if (!list.hidden) listScroll ||= window.scrollY;
+  if (!list.hidden) listScroll ||= byId('list-scroll').scrollTop;
   let view: View;
   try {
     view = await opening;
@@ -77,12 +79,12 @@ export async function render(): Promise<void> {
   document.title = `${view.title} · Atlas Receipts`;
   page.replaceChildren(
     h('header', { class: `bar${view.barTitle ? ' titled' : ''}` }, h('button', { type: 'button', class: 'plain back', onclick: back }, icon('chevron-left'), 'Receipts'), view.barTitle ? h('h1', {}, view.title) : h('span', { class: 'space' }), h('div', { class: 'bar-actions' }, ...(view.actions ?? []))),
-    ...view.nodes,
+    h('div', { class: 'page-scroll' }, ...view.nodes),
+    ...(view.footer ? [view.footer] : []),
   );
   list.hidden = true;
   page.hidden = false;
   page.setAttribute('aria-label', view.title);
-  window.scrollTo(0, 0);
   page.focus({ preventScroll: true });
 }
 
