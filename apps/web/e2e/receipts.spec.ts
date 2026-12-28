@@ -431,6 +431,19 @@ test('a sideways photo can be turned and cropped', async ({ page, server }) => {
   expect(archive.width).toBeGreaterThan(archive.height!);
 });
 
+test('a tilted receipt on a speckled counter is found and read, logo included', async ({ page }) => {
+  await open(page);
+  await choose(page, [join(FILES, 'counter.jpg')]);
+  await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
+  await expect(field(page, 'Merchant')).toHaveValue(/^fernwood$/i);
+  await expect(field(page, 'Total')).toHaveValue('11.62');
+  await expect(field(page, 'Date')).toHaveValue('2026-12-26');
+  await openDetails(page);
+  await expect(field(page, 'Tax')).toHaveValue('0.34');
+  await expect(field(page, 'Store number')).toHaveValue('512');
+  await expect(field(page, 'Store location')).toHaveValue('1200 Test Pkwy Sample City');
+});
+
 test('a long receipt is kept in overlapping parts and read once', async ({ page, server }) => {
   await open(page);
   await choose(page, [join(FILES, 'long.jpg')]);

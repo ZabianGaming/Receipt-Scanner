@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- A receipt on a speckled or colored surface that is as bright as the paper is found by its lack of color. Only the paper is read, turned upright, so the background is no longer read as text.
+- A store name in a large logo is read separately. It can also come from the "Thank you for shopping" line.
+- Totals printed as "BALANCE" are recognized. When no total can be read, the card charge is suggested, marked to check. A street without state and ZIP is kept.
+- Ingles and eleven other grocery stores are recognized from the first receipt.
 - **Take photo** and **Choose files** did nothing on the iPhone. Adding now uses a native file control.
 - Tapping a new receipt's picture opens it at once. It used to wait for the full photo and flash white.
 

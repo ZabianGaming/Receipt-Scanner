@@ -1,7 +1,7 @@
 import type { MerchantSummary } from '@receipts/api/types';
 import type { NormalizedOcrDocument, OcrPage } from '@receipts/domain';
-import { lookAtPicture, openPicture, readingStrips } from '@receipts/image-processing';
-import { joinPages, joinStrips, medianCharWidth, OcrCancelledError, type OcrEngine, type StripText } from '@receipts/ocr-core';
+import { lookAtPicture, openPicture, preparePage } from '@receipts/image-processing';
+import { addHeader, joinPages, joinStrips, medianCharWidth, OcrCancelledError, type OcrEngine, type StripText } from '@receipts/ocr-core';
 import { browserAssetOptions, createTesseractEngine, TESSERACT_JS_VERSION } from '@receipts/ocr-tesseract';
 import { message } from './dom.ts';
 import { PARSER_VERSION } from '@receipts/receipt-parser';
@@ -44,25 +44,26 @@ interface PageReading {
   characterWidth: number | null;
 }
 
-async function readPage(id: string, page: DraftPage, step: string, signal: AbortSignal): Promise<PageReading> {
-  if (page.embedded) return { text: page.embedded, docs: [], characterWidth: null };
+async function readPage(id: string, draftPage: DraftPage, step: string, signal: AbortSignal): Promise<PageReading> {
+  if (draftPage.embedded) return { text: draftPage.embedded, docs: [], characterWidth: null };
   tell({ id, text: `${step}Preparing the text reader…`, part: null });
   const reader = await startEngine();
-  const picture = await openPicture(await readFile(page.imageId), page.rotation);
-  const crop = page.crop ?? { x: 0, y: 0, width: picture.width, height: picture.height };
+  const picture = await openPicture(await readFile(draftPage.imageId), draftPage.rotation);
+  const crop = draftPage.crop ?? { x: 0, y: 0, width: picture.width, height: picture.height };
+  const page = await preparePage(picture, crop);
   const strips: StripText[] = [];
-  let size = { width: 1, height: 1, scale: 1 };
-  for await (const { image, y, width, height, page: whole } of readingStrips(picture, crop)) {
-    size = whole;
+  for await (const { image, y, width, height } of page.strips()) {
     const onProgress = ({ stage, progress }: { stage: string; progress: number }) => {
-      if (stage === 'recognizing') tell({ id, text: `${step}Reading the receipt…`, part: Math.min(1, (y + progress * height) / whole.height) });
+      if (stage === 'recognizing') tell({ id, text: `${step}Reading the receipt…`, part: Math.min(1, (y + progress * height) / page.height) });
     };
     strips.push({ doc: await reader.recognize({ pageIndex: 0, width, height, data: image }, { signal, onProgress }), y, height });
   }
-  const text = joinStrips(strips, size.width, size.height, 0);
+  const top = await page.header();
+  const header = await reader.recognize({ pageIndex: 0, width: top.width, height: top.height, data: top.image }, { signal });
+  const text = addHeader(joinStrips(strips, page.width, page.height, 0), header, top.pageHeight);
   const docs = strips.map((strip) => strip.doc);
   const width = medianCharWidth(joinPages([text], docs));
-  return { text, docs, characterWidth: width && width / size.scale };
+  return { text, docs, characterWidth: width && width / page.scale };
 }
 
 async function readReceipt(draft: Draft, signal: AbortSignal): Promise<void> {

@@ -26,6 +26,8 @@ const LEAD_RATIO = 1.5;
 const FUZZY_MIN_LENGTH = 6;
 const SHORT_ALIAS = 4;
 const FUZZY_SIMILARITY = 0.85;
+/** "Thank you for shopping …" is enough by itself, for receipts whose logo can't be read. */
+const THANKED = 4;
 const NOISE_CONTEXTS = ['COUPON', 'ACCEPTED', 'GIFT CARD', 'PAID WITH', 'VISIT', 'SURVEY'];
 
 /** Optimal-string-alignment Damerau-Levenshtein distance. */
@@ -105,7 +107,7 @@ export function matchMerchant(
       const hit = hitOnLine(normalizeMerchantText(line.text), terms);
       if (!hit) continue;
       if (hit.term.compact.length < SHORT_ALIAS && hit.kind !== 'exact') continue;
-      const base = line.region === 'header' ? 2 * headerWeight : 2;
+      const base = line.region === 'header' ? 2 * headerWeight : containsPhrase(line.normalized, 'THANK YOU FOR SHOPPING') ? THANKED : 2;
       const score = hit.kind === 'exact' ? base : base / 2;
       if (!best || score > best.score) {
         best = {

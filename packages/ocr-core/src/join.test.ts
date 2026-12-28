@@ -1,6 +1,6 @@
 import type { NormalizedOcrDocument } from '@receipts/domain';
 import { describe, expect, test } from 'vitest';
-import { joinPages, joinStrips } from './join.ts';
+import { addHeader, joinPages, joinStrips } from './join.ts';
 import { validateOcrDocument } from './validate.ts';
 
 /** A strip document with lines centered at the given pixels of a 100 px tall strip. */
@@ -46,4 +46,23 @@ test('joinPages makes one valid document', () => {
   expect(joined).toMatchObject({ text: 'A\nB', durationMs: 10, warnings: ['low OCR confidence'], pages: [{ index: 0 }, { index: 1 }] });
   expect(validateOcrDocument(joined)).toEqual([]);
   expect(validateOcrDocument(joinPages([], []))).toEqual([]);
+});
+
+describe('addHeader', () => {
+  const sure = (doc: NormalizedOcrDocument, confidence: number) => ({ ...doc, pages: doc.pages.map((p) => ({ ...p, lines: p.lines.map((line) => ({ ...line, confidence })) })) });
+  /** A page of 100 px whose top half was read again. */
+  const page = { ...sure(strip([['zz|', 10], ['x ;', 14]]), 0.2).pages[0]! };
+  page.lines = [...page.lines, ...sure(strip([['STORE #1', 30], ['TOTAL 5.00', 80]]), 0.9).pages[0]!.lines];
+  const texts = (header: NormalizedOcrDocument) => addHeader(page, header, 50).lines.map((line) => line.text);
+
+  test('puts a logo in place of what was misread there', () => {
+    const added = addHeader(page, sure(strip([['fernwood', 24], ['ST0RE #1', 60]]), 0.9), 50);
+    expect(added.lines.map((line) => line.text)).toEqual(['zz|', 'fernwood', 'STORE #1', 'TOTAL 5.00']);
+    expect(added.lines.find((line) => line.text === 'fernwood')!.bbox!.y0).toBeCloseTo(0.11, 5);
+  });
+
+  test('ignores doubtful and very short text', () => {
+    expect(texts(sure(strip([['fernwood', 24]]), 0.5))).toEqual(page.lines.map((line) => line.text));
+    expect(texts(sure(strip([['i.', 24]]), 0.95))).toEqual(page.lines.map((line) => line.text));
+  });
 });

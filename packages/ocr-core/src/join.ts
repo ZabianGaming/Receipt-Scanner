@@ -34,6 +34,37 @@ export function joinStrips(strips: StripText[], width: number, height: number, i
   return { index, width, height, lines };
 }
 
+const SURE = 0.75;
+
+/**
+ * Adds large lettering, such as a logo, that was only readable in a second reading of the top of
+ * the page. `height` is that part's height in pixels of the page. Lines that were read well before are kept.
+ */
+export function addHeader(page: OcrPage, header: NormalizedOcrDocument, height: number): OcrPage {
+  const part = height / page.height;
+  const toPage = <T extends { bbox?: OcrLine['bbox'] }>(item: T): T =>
+    item.bbox ? { ...item, bbox: { ...item.bbox, y0: round(item.bbox.y0 * part), y1: round(item.bbox.y1 * part) } } : item;
+  const overlaps = (a: OcrLine, b: OcrLine) => {
+    if (!a.bbox || !b.bbox) return false;
+    const shared = Math.min(a.bbox.y1, b.bbox.y1) - Math.max(a.bbox.y0, b.bbox.y0);
+    return shared > 0.5 * Math.min(a.bbox.y1 - a.bbox.y0, b.bbox.y1 - b.bbox.y0);
+  };
+  const isSure = (line: OcrLine) => (line.confidence ?? 0) >= SURE;
+  const added = header.pages
+    .flatMap((p) => p.lines)
+    .filter((line) => line.bbox && isSure(line) && (line.text.match(/\p{L}/gu) ?? []).length >= 3)
+    .map((line) => ({ ...toPage(line), words: line.words.map(toPage) }))
+    .filter((line) => !page.lines.some((known) => isSure(known) && overlaps(line, known)));
+  if (!added.length) return page;
+  const kept = page.lines.filter((line) => !added.some((better) => overlaps(line, better)));
+  const lines = [...kept];
+  for (const line of added) {
+    const next = lines.findIndex((other) => other.bbox && other.bbox.y0 > line.bbox!.y0);
+    lines.splice(next < 0 ? lines.length : next, 0, line);
+  }
+  return { ...page, lines };
+}
+
 /** One document for a receipt photographed in several pictures. */
 export function joinPages(pages: OcrPage[], docs: NormalizedOcrDocument[]): NormalizedOcrDocument {
   const first = docs[0];

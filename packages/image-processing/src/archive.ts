@@ -1,3 +1,4 @@
+import { areasOf, blur, findSheet, otsu, shapeOf, solidity, type CellBox, type Point } from './paper.ts';
 import type { RasterImage } from './raster.ts';
 
 /**
@@ -39,16 +40,29 @@ export interface CropBox {
 const DETECT_LONG_SIDE = 256;
 /** Minimum brightness gap between paper and background for a confident detection. */
 const MIN_CONTRAST = 40;
+/** Bright paper is at least this solid. Print, folds and a finger over the edge take some away. */
+const SHEET_SOLIDITY = 0.8;
+/** Least difference in color between paper and background, of 255. */
+const MIN_COLOR_GAP = 14;
 /** Bright regions smaller than this fraction of the frame are ignored as specks. */
 const MIN_REGION = 0.01;
 /** A detected area wider and taller than this fraction of the frame is not worth cropping. */
 const NO_CROP_FRACTION = 0.9;
 
-function downsampleLuma(img: RasterImage): { w: number; h: number; step: number; luma: Float32Array } {
+interface Cells {
+  w: number;
+  h: number;
+  step: number;
+  luma: Float32Array;
+  /** How colorless each cell is, 0 to 255. Paper is close to white or gray, even in warm light. */
+  plain: Float32Array;
+}
+
+function downsample(img: RasterImage): Cells {
   const step = Math.max(1, Math.ceil(Math.max(img.width, img.height) / DETECT_LONG_SIDE));
   const w = Math.ceil(img.width / step);
   const h = Math.ceil(img.height / step);
-  const luma = new Float32Array(w * h);
+  const sums = { red: new Float32Array(w * h), blue: new Float32Array(w * h), luma: new Float32Array(w * h) };
   const count = new Uint32Array(w * h);
   const d = img.data;
   for (let y = 0; y < img.height; y++) {
@@ -56,82 +70,22 @@ function downsampleLuma(img: RasterImage): { w: number; h: number; step: number;
     for (let x = 0; x < img.width; x++) {
       const i = (y * img.width + x) * 4;
       const cell = row + Math.floor(x / step);
-      luma[cell]! += 0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!;
+      sums.luma[cell]! += 0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!;
+      sums.red[cell]! += d[i]!;
+      sums.blue[cell]! += d[i + 2]!;
       count[cell]! += 1;
     }
   }
-  for (let c = 0; c < luma.length; c++) luma[c]! /= count[c]!;
-  return { w, h, step, luma };
+  const mean = (sum: Float32Array) => sum.map((v, c) => v / count[c]!);
+  const luma = mean(sums.luma);
+  const plain = sums.red.map((red, c) => 255 - Math.min(255, (Math.abs(red - sums.blue[c]!) / count[c]! / Math.max(32, luma[c]!)) * 255));
+  return { w, h, step, luma, plain };
 }
 
-/** Otsu threshold plus the mean brightness of the dark and light classes. */
-function otsu(values: Float32Array): { threshold: number; darkMean: number; lightMean: number } {
-  const hist = new Float64Array(256);
-  for (const v of values) hist[Math.min(255, Math.round(v))]! += 1;
-  const n = values.length;
-  let sumAll = 0;
-  for (let v = 0; v < 256; v++) sumAll += v * hist[v]!;
-  let sumB = 0;
-  let wB = 0;
-  let best = -1;
-  let result = { threshold: 127, darkMean: 0, lightMean: 0 };
-  for (let t = 0; t < 256; t++) {
-    wB += hist[t]!;
-    if (wB === 0) continue;
-    const wF = n - wB;
-    if (wF === 0) break;
-    sumB += t * hist[t]!;
-    const mB = sumB / wB;
-    const mF = (sumAll - sumB) / wF;
-    const between = wB * wF * (mB - mF) ** 2;
-    if (between > best) {
-      best = between;
-      result = { threshold: t, darkMean: mB, lightMean: mF };
-    }
-  }
-  return result;
-}
-
-interface CellBox {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
-/** Bounding boxes of every sizeable area brighter than the background, in detection cells. */
-function brightAreas({ w, h, luma }: ReturnType<typeof downsampleLuma>, threshold: number): CellBox[] {
-  const mask = new Uint8Array(w * h);
-  for (let c = 0; c < mask.length; c++) mask[c] = luma[c]! > threshold ? 1 : 0;
-  const areas: CellBox[] = [];
-  const seen = new Uint8Array(w * h);
-  const stack: number[] = [];
-  for (let start = 0; start < mask.length; start++) {
-    if (!mask[start] || seen[start]) continue;
-    let area = 0;
-    const box = { x0: w, y0: h, x1: -1, y1: -1 };
-    seen[start] = 1;
-    stack.push(start);
-    while (stack.length) {
-      const c = stack.pop()!;
-      const x = c % w;
-      const y = (c - x) / w;
-      area += 1;
-      if (x < box.x0) box.x0 = x;
-      if (x > box.x1) box.x1 = x;
-      if (y < box.y0) box.y0 = y;
-      if (y > box.y1) box.y1 = y;
-      const next = [x > 0 ? c - 1 : -1, x < w - 1 ? c + 1 : -1, y > 0 ? c - w : -1, y < h - 1 ? c + w : -1];
-      for (const nb of next) {
-        if (nb >= 0 && mask[nb] && !seen[nb]) {
-          seen[nb] = 1;
-          stack.push(nb);
-        }
-      }
-    }
-    if (area >= MIN_REGION * w * h) areas.push(box);
-  }
-  return areas;
+/** Every sizeable area brighter than the background. `solid` means that all of them have the shape of a sheet. */
+function brightAreas({ w, h, luma }: Cells, threshold: number): { boxes: CellBox[]; solid: boolean } {
+  const areas = areasOf(Uint8Array.from(luma, (v) => (v > threshold ? 1 : 0)), w, h, MIN_REGION * w * h);
+  return { boxes: areas.map((area) => area.box), solid: areas.every((area) => solidity(area, w) >= SHEET_SOLIDITY) };
 }
 
 const union = (a: CellBox, b: CellBox): CellBox => ({
@@ -141,21 +95,67 @@ const union = (a: CellBox, b: CellBox): CellBox => ({
   y1: Math.max(a.y1, b.y1),
 });
 
+const fillsFrame = (box: CellBox, { w, h }: Cells) => box.x1 - box.x0 + 1 >= NO_CROP_FRACTION * w && box.y1 - box.y0 + 1 >= NO_CROP_FRACTION * h;
+
+const findColorless = ({ w, h, plain }: Cells) => findSheet(blur({ w, h, values: plain }, 2), MIN_COLOR_GAP);
+
+export interface PaperShape {
+  outline: Point[];
+  /** How far it is turned, in radians. */
+  tilt: number;
+  /** Brightness of blank paper, 0 to 255. */
+  tone: number;
+}
+
+/** The share of two boxes that they have in common. */
+function overlap(a: CropBox, b: CropBox): number {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  if (width <= 0 || height <= 0) return 0;
+  return (width * height) / (a.width * a.height + b.width * b.height - width * height);
+}
+const SAME_BOX = 0.75;
+
+/** The exact shape of the sheet in `crop`, to read it without its surroundings. Null when that isn't certain, or when the crop is another part. */
+export function findPaperShape(img: RasterImage, crop: CropBox): PaperShape | null {
+  const cells = downsample(img);
+  const { w, h, step, luma } = cells;
+  const [sheet] = [findSheet({ w, h, values: luma }, MIN_CONTRAST), findColorless(cells)]
+    .filter((found) => found !== null)
+    .map((area) => ({ area, match: overlap(padBox(toPixels(area.box, step, img), img.width, img.height), crop) }))
+    .filter(({ match }) => match >= SAME_BOX)
+    .sort((a, b) => b.match - a.match)
+    .map(({ area }) => area);
+  if (!sheet || fillsFrame(sheet.box, cells)) return null;
+  const { outline, tilt } = shapeOf(sheet, w, h);
+  const tones = sheet.cells.map((c) => luma[c]!).sort((a, b) => a - b);
+  return {
+    outline: outline.map(([x, y]) => [x * step, y * step]),
+    tilt,
+    tone: tones[Math.floor(tones.length * 0.75)]!,
+  };
+}
+
 /**
  * Finds the paper in a photo or scan: the bounding box of every sizeable region brighter
- * than the background. Several receipts on one scan are all included. Returns null when
+ * than the background. Several receipts on one scan are all included. When brightness gives no
+ * clean shape, the paper is told apart by its lack of color. Returns null when
  * the paper can't be told from the background, or already fills the frame; callers then
  * keep the full image rather than risk cutting content off.
  */
 export function findReceiptBounds(img: RasterImage): { box: CropBox; confidence: number } | null {
-  const cells = downsampleLuma(img);
-  const { threshold, darkMean, lightMean } = otsu(cells.luma);
-  if (lightMean - darkMean < MIN_CONTRAST) return null;
-  const areas = brightAreas(cells, threshold);
-  if (!areas.length) return null;
-  const all = areas.reduce(union);
-  if (all.x1 - all.x0 + 1 >= NO_CROP_FRACTION * cells.w && all.y1 - all.y0 + 1 >= NO_CROP_FRACTION * cells.h) return null;
-  return { box: toPixels(all, cells.step, img), confidence: Math.min(1, (lightMean - darkMean) / 128) };
+  const cells = downsample(img);
+  const { threshold, lowMean, highMean } = otsu(cells.luma);
+  const contrast = highMean - lowMean;
+  const { boxes, solid } = contrast < MIN_CONTRAST ? { boxes: [], solid: false } : brightAreas(cells, threshold);
+  const bright = boxes.length ? boxes.reduce(union) : null;
+  if (!solid || !bright) {
+    // A stone counter or a cloth can be as bright as the paper.
+    const sheet = findColorless(cells);
+    if (sheet) return fillsFrame(sheet.box, cells) ? null : { box: toPixels(sheet.box, cells.step, img), confidence: 0.5 };
+  }
+  if (!bright || fillsFrame(bright, cells)) return null;
+  return { box: toPixels(bright, cells.step, img), confidence: Math.min(1, contrast / 128) };
 }
 
 /** Edge cells mix paper and background, so widen by one cell to never cut into the paper. */
@@ -173,11 +173,11 @@ const MIN_RECEIPT = 0.03;
  * as one receipt. Returns an empty list unless at least two receipts are clearly apart.
  */
 export function findReceiptRegions(img: RasterImage): CropBox[] {
-  const cells = downsampleLuma(img);
-  const { threshold, darkMean, lightMean } = otsu(cells.luma);
-  if (lightMean - darkMean < MIN_CONTRAST) return [];
+  const cells = downsample(img);
+  const { threshold, lowMean, highMean } = otsu(cells.luma);
+  if (highMean - lowMean < MIN_CONTRAST) return [];
   const boxes: CellBox[] = [];
-  for (let box of brightAreas(cells, threshold)) {
+  for (let box of brightAreas(cells, threshold).boxes) {
     for (let i = boxes.length - 1; i >= 0; i--) {
       const other = boxes[i]!;
       if (box.x0 > other.x1 || box.x1 < other.x0 || box.y0 > other.y1 || box.y1 < other.y0) continue;

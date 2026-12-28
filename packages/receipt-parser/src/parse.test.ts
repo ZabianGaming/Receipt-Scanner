@@ -14,6 +14,33 @@ describe('parseReceipt', () => {
     expect(r.total.confidence).toBe('high');
   });
 
+  test('reads a total that is only called a balance', () => {
+    const r = parse('SHOP\nMILK 9.96\nTAX 0.20\n**** BALANCE 10.16\nVISA 10.16\nYEAR TO DATE SAVINGS: $98.10\nTOTAL SAVINGS $1.25');
+    expect(r.total.value?.minor).toBe(1016);
+    expect(r.total.confidence).not.toBe('low');
+    expect(parse('SHOP\nMILK 9.96\nTOTAL 10.16\nBALANCE 0.00').total.value?.minor).toBe(1016);
+    expect(parse('SHOP\nMILK 9.96\nTOTAL 10.16\nBALANCE 32.10').total.value?.minor).toBe(1016);
+    expect(parse('SHOP\nMILK 9.96\nGIFT CARD BALANCE 32.10').total.value).toBeNull();
+  });
+
+  test('falls back to what the card was charged, as a guess to check', () => {
+    const { total } = parse('SHOP\nMILK 9.96\nTAX 0.20\n**** BATANCE 10.16\nVISA CARD\nAMT: $10.16\nCHANGE 0.00');
+    expect(total.value?.minor).toBe(1016);
+    expect(total.confidence).toBe('low');
+  });
+
+  test('takes the store from the thank-you line when the logo was not read', () => {
+    expect(parse('~x| i\nLow Prices\nMILK 9.96\nTOTAL 9.96\nTHANK YOU FOR SHOPPING FERNWOOD #474').merchantText.value).toBe('FERNWOOD');
+    for (const line of ['THANK YOU FOR SHOPPING WITH US', 'THANK YOU FOR SHOPPING', 'THANK YOU FOR SHOPPING AT YOUR LOCAL STORE']) {
+      expect(parse(`SHOP\nMILK 9.96\nTOTAL 9.96\n${line}`).merchantText.value).toBe('SHOP');
+    }
+  });
+
+  test('keeps a street that is printed without state and ZIP', () => {
+    expect(parse('SHOP\n1200 TEST PKWY SAMPLE CITY,\nMILK 9.96').address).toEqual({ street: '1200 TEST PKWY SAMPLE CITY', city: '', state: '', zip: '' });
+    expect(parse('SHOP\n12 LARGE EGGS\nMILK 9.96').address).toBeNull();
+  });
+
   test('marks negative totals as refunds', () => {
     const r = parse('SHOP\nRETURN ITEM -24.97\nREFUND TOTAL -24.97');
     expect(r.total.value?.minor).toBe(-2497);

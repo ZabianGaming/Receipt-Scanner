@@ -6,7 +6,7 @@ import { assembleLines, hasMoneyToken, type Candidate, type ReceiptLine } from '
 import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.2.0';
+export const PARSER_VERSION = '0.3.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -79,6 +79,19 @@ const PHONE = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}/;
 const STREET = /^\d+\s+\S/;
 const URL = /^(HTTPS?:|WWW\.)/;
 
+/** "Thank you for shopping Ingles #474" names the store when its logo at the top can't be read. */
+const THANKS = /\bTHANK(?:S| ?YOU)? FOR (?:SHOPPING|VISITING|CHOOSING)(?: AT| WITH)? ([A-Z][A-Z'&. -]*?)(?: ?#? ?\d+)?[.!]*$/;
+const NOT_A_NAME = /^(?:US|OUR|YOUR|YOU|HERE|TODAY|WITH|THE|LOCAL)\b/;
+
+function thankedMerchant(lines: ReceiptLine[]): Candidate<string>[] {
+  for (const line of lines) {
+    const name = THANKS.exec(line.normalized)?.[1]?.trim();
+    if (!name || NOT_A_NAME.test(name) || name.length < 3 || name.split(' ').length > 4) continue;
+    return [{ value: name, lineIndex: line.index, score: 2.5, reasons: ['named in the thank-you line'] }];
+  }
+  return [];
+}
+
 function merchantCandidates(lines: ReceiptLine[], rules: FieldRules): Candidate<string>[] {
   const header = lines.filter((l) => l.region === 'header');
   const out: Candidate<string>[] = [];
@@ -94,7 +107,7 @@ function merchantCandidates(lines: ReceiptLine[], rules: FieldRules): Candidate<
       reasons: [out.length === 0 ? 'first header text line' : 'header text line'],
     });
   }
-  return out;
+  return [...thankedMerchant(lines), ...out];
 }
 
 function storeNumberCandidates(lines: ReceiptLine[], labels: string[]): Candidate<string>[] {

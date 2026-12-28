@@ -1,6 +1,7 @@
-import { ARCHIVE_SETTINGS, findReceiptBounds, findReceiptRegions, padBox, splitHeight, type CropBox } from './archive.ts';
+import { ARCHIVE_SETTINGS, findPaperShape, findReceiptBounds, findReceiptRegions, padBox, splitHeight, type CropBox } from './archive.ts';
 import { DecodeError, encodePng } from './decode-browser.ts';
 import { applyVariant, toGrayscale } from './ops.ts';
+import { rotate, type Point } from './paper.ts';
 import type { RasterImage } from './raster.ts';
 
 export type Rotation = 0 | 90 | 180 | 270;
@@ -17,6 +18,9 @@ export interface Picture {
 const READ_WIDTH = 1500;
 const READ_STRIP = 3600;
 const READ_OVERLAP = 160;
+/** Large lettering, such as a store's name in its logo, is only read well at a small size. */
+const HEADER_WIDTH = 500;
+const HEADER_SHAPE = 0.6;
 const LOOK_SIZE = 1024;
 const THUMBNAIL = { width: 160, height: 220 };
 
@@ -42,8 +46,16 @@ export function rotatePicture({ image }: Picture, rotation: Rotation): Picture {
   return rotation % 180 ? { image, width: h, height: w, rotation } : { image, width: w, height: h, rotation };
 }
 
+/** The sheet of paper in a picture, to be drawn upright and without anything around it. */
+interface Cutout {
+  outline: Point[];
+  tone: number;
+  /** The picture is turned back by this angle around its corner, before the crop. */
+  tilt: number;
+}
+
 /** Draws part of a picture at a given size, without ever needing a full-size canvas. */
-async function withCanvas<T>(picture: Picture, crop: CropBox, width: number, height: number, use: (canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) => T | Promise<T>): Promise<T> {
+async function withCanvas<T>(picture: Picture, crop: CropBox, width: number, height: number, use: (canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) => T | Promise<T>, cutout?: Cutout): Promise<T> {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -52,8 +64,18 @@ async function withCanvas<T>(picture: Picture, crop: CropBox, width: number, hei
     if (!context) throw new Error('This device ran out of memory for the picture.');
     const { image, rotation } = picture;
     context.imageSmoothingQuality = 'high';
+    if (cutout) {
+      context.fillStyle = `rgb(${cutout.tone} ${cutout.tone} ${cutout.tone})`;
+      context.fillRect(0, 0, width, height);
+    }
     context.scale(width / crop.width, height / crop.height);
     context.translate(-crop.x, -crop.y);
+    if (cutout) {
+      context.rotate(-cutout.tilt);
+      context.beginPath();
+      for (const point of cutout.outline) context.lineTo(...point);
+      context.clip();
+    }
     if (rotation === 90) context.translate(image.naturalHeight, 0);
     if (rotation === 180) context.translate(image.naturalWidth, image.naturalHeight);
     if (rotation === 270) context.translate(0, image.naturalWidth);
@@ -83,25 +105,31 @@ async function toJpeg(canvas: HTMLCanvasElement, context: CanvasRenderingContext
 
 const whole = ({ width, height }: Picture): CropBox => ({ x: 0, y: 0, width, height });
 
-/** Suggests a crop around the receipt, and one crop per receipt when a scan holds several. */
-export async function lookAtPicture(picture: Picture): Promise<{ crop: CropBox; receipts: CropBox[] }> {
+/** A small copy of a whole picture to look at. */
+async function lookAt(picture: Picture): Promise<{ small: RasterImage; scale: number }> {
   const scale = Math.min(1, LOOK_SIZE / Math.max(picture.width, picture.height));
   const width = Math.max(1, Math.round(picture.width * scale));
   const height = Math.max(1, Math.round(picture.height * scale));
-  const small = await withCanvas(picture, whole(picture), width, height, pixels);
-  const enlarge = (box: CropBox): CropBox => {
-    const padded = padBox(box, width, height);
-    const x = Math.floor(padded.x / scale);
-    const y = Math.floor(padded.y / scale);
-    return {
-      x,
-      y,
-      width: Math.min(picture.width - x, Math.ceil(padded.width / scale)),
-      height: Math.min(picture.height - y, Math.ceil(padded.height / scale)),
-    };
+  return { small: await withCanvas(picture, whole(picture), width, height, pixels), scale };
+}
+
+function enlarge(picture: Picture, small: RasterImage, scale: number, box: CropBox): CropBox {
+  const padded = padBox(box, small.width, small.height);
+  const x = Math.floor(padded.x / scale);
+  const y = Math.floor(padded.y / scale);
+  return {
+    x,
+    y,
+    width: Math.min(picture.width - x, Math.ceil(padded.width / scale)),
+    height: Math.min(picture.height - y, Math.ceil(padded.height / scale)),
   };
+}
+
+/** Suggests a crop around the receipt, and one crop per receipt when a scan holds several. */
+export async function lookAtPicture(picture: Picture): Promise<{ crop: CropBox; receipts: CropBox[] }> {
+  const { small, scale } = await lookAt(picture);
   const found = findReceiptBounds(small);
-  return { crop: found ? enlarge(found.box) : whole(picture), receipts: findReceiptRegions(small).map(enlarge) };
+  return { crop: found ? enlarge(picture, small, scale, found.box) : whole(picture), receipts: findReceiptRegions(small).map((box) => enlarge(picture, small, scale, box)) };
 }
 
 export interface ReadingStrip {
@@ -111,16 +139,55 @@ export interface ReadingStrip {
   height: number;
 }
 
-/** The cropped receipt prepared for reading: a sharp fixed width, in strips when it is long. */
-export async function* readingStrips(picture: Picture, crop: CropBox): AsyncGenerator<ReadingStrip & { page: { width: number; height: number; scale: number } }> {
-  const scale = Math.min(1, READ_WIDTH / Math.min(crop.width, crop.height));
-  const width = Math.max(1, Math.round(crop.width * scale));
-  const page = { width, height: Math.max(1, Math.round(crop.height * scale)), scale };
-  for (const { y, height } of splitHeight(page.height, READ_STRIP, READ_OVERLAP)) {
-    const part = { x: crop.x, y: crop.y + y / scale, width: crop.width, height: height / scale };
-    const image = await withCanvas(picture, part, width, height, (canvas, context) => encodePng(applyVariant(pixels(canvas, context), 'gray-contrast')));
-    yield { image, y, width, height, page };
-  }
+/** What to read: only the paper and upright, or the crop as it is when the paper's shape is unclear or another part was chosen. */
+async function readingArea(picture: Picture, crop: CropBox): Promise<{ area: CropBox; cutout?: Cutout }> {
+  const { small, scale } = await lookAt(picture);
+  const paper = findPaperShape(small, { x: crop.x * scale, y: crop.y * scale, width: crop.width * scale, height: crop.height * scale });
+  if (!paper) return { area: crop };
+  const outline = paper.outline.map(([x, y]): Point => [x / scale, y / scale]);
+  const upright = outline.map((point) => rotate(point, -paper.tilt));
+  const [xs, ys] = [upright.map(([x]) => x), upright.map(([, y]) => y)];
+  // Print that touches the side of the picture is hard to read.
+  const margin = 0.02 * (Math.max(...xs) - Math.min(...xs));
+  const [x, y] = [Math.min(...xs) - margin, Math.min(...ys) - margin];
+  const area = { x, y, width: Math.max(...xs) + margin - x, height: Math.max(...ys) + margin - y };
+  return { area, cutout: { outline, tone: Math.round(paper.tone), tilt: paper.tilt } };
+}
+
+/** A receipt prepared for reading. */
+export interface ReadingPage {
+  width: number;
+  height: number;
+  /** Size compared with the picture. */
+  scale: number;
+  /** The whole receipt at a sharp fixed width, in strips when it is long. */
+  strips(): AsyncGenerator<ReadingStrip>;
+  /** The top part again, small, for large lettering. Its position and height are those within the page. */
+  header(): Promise<{ image: Blob; width: number; height: number; pageHeight: number }>;
+}
+
+export async function preparePage(picture: Picture, crop: CropBox): Promise<ReadingPage> {
+  const { area, cutout } = await readingArea(picture, crop);
+  const scale = Math.min(1, READ_WIDTH / Math.min(area.width, area.height));
+  const width = Math.max(1, Math.round(area.width * scale));
+  const pageHeight = Math.max(1, Math.round(area.height * scale));
+  const draw = (y: number, height: number, toWidth: number, toHeight: number) =>
+    withCanvas(picture, { x: area.x, y: area.y + y / scale, width: area.width, height: height / scale }, toWidth, toHeight,
+      (canvas, context) => encodePng(applyVariant(pixels(canvas, context), 'gray-contrast')), cutout);
+  return {
+    width,
+    height: pageHeight,
+    scale,
+    async *strips() {
+      for (const { y, height } of splitHeight(pageHeight, READ_STRIP, READ_OVERLAP)) yield { image: await draw(y, height, width, height), y, width, height };
+    },
+    async header() {
+      const height = Math.min(pageHeight, Math.round(width * HEADER_SHAPE));
+      const small = Math.min(1, HEADER_WIDTH / width);
+      const size = { width: Math.round(width * small), height: Math.max(1, Math.round(height * small)) };
+      return { image: await draw(0, height, size.width, size.height), ...size, pageHeight: height };
+    },
+  };
 }
 
 export interface StoredPicture {

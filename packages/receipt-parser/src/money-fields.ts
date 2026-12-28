@@ -79,6 +79,19 @@ export function findLabeledAmountCandidates(
     .map(({ label: _label, ...c }) => c);
 }
 
+/** Balances that say what is left on a card or account, not what was paid. */
+const OTHER_BALANCES = ['GIFT', 'CARD', 'ACCOUNT', 'ACCT', 'EBT', 'SNAP', 'FOOD STAMP', 'REWARD', 'PREVIOUS', 'NEW', 'REMAINING', 'BEGINNING', 'ENDING', 'AVAILABLE', 'CURRENT'];
+
+/** What a card was charged. Part of the total may have been paid another way, so it is only a guess to check. */
+const CHARGES = ['VISA', 'MASTERCARD', 'AMEX', 'AMERICAN EXPRESS', 'DISCOVER', 'DEBIT', 'AMT', 'AMOUNT'];
+
 export function findTotalCandidates(lines: ReceiptLine[], rules: TotalRules, currency: CurrencyCode): Candidate<Money>[] {
-  return findLabeledAmountCandidates(lines, rules, currency);
+  // Some grocery stores print the total as "**** BALANCE". It counts less than a line that says "total".
+  const balances = findLabeledAmountCandidates(lines, { ...rules, positiveLabels: ['BALANCE'], excludeLabels: [...rules.excludeLabels, ...rules.positiveLabels, ...OTHER_BALANCES] }, currency)
+    .filter((c) => c.value.minor !== 0)
+    .map((c) => ({ ...c, score: c.score - 1 }));
+  const charges = findLabeledAmountCandidates(lines, { ...rules, positiveLabels: CHARGES, excludeLabels: [...rules.excludeLabels, ...rules.positiveLabels, 'GIFT', 'BALANCE'] }, currency)
+    .filter((c) => c.value.minor !== 0)
+    .map((c) => ({ ...c, score: 1 }));
+  return [...findLabeledAmountCandidates(lines, rules, currency), ...balances, ...charges].sort((a, b) => b.score - a.score);
 }

@@ -1,5 +1,6 @@
 """Makes the synthetic test files in this folder from the synthetic receipt images.
 Needs: pip install pillow pillow-heif"""
+import random
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 import pillow_heif
@@ -38,6 +39,25 @@ draw = ImageDraw.Draw(fuel)
 for i, row in enumerate(rows):
     draw.text((40, 30 + 44 * i), row, font=ImageFont.truetype('cour.ttf', 32), fill=(20, 20, 20), stroke_width=1)
 fuel.save(here / 'fuel.png')
+
+# A tilted grocery receipt with a large logo, on a speckled stone counter that is as bright as the paper.
+random.seed(4)
+counter = Image.new('RGB', (1500, 2000), (172, 158, 130))
+draw = ImageDraw.Draw(counter)
+for _ in range(26000):
+    x, y, r = random.randrange(1500), random.randrange(2000), random.choice((2, 3, 4, 6, 9))
+    shade = random.choice((-70, -45, -20, 20, 40, 60))
+    draw.ellipse((x, y, x + r * 2, y + r * random.uniform(1, 2)), fill=(172 + shade, 158 + shade, 126 + shade))
+rows = ['1200 TEST PKWY SAMPLE CITY,', 'STORE #512 555-010-0100', 'CASHIER: SELF-CHECK #4', 'Grocery', '    CRACKERS            6.49 B', '    ICE CREAM           4.79 B', '    TAX                 0.34',
+        '**** BALANCE           11.62', '', 'VISA CARD', 'ACCT # ************0000', 'AMT: $11.62', '', '    CHANGE              0.00', 'YEAR TO DATE SAVINGS: $98.10', 'TOTAL SAVINGS          $1.25', '12/26/26 18:05  512  4']
+paper = Image.new('RGBA', (640, 1250), (188, 188, 190, 255))
+draw = ImageDraw.Draw(paper)
+draw.text((320, 90), 'fernwood', font=ImageFont.truetype('ariblk.ttf', 104), fill=(20, 20, 20), anchor='mm')
+for i, row in enumerate(rows):
+    draw.text((50, 230 + 52 * i), row, font=ImageFont.truetype('cour.ttf', 30), fill=(35, 35, 35), stroke_width=1)
+paper = paper.rotate(-7, resample=Image.BICUBIC, expand=True)
+counter.paste(paper, (400, 300), paper)
+counter.save(here / 'counter.jpg', quality=85)
 
 # A scanner's PDF: two pages of pictures without text.
 depot.save(here / 'scanned.pdf', save_all=True, append_images=[lowes], resolution=200)

@@ -10,7 +10,7 @@ const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
 function addressLine(address: RecognitionResult['parse']['address']): string {
   if (!address) return '';
   const street = titleCase(address.street).replace(COMPASS, (part) => part.toUpperCase());
-  return [street, titleCase(address.city), `${address.state} ${address.zip}`].filter(Boolean).join(', ').slice(0, 200);
+  return [street, titleCase(address.city), `${address.state} ${address.zip}`.trim()].filter(Boolean).join(', ').slice(0, 200);
 }
 
 /** The built-in merchants plus the owner's, which win when both have the same name. */
