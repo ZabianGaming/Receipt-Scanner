@@ -155,11 +155,10 @@ html { overflow: hidden; overscroll-behavior: none; }
 .hero-total[data-doubt] .total-box { border-color: #b98a35; background: #2a2114; }
 @media (max-width: 22rem) { .hero { grid-template-columns: minmax(0, 1fr); } }
 
-.banner { display: flex; align-items: center; gap: .75rem; padding: .65rem .85rem; border: 1px solid #2f3873; border-radius: .9rem; background: linear-gradient(100deg, #1d2350, #1a1d45); font-size: .88rem; line-height: 1.4; }
-.banner .icon { width: 1.5rem; height: 1.5rem; color: var(--accent); }
+.banner { display: flex; align-items: center; gap: .75rem; padding: .65rem .85rem; border: 1px solid #6b5122; border-radius: .9rem; background: #2a2114; font-size: .88rem; line-height: 1.4; }
+.banner .icon { width: 1.5rem; height: 1.5rem; }
+.banner :is(.icon, strong) { color: #f8cd74; }
 .banner div { display: grid; }
-.banner[data-check] { border-color: #6b5122; background: #2a2114; }
-.banner[data-check] :is(.icon, strong) { color: #f8cd74; }
 .banner strong { font-size: 1rem; }
 
 .details { display: grid; gap: .85rem; }

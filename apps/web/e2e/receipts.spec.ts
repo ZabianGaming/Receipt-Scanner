@@ -219,7 +219,7 @@ test('saving leads to a summary, and from there to the receipt or the next one',
   await expect(page.locator('.banner')).toContainText('Check 1 field');
   await expect(page.locator('[data-field="merchant"]')).toHaveAttribute('data-doubt');
   await field(page, 'Merchant').fill('Corner Deli');
-  await expect(page.locator('.banner')).toContainText('The receipt details are filled in.');
+  await expect(page.locator('.banner')).toBeHidden();
   // The control over the row takes the tap, wherever the row is touched.
   for (const name of ['purchaseDate', 'categoryId']) {
     const row = page.locator(`[data-field="${name}"]`);

@@ -251,7 +251,6 @@ export async function reviewView(id: string): Promise<View> {
     save.disabled = current.state === 'reading';
     showPages(current);
     showNotices(current);
-    form.describe(current.state === 'review' && Boolean(current.recognition.engine) && !current.doubts.picture);
     if (!unsaved) form.show(current.fields, current.state === 'review' ? current.doubts : {});
     if (current.state === 'review') void checkDuplicates(current);
   }

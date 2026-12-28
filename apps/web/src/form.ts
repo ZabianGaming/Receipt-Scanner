@@ -14,10 +14,8 @@ export interface ReceiptForm {
   element: HTMLElement;
   /** The total, shown beside the pictures. */
   total: HTMLElement;
-  /** Says how many values to check. */
+  /** Says how many values to check. Hidden when there are none. */
   banner: HTMLElement;
-  /** Whether the values came from reading the receipt. */
-  describe(wasRead: boolean): void;
   /** Shows new values, except in the field being typed in. */
   show(fields: ReceiptFields, doubts?: Draft['doubts']): void;
   /** The values as typed, or null after pointing out one that can't be saved. */
@@ -125,18 +123,13 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
   const total = h('div', { class: 'hero-total' }, h('span', { class: 'name' }, 'Receipt total'),
     h('label', { class: 'total-box' }, sign, inputs.totalMinor, icon('pencil'), clear), totalNote, doubtTexts.totalMinor);
 
-  const banner = h('div', { class: 'banner', role: 'status', hidden: true });
-  let wasRead = false;
-  let bannerText = '';
+  const bannerTitle = h('strong');
+  const banner = h('div', { class: 'banner', role: 'status', hidden: true }, icon('triangle-alert'),
+    h('div', {}, bannerTitle, h('span', {}, 'The highlighted details may not be right.')));
   function showBanner(): void {
     const count = Object.values(doubtTexts).filter((text) => text.textContent).length;
-    banner.hidden = !count && !wasRead;
-    const text = count ? `Check ${plural(count, 'field')}` : 'The receipt details are filled in. Check them and change what you need.';
-    if (text === bannerText) return;
-    bannerText = text;
-    banner.toggleAttribute('data-check', count > 0);
-    banner.replaceChildren(icon(count ? 'triangle-alert' : 'sparkles'),
-      h('div', {}, ...(count ? [h('strong', {}, text), h('span', {}, 'The highlighted details may not be right.')] : [text])));
+    banner.hidden = !count;
+    if (count) bannerTitle.textContent = `Check ${plural(count, 'field')}`;
   }
 
   const setDoubt = (name: keyof ReceiptFields, text = '') => {
@@ -239,10 +232,6 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
     element,
     total,
     banner,
-    describe(read) {
-      wasRead = read;
-      showBanner();
-    },
     show(fields, doubts = {}) {
       const typing = document.activeElement;
       const set = (name: keyof ReceiptFields, value: string) => {
