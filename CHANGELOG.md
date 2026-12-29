@@ -26,7 +26,7 @@
 
 ### Added
 
-- **Several receipts at once:** choosing several photos makes one receipt of each. They are read in the background and listed under **Review receipts**, where **Save and next** goes through them one after the other. Any can be skipped or discarded, and the rest are found again under **Not saved yet → Review all**. More photos of one long receipt are added with **Add photo** while reviewing it.
+- **Several receipts at once:** choosing several photos makes one receipt of each. They are read in the background and listed under **Review receipts**, each marked **Scanned** or **Needs Review** with what to check. **Done** saves the scanned ones and returns to the list. The others stay under **Not saved yet**. Tapping a receipt opens it, and **Save and next** goes on to the next one that needs review. More photos of one long receipt are added with **Add photo** while reviewing it.
 - **Purchase and Return tags:** a receipt can have both, such as an exchange, which counts as what was paid or refunded overall. Its returned and bought items are both listed. Receipts can be filtered by either, and `receipts.csv` has a **Type** column.
 - A store can be recognized by its survey website, such as Target's, or by "your local … store". Cumberland Farms and thirteen other gas stations are recognized from the first receipt.
 - **Items:** what was bought is read from the receipt, with codes, quantities, weights and discounts, and compared with the subtotal. Prices that are missing or don't add up are read again. Items can be added, corrected and removed, also on saved receipts.

@@ -516,47 +516,63 @@ test('several pictures can be one receipt', async ({ page, server }) => {
   expect(saved.sources).toHaveLength(2);
 });
 
-test('several photos at once are one receipt each, reviewed one after the other', async ({ page, server }) => {
+test('several photos at once are one receipt each, and Done saves those without problems', async ({ page, server }) => {
   await open(page);
-  await choose(page, [depot, join(FILES, 'make.py'), lowes, join(IMAGES, 'unknown-deli.png'), join(FILES, 'fuel.png')]);
+  await choose(page, [depot, join(FILES, 'make.py'), lowes, join(IMAGES, 'unknown-deli.png')]);
   await expect(page.getByText("isn't a picture or PDF")).toBeVisible();
   await page.getByRole('button', { name: 'OK' }).click();
   const rows = page.locator('.batch .row');
-  await expect(rows).toHaveCount(4);
-  await expect(page.getByText('4 receipts ready to review.')).toBeVisible({ timeout: 60_000 });
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByText('1 of 3 receipts needs review. Done saves the other 2.')).toBeVisible({ timeout: 60_000 });
   await expect(rows.nth(0)).toContainText('Home Depot');
   await expect(rows.nth(0)).toContainText('$87.52');
-  await expect(rows.nth(2)).toContainText('Check 1 detail');
-  await expect(rows.locator('img')).toHaveCount(4);
+  await expect(rows.nth(0).locator('.row-meta')).toHaveText('Scanned');
+  await expect(rows.nth(1).locator('.row-meta')).toHaveText('Scanned');
+  await expect(rows.nth(2).locator('.row-meta')).toHaveText('Needs Review · Merchant');
+  await expect(rows.locator('img')).toHaveCount(3);
+  // One can be looked at without leaving the others.
+  await rows.nth(0).click();
+  await expect(field(page, 'Merchant')).toHaveValue('Home Depot');
+  await page.locator('.bar .back').click();
+  await expect(rows).toHaveCount(3);
   // It can be left and found again.
   await page.reload();
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(3);
   await page.locator('.bar .back').click();
   await page.getByRole('button', { name: 'Review all' }).click();
 
-  await page.getByRole('button', { name: 'Start reviewing' }).click();
-  const next = page.getByRole('button', { name: 'Save and next' });
-  await expect(field(page, 'Merchant')).toHaveValue('Home Depot');
-  await expect(page.getByText('3 more receipts after this one')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#list')).toBeVisible();
+  await expect(page.locator('#results .row')).toHaveCount(2);
+  await expect(page.locator('#waiting .row')).toHaveCount(1);
+  await expect(page.locator('#waiting')).toContainText('Check and save');
+  expect((await server.receipts()).receipts.map((r) => r.merchant).sort()).toEqual(['Home Depot', "Lowe's"]);
+});
+
+test('receipts that need review follow one after the other', async ({ page, server }) => {
+  await open(page);
+  // The second photo of the same receipt is noticed, although neither is saved yet.
+  await choose(page, [join(IMAGES, 'unknown-deli.png'), depot, depot]);
+  const rows = page.locator('.batch .row');
+  await expect(page.getByText('2 of 3 receipts need review. Done saves the other one.')).toBeVisible({ timeout: 60_000 });
+  await expect(rows.nth(2).locator('.row-meta')).toHaveText('Needs Review · Possible duplicate');
+  await rows.nth(0).click();
+  await expect(page.getByText('1 more receipt to review after this one')).toBeVisible();
   await page.getByRole('button', { name: 'Skip for now' }).click();
-  await expect(field(page, 'Merchant')).toHaveValue("Lowe's");
-  await next.click();
-  await expect(page.getByText('2 more receipts after this one')).toBeVisible();
-  await field(page, 'Merchant').fill('Corner Deli');
-  await next.click();
-  // Discarding goes on to the next one too, and the skipped one comes last.
-  await expect(page.getByText('1 more receipt after this one')).toBeVisible();
+  await expect(field(page, 'Merchant')).toHaveValue('Home Depot');
   await menu(page, 'Discard receipt');
   await page.getByRole('dialog').getByRole('button', { name: 'Discard receipt' }).click();
-  await expect(field(page, 'Merchant')).toHaveValue('Home Depot');
+  // The skipped one comes around again.
+  await expect(field(page, 'Merchant')).not.toHaveValue('Home Depot');
   await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
+  await field(page, 'Merchant').fill('Corner Deli');
   await saveButton(page).click();
-  await expect(page.getByText('All receipts are reviewed.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start reviewing' })).toBeHidden();
-  await page.getByRole('button', { name: 'View in Receipts' }).click();
-  await expect(page.locator('#results .row')).toHaveCount(3);
+  // The scanned one is still there for Done.
+  await expect(page.getByText('1 receipt scanned. Done saves it.')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('#results .row')).toHaveCount(2);
   await expect(page.locator('#waiting .row')).toHaveCount(0);
-  expect((await server.receipts()).receipts.map((r) => r.merchant).sort()).toEqual(['Corner Deli', 'Home Depot', "Lowe's"]);
+  expect((await server.receipts()).receipts.map((r) => r.merchant).sort()).toEqual(['Corner Deli', 'Home Depot']);
 });
 
 test('PDFs and iPhone photos can be imported', async ({ page }) => {
@@ -577,7 +593,8 @@ test('PDFs and iPhone photos can be imported', async ({ page }) => {
 
   await choose(page, [join(FILES, 'scanned.pdf')]);
   await page.getByRole('button', { name: '2 separate receipts' }).click();
-  await expect(page.getByText('2 receipts ready to review.')).toBeVisible({ timeout: 60_000 });
+  // The first is the same purchase as the photo above.
+  await expect(page.locator('.batch .row-meta')).toHaveText([/Possible duplicate/, /Scanned|Needs Review/], { timeout: 60_000 });
   await page.locator('.bar .back').click();
   await expect(page.locator('#waiting').getByText('Check and save')).toHaveCount(2, { timeout: 60_000 });
   await expect(page.locator('#waiting')).toContainText('$87.52');

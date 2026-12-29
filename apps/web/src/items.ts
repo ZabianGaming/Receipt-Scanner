@@ -90,6 +90,16 @@ function editItem(item: ReceiptItem | null, done: (item: ReceiptItem | null) => 
   });
 }
 
+/** Why the items should be checked, or an empty text. */
+export function itemsProblem(items: ReceiptItem[], fields: ReceiptFields): string {
+  const unread = items.filter((item) => item.minor === null).length;
+  if (unread) return `${plural(unread, 'price')} couldn't be read. Tap an item to fill it in.`;
+  const sum = sumItems(items);
+  const expected = expectedSum({ subtotal: fields.subtotalMinor, total: fields.totalMinor, tax: fields.taxMinor });
+  if (sum === null || expected === null || sum === expected) return '';
+  return `These add up to ${amountText(sum, fields.currency)}, but the ${fields.subtotalMinor === null ? 'total before tax' : 'subtotal'} is ${amountText(expected, fields.currency)}. An item may be missing or misread.`;
+}
+
 export interface ItemsEditor {
   element: HTMLElement;
   show(items: ReceiptItem[], fields: ReceiptFields): void;
@@ -141,13 +151,9 @@ export function itemsEditor({ onChange, find, suggest }: EditorOptions): ItemsEd
       items = next;
       currency = fields.currency;
       const sum = sumItems(items);
-      const expected = expectedSum({ subtotal: fields.subtotalMinor, total: fields.totalMinor, tax: fields.taxMinor });
-      const unread = items.filter((item) => item.minor === null).length;
       count.textContent = items.length ? String(items.length) + (sum === null ? '' : ` · ${amountText(sum, currency)}`) : 'None';
       count.toggleAttribute('data-empty', !items.length);
-      let text = '';
-      if (unread) text = `${plural(unread, 'price')} couldn't be read. Tap an item to fill it in.`;
-      else if (sum !== null && expected !== null && sum !== expected) text = `These add up to ${amountText(sum, currency)}, but the ${fields.subtotalMinor === null ? 'total before tax' : 'subtotal'} is ${amountText(expected, currency)}. An item may be missing or misread.`;
+      const text = itemsProblem(items, fields);
       note.textContent = text;
       note.hidden = !text;
       list.replaceChildren(...items.map((item, i) => itemRow(item, currency, () => editItem(item, (edited) => change(edited ? items.map((other, n) => (n === i ? edited : isSame(other, item) && (!other.name || other.suggested) ? { ...other, name: edited.name, suggested: false } : other)) : items.filter((_, n) => n !== i))))));

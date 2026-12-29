@@ -79,7 +79,10 @@ async function send(draft: Draft): Promise<void> {
 
 const listeners = new Set<() => void>();
 /** Calls `listener` after receipts have been saved to the server. */
-export const onSaved = (listener: () => void): unknown => listeners.add(listener);
+export function onSaved(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 async function sendAll(retry: boolean): Promise<void> {
   let saved = 0;

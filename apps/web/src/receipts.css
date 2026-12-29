@@ -238,7 +238,10 @@ html { overflow: hidden; overscroll-behavior: none; }
 .item-actions { display: flex; flex-wrap: wrap; gap: .6rem; padding: .7rem .9rem .85rem; border-top: 1px solid var(--line); }
 .item-actions > * { flex: 1 1 8rem; min-height: 2.75rem; }
 
-/* Several receipts, one after the other. */
+/* Several receipts at once. */
+.batch [data-state="scanned"] .batch-state { color: #7be8a8; font-weight: 600; }
+.batch [data-state="check"] .batch-state { color: #f8cd74; font-weight: 600; }
+.batch [data-state="failed"] { color: var(--error); }
 .batch .page-status { margin: 0; }
 .batch .row:disabled { opacity: .7; }
 .batch .row .receipt-picture { display: block; overflow: hidden; }

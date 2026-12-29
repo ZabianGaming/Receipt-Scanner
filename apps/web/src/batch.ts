@@ -1,29 +1,29 @@
 import { makeThumbnail, openPicture } from '@receipts/image-processing';
-import { scanButton } from './add.ts';
+import { lookUp, reviewReasons } from './checks.ts';
 import { h, icon } from './dom.ts';
 import { amountText, plural } from './format.ts';
+import { onSaved, sendWaiting } from './queue.ts';
 import { onProgress } from './reader.ts';
-import { go, type View } from './router.ts';
-import { onDraft, readDraft, readDrafts, readFile, type Draft } from './store.ts';
+import { back, go, type View } from './router.ts';
+import { changeDraft, onDraft, readDraft, readDrafts, readFile, type Draft } from './store.ts';
 
 const isOpen = (draft: Draft) => draft.state !== 'saving';
+const needsReview = (draft: Draft, drafts: Draft[]) => draft.state === 'review' && reviewReasons(draft, drafts).length > 0;
 
-/** Receipts that still have to be reviewed, in the order they were added. */
-export const openDrafts = async (): Promise<Draft[]> => (await readDrafts()).filter(isOpen);
-
-/** The one to review after `current`. Those that are already read come first, and skipped ones come around again. */
-export function nextOf(drafts: Draft[], current: Pick<Draft, 'id' | 'createdAt'>): Draft | undefined {
-  const others = drafts.filter((draft) => draft.id !== current.id);
-  const inTurn = [...others.filter((d) => d.createdAt > current.createdAt), ...others.filter((d) => d.createdAt <= current.createdAt)];
-  return inTurn.find((draft) => draft.state === 'review') ?? inTurn[0];
+/** Receipts with something to check, in the order they were added. */
+export async function toReview(): Promise<Draft[]> {
+  const drafts = await readDrafts();
+  return drafts.filter((draft) => needsReview(draft, drafts));
 }
 
-// The screens take each other's place, so going back always leads to the list.
-export const goBatch = (): void => go('page=batch', { replace: true });
+/** After a receipt was saved, skipped or discarded: the next one with something to check, or else what is left. */
 export async function goNext(current: Pick<Draft, 'id' | 'createdAt'>): Promise<void> {
-  const next = nextOf(await openDrafts(), current);
+  const others = (await toReview()).filter((draft) => draft.id !== current.id);
+  // Skipped ones come around again.
+  const next = others.find((draft) => draft.createdAt > current.createdAt) ?? others[0];
   if (next) go(`draft=${next.id}&batch=1`, { replace: true });
-  else goBatch();
+  else if ((await readDrafts()).some(isOpen)) back();
+  else go('', { replace: true });
 }
 
 /** Small pictures, by draft and crop. */
@@ -40,27 +40,45 @@ async function thumbnail({ id }: Draft): Promise<Blob | undefined> {
   return blob;
 }
 
-function stateOf(draft: Draft): string {
-  if (draft.state === 'reading') return 'Waiting to be read';
-  if (draft.state === 'saving') return draft.problem?.text ?? 'Uploading…';
-  const count = Object.keys(draft.doubts).length;
-  return count ? `Ready · Check ${plural(count, 'detail')}` : 'Ready';
-}
-
-/** Every receipt that isn't saved yet, to go through one after the other. */
+/** Every receipt that isn't saved yet. **Done** saves those without anything to check. */
 export async function batchView(): Promise<View> {
   const cleanups: (() => void)[] = [];
   let left = false;
   const status = h('p', { class: 'page-status', role: 'status' });
   const list = h('ul', { class: 'card rows' });
-  const done = h('div', { class: 'actions' },
-    h('button', { type: 'button', class: 'outline big', onclick: () => go('', { replace: true }) }, icon('file-text'), 'View in Receipts'),
-    scanButton('Add more receipts', 'primary big'));
-  const start = h('button', { type: 'button', class: 'primary', onclick: async () => {
-    const [first] = (await openDrafts()).filter((draft) => draft.state === 'review');
-    if (first) go(`draft=${first.id}&batch=1`, { replace: true });
-  } }, icon('check'), 'Start reviewing');
-  const footer = h('div', { class: 'save-bar' }, start);
+  const done = h('button', { type: 'button', class: 'primary', onclick: () => void finish() }, icon('check'), 'Done');
+
+  /** Lookups by what they were made for, so that a change is looked up again. */
+  const lookups = new Map<string, { key: string; over: boolean; result: Promise<void> }>();
+  function look(draft: Draft) {
+    const { merchant, purchaseDate, totalMinor } = draft.fields;
+    const key = JSON.stringify([draft.version, merchant, purchaseDate, totalMinor]);
+    const known = lookups.get(draft.id);
+    if (known?.key === key) return known;
+    const made = { key, over: false, result: lookUp(draft).then(() => {
+      made.over = true;
+      void update();
+    }) };
+    lookups.set(draft.id, made);
+    return made;
+  }
+
+  async function finish(): Promise<void> {
+    done.disabled = true;
+    await Promise.all((await readDrafts()).filter((draft) => draft.state === 'review').map((draft) => look(draft).result));
+    const drafts = await readDrafts();
+    for (const draft of drafts) {
+      // One that was read a moment ago hasn't been looked up, so it stays.
+      if (draft.state !== 'review' || !look(draft).over || needsReview(draft, drafts)) continue;
+      await changeDraft(draft.id, (d) => {
+        if (d.state !== 'review' || d.version !== draft.version) return;
+        d.state = 'saving';
+        delete d.problem;
+      });
+    }
+    void sendWaiting();
+    if (!left) go('', { replace: true });
+  }
 
   /** Rows stay the same elements, so a tap isn't lost when something else changes. */
   const rows = new Map<string, { element: HTMLElement; title: HTMLElement; meta: HTMLElement; amount: HTMLElement; tile: HTMLElement; hasPicture: boolean }>();
@@ -71,7 +89,7 @@ export async function batchView(): Promise<View> {
     const meta = h('span', { class: 'row-meta' });
     const amount = h('span', { class: 'receipt-amount' });
     const tile = h('span', { class: 'receipt-picture' });
-    const button = h('button', { type: 'button', class: 'row', onclick: () => go(`draft=${id}&batch=1`, { replace: true }) },
+    const button = h('button', { type: 'button', class: 'row', onclick: () => go(`draft=${id}&batch=1`) },
       tile, h('span', { class: 'row-copy' }, title, meta), amount, icon('chevron-right', 'chevron'));
     const made = { element: h('li', {}, button), title, meta, amount, tile, hasPicture: false };
     rows.set(id, made);
@@ -93,6 +111,15 @@ export async function batchView(): Promise<View> {
     }).catch(() => {});
   }
 
+  function stateOf(draft: Draft, drafts: Draft[]): { name: string; text: string; reasons?: string } {
+    if (draft.state === 'reading') return { name: 'reading', text: 'Waiting to be read' };
+    if (draft.state === 'saving') return draft.problem ? { name: 'failed', text: draft.problem.text } : { name: 'saving', text: 'Uploading…' };
+    const { over } = look(draft);
+    const reasons = reviewReasons(draft, drafts);
+    if (reasons.length) return { name: 'check', text: 'Needs Review', reasons: reasons.join(', ') };
+    return over ? { name: 'scanned', text: 'Scanned' } : { name: 'checking', text: 'Checking…' };
+  }
+
   let version = 0;
   async function update(): Promise<void> {
     const mine = ++version;
@@ -101,10 +128,10 @@ export async function batchView(): Promise<View> {
     for (const draft of drafts) {
       const { title, meta, amount, element } = rowOf(draft.id);
       title.textContent = draft.fields.merchant || (draft.state === 'reading' ? 'New receipt' : 'Unknown merchant');
+      const state = stateOf(draft, drafts);
       // While it is being read, the progress is shown there.
-      if (draft.state !== 'reading' || meta.dataset.state !== 'reading') meta.textContent = stateOf(draft);
-      meta.dataset.state = draft.state;
-      meta.classList.toggle('problem', Boolean(draft.problem));
+      if (state.name !== 'reading' || meta.dataset.state !== 'reading') meta.replaceChildren(h('span', { class: 'batch-state' }, state.text), state.reasons ? ` · ${state.reasons}` : '');
+      meta.dataset.state = state.name;
       amount.textContent = draft.fields.totalMinor === null ? '' : amountText(draft.fields.totalMinor, draft.fields.currency);
       element.querySelector('button')!.disabled = draft.state === 'saving';
       showPicture(draft);
@@ -113,16 +140,21 @@ export async function batchView(): Promise<View> {
     if (elements.length !== list.children.length || elements.some((element, i) => element !== list.children[i])) list.replaceChildren(...elements);
     list.hidden = !drafts.length;
     const open = drafts.filter(isOpen);
-    const ready = open.filter((draft) => draft.state === 'review').length;
-    status.textContent = !open.length ? 'All receipts are reviewed.'
-      : ready < open.length ? `${ready} of ${open.length} read. Keep Atlas open until they are done, or start with the ones that are ready.`
-        : `${plural(ready, 'receipt')} ready to review.`;
-    start.disabled = !ready;
-    footer.hidden = !open.length;
-    done.hidden = Boolean(open.length);
+    const reading = open.filter((draft) => draft.state === 'reading').length;
+    const check = open.filter((draft) => needsReview(draft, drafts)).length;
+    const scanned = open.length - reading - check;
+    status.textContent = !open.length ? 'Everything here is saved.'
+      : reading ? `${open.length - reading} of ${open.length} read. Keep Atlas open until they are done.`
+        : !check ? `${plural(scanned, 'receipt')} scanned. Done saves ${scanned === 1 ? 'it' : 'them'}.`
+          : `${check} of ${plural(open.length, 'receipt')} ${check === 1 ? 'needs' : 'need'} review. ${scanned ? `Done saves the ${scanned === 1 ? 'other one' : `other ${scanned}`}.` : 'Tap one to check it.'}`;
   }
   cleanups.push(
     onDraft(() => void update()),
+    // The lookups are outdated then.
+    onSaved(() => {
+      lookups.clear();
+      void update();
+    }),
     onProgress(({ id, text, part }) => {
       const row = rows.get(id);
       if (row) row.meta.textContent = part === null ? text : `${text} ${Math.round(part * 100)}%`;
@@ -132,8 +164,8 @@ export async function batchView(): Promise<View> {
   return {
     title: 'Review receipts',
     barTitle: true,
-    nodes: [h('div', { class: 'body review batch' }, status, list, done)],
-    footer,
+    nodes: [h('div', { class: 'body review batch' }, status, list)],
+    footer: h('div', { class: 'save-bar' }, done),
     leave: () => {
       left = true;
       cleanups.forEach((cleanup) => cleanup());

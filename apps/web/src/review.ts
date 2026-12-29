@@ -1,9 +1,9 @@
 import type { ReceiptFields, ReceiptSummary } from '@receipts/api/types';
 import { openPicture, previewPicture, type Picture } from '@receipts/image-processing';
 import { connectPicker, scanButton } from './add.ts';
-import { api } from './api.ts';
-import { goNext, openDrafts } from './batch.ts';
+import { goNext, toReview } from './batch.ts';
 import { savedCategories } from './categories.ts';
+import { addKnownNames, findSaved } from './checks.ts';
 import { byId, choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
 import { amountText, fullDate, plural } from './format.ts';
@@ -31,7 +31,7 @@ export async function reviewView(id: string, inBatch = false): Promise<View> {
   let draft = await readDraft(id);
   if (!draft) return { title: 'Receipt', nodes: [h('div', { class: 'body' }, h('p', {}, 'This receipt was already saved or removed.'))] };
   const { createdAt } = draft;
-  const others = inBatch ? (await openDrafts()).filter((d) => d.id !== id).length : 0;
+  const others = inBatch ? (await toReview()).filter((d) => d.id !== id).length : 0;
   const cleanups: (() => void)[] = [];
   const previews = new Map<string, Preview>();
   const urls: string[] = [];
@@ -89,17 +89,12 @@ export async function reviewView(id: string, inBatch = false): Promise<View> {
   });
   /** Stores that were asked about on this screen, so a failure isn't repeated over and over. */
   const asked = new Set<string>();
-  async function nameItems({ version, state, namedFor, fields: { merchant }, items: unnamed }: Draft): Promise<void> {
+  async function nameItems(current: Draft): Promise<void> {
+    const { state, namedFor, fields: { merchant } } = current;
     // While the store is being typed, its name isn't known yet.
     if (state !== 'review' || namedFor === merchant || asked.has(merchant) || document.activeElement?.closest('[data-field="merchant"]')) return;
     asked.add(merchant);
-    const found = await findNames(merchant, unnamed);
-    if (!found) return;
-    await changeDraft(id, (d) => {
-      if (d.version !== version || d.fields.merchant !== merchant) return;
-      d.items = found.apply(d.items);
-      if (found.complete) d.namedFor = merchant;
-    });
+    await addKnownNames(current);
   }
 
   const progressText = h('p', { role: 'status' });
@@ -179,7 +174,8 @@ export async function reviewView(id: string, inBatch = false): Promise<View> {
     await addDrafts(drafts);
     await removeDraft(id);
     void readWaiting();
-    go('page=batch', { replace: true });
+    if (inBatch) back();
+    else go('page=batch', { replace: true });
   }
 
   const keyOf = (page: DraftPage) => `${page.id} ${page.rotation} ${JSON.stringify(page.crop)}`;
@@ -257,9 +253,9 @@ export async function reviewView(id: string, inBatch = false): Promise<View> {
     const key = JSON.stringify([source.sha256, date, total]);
     if (key === checked) return;
     checked = key;
-    const found = await api.duplicates({ sha256: source.sha256, source: source.id, ...(date && total !== null ? { date, total: String(total) } : {}) }).catch(() => null);
+    const found = await findSaved(current);
     if (!found || key !== checked) return;
-    duplicates = [...found.sameFile, ...found.similar.filter((s) => !found.sameFile.some((f) => f.id === s.id))];
+    duplicates = found;
     if (draft) showNotices(draft);
   }
 
@@ -304,7 +300,7 @@ export async function reviewView(id: string, inBatch = false): Promise<View> {
     title: 'Review receipt',
     barTitle: true,
     actions: [iconButton('ellipsis', 'More', () => void openMenu().catch((error) => alert(message(error))))],
-    nodes: [h('div', { class: 'body review' }, progressSteps, others > 0 && h('p', { class: 'batch-left' }, `${plural(others, 'more receipt')} after this one`), hero, reading, notices, form.banner, form.element, items.element)],
+    nodes: [h('div', { class: 'body review' }, progressSteps, others > 0 && h('p', { class: 'batch-left' }, `${plural(others, 'more receipt')} to review after this one`), hero, reading, notices, form.banner, form.element, items.element)],
     footer: h('div', { class: 'save-bar' },
       others ? h('button', { type: 'button', class: 'outline', onclick: () => void writeTyping().then(() => goNext({ id, createdAt })) }, 'Skip for now') : !inBatch && scanButton('Scan another', 'outline'), save),
     leave: () => cleanups.forEach((cleanup) => cleanup()),
