@@ -169,7 +169,7 @@ html { overflow: hidden; overscroll-behavior: none; }
 
 .details { display: grid; gap: .85rem; }
 .body .group-title { margin: .1rem 0 -.35rem; color: #b9bfdb; font-size: .82rem; font-weight: 650; letter-spacing: .03em; text-transform: uppercase; }
-.details > .card, .saved-rows { overflow: hidden; }
+.details > .card { overflow: hidden; }
 .field-row { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; width: 100%; min-height: 3.15rem; padding: .2rem .75rem .2rem .9rem; border-radius: 0; text-align: start; }
 .field-row:not(:first-child), .more > div .field-row { border-top: 1px solid var(--line); }
 .field-row .lead { width: 1.35rem; height: 1.35rem; color: var(--accent); }
@@ -214,14 +214,6 @@ html { overflow: hidden; overscroll-behavior: none; }
 .save-bar .outline { background: #14172b; }
 @media (max-width: 22rem) { .save-bar > * { gap: .35rem; padding-inline: .3rem; font-size: .9rem; } }
 
-.saved-text { display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; color: #cfd4ec; }
-.saved-text h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.25rem; color: #eceefb; }
-.saved-text h2 .icon { width: 1.6rem; height: 1.6rem; color: #5fdc92; }
-.saved-text p { margin: 0; font-size: .92rem; }
-.saved-text p:empty { display: none; }
-.saved-text [data-problem] { color: #f8cd74; }
-.saved-rows button:disabled { opacity: 1; }
-.big { width: 100%; min-height: 3.2rem; border-radius: .9rem; font-weight: 650; }
 
 /* What was bought. */
 .items ul, .purchases { margin: 0; padding: 0; list-style: none; }

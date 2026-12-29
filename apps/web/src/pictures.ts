@@ -54,11 +54,6 @@ export function pictureTile(label: string, src: string | undefined, onclick: () 
     src && h('img', { src, alt: '' }), h('span', { class: 'expand' }, icon('r-expand')));
 }
 
-/** The small picture of the last reviewed receipt, for the screen after saving. */
-let kept: { id: string; blob: Blob } | undefined;
-export const keepPicture = (id: string, blob: Blob): void => void (kept = { id, blob });
-export const keptPicture = (id: string): Blob | undefined => (kept?.id === id ? kept.blob : undefined);
-
 const HANDLES = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]] as const;
 const HANDLE_NAMES = ['Top left', 'Top', 'Top right', 'Right', 'Bottom right', 'Bottom', 'Bottom left', 'Left'];
 const MIN_SIZE = 0.04;

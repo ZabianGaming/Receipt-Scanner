@@ -12,7 +12,6 @@ import { onSaved, sendWaiting } from './queue.ts';
 import { readWaiting } from './reader.ts';
 import { reviewView } from './review.ts';
 import { go, startRouter } from './router.ts';
-import { savedView } from './saved.ts';
 import { lockScroll } from './scroll-lock.ts';
 import { spendingView } from './spending.ts';
 import { onDraft, readDrafts } from './store.ts';
@@ -60,8 +59,6 @@ function route(query: URLSearchParams) {
   if (receipt) return query.has('edit') ? editView(receipt) : detailView(receipt);
   const draft = query.get('draft');
   if (draft) return reviewView(draft, query.has('batch'));
-  const saved = query.get('saved');
-  if (saved) return savedView(saved);
   const page = query.get('page');
   if (page === 'batch') return batchView();
   if (page === 'spending') return spendingView(query);

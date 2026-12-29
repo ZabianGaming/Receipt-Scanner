@@ -9,16 +9,22 @@ import { receiptForm } from './form.ts';
 import { amountText, fullDate, plural } from './format.ts';
 import { newDraft } from './import.ts';
 import { findNames, isCorrected, itemsEditor, namesProblem } from './items.ts';
-import { adjustPicture, keepPicture, openViewer, pictureTile, type ShownPicture } from './pictures.ts';
+import { adjustPicture, openViewer, pictureTile, type ShownPicture } from './pictures.ts';
 import { sendWaiting } from './queue.ts';
 import { changePictures, onProgress, readWaiting } from './reader.ts';
 import { back, go, savedMerchants, type View } from './router.ts';
-import { steps } from './saved.ts';
 import { addDrafts, changeDraft, onDraft, readDraft, readFile, removeDraft, type Draft, type DraftPage } from './store.ts';
 
 const QUICK_WIDTH = 500;
 const SHARP_WIDTH = 1600;
 const TYPING_PAUSE = 400;
+
+/** Shows how far a new receipt is. `current` is the step being done. */
+function steps(current: number): HTMLOListElement {
+  return h('ol', { class: 'steps', 'aria-label': 'Steps' }, ...['Scan', 'Review', 'Save'].map((name, i) =>
+    h('li', { 'data-state': i < current ? 'done' : i === current ? 'current' : null, 'aria-current': i === current ? 'step' : null },
+      h('span', { class: 'mark' }, i < current ? icon('check') : String(i + 1)), name)));
+}
 
 interface Preview {
   quick: Promise<ShownPicture>;
@@ -135,7 +141,8 @@ export async function reviewView(id: string, inBatch = false): Promise<View> {
     if (!saved) return;
     void sendWaiting();
     if (inBatch) await goNext({ id, createdAt });
-    else go(`saved=${id}`, { replace: true });
+    // The list shows it right away, first as uploading.
+    else go('', { replace: true });
   }
 
   async function remove(): Promise<void> {
@@ -193,7 +200,6 @@ export async function reviewView(id: string, inBatch = false): Promise<View> {
         throw new Error('This picture is no longer shown.');
       }
       const { blob, width, height } = await previewPicture(picture, page.crop ?? { x: 0, y: 0, width: picture.width, height: picture.height }, size);
-      if (size === QUICK_WIDTH && page.id === draft?.pages[0]?.id) keepPicture(id, blob);
       const src = URL.createObjectURL(blob);
       urls.push(src);
       if (left) URL.revokeObjectURL(src);

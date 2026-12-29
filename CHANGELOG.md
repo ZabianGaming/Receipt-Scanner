@@ -50,7 +50,7 @@
 
 - **Add Receipt** is at the bottom left of the list, within reach of a thumb. The spending icon is larger.
 - **Review receipt** is laid out in steps: scan, review, save. The total is beside the picture, every detail is a row that opens its own picker, and doubtful ones are highlighted and counted. Purchase or return is chosen under **Transaction**, and the rest is under **Additional details**.
-- Saving shows a summary, with **View in Receipts** and **Scan another receipt**.
+- Saving a receipt returns to the list.
 - Dragging the header, the tabs or the end of a page no longer pulls the whole screen along.
 - The header, the tabs and the review buttons stay in place while the page scrolls or the keyboard is open.
 - Cropping, removing a picture and discarding a receipt moved to **⋯**.

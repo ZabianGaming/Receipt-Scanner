@@ -74,11 +74,10 @@ const menu = async (page: Page, name: string) => {
   await page.getByRole('dialog').getByRole('button', { name }).click();
 };
 
-/** Saves the reviewed receipt and returns to the list. */
+/** Saves the reviewed receipt, which returns to the list. */
 async function save(page: Page): Promise<void> {
   await saveButton(page).click();
-  await expect(page.getByRole('heading', { name: 'Receipt saved', level: 1 })).toBeVisible();
-  await page.locator('.bar .back').click();
+  await expect(page.locator('#list')).toBeVisible();
 }
 
 /** Adds a receipt without changes and waits until `count` are saved. */
@@ -227,7 +226,7 @@ test('values typed while the receipt is being read are kept', async ({ page, ser
   await expect(page.locator('#results .row')).toHaveCount(1);
 });
 
-test('saving leads to a summary, and from there to the receipt or the next one', async ({ page, server }) => {
+test('saving returns to the list, and another one can be scanned before that', async ({ page, server }) => {
   await open(page);
   await choose(page, [join(IMAGES, 'unknown-deli.png')]);
   await expect(page.locator('.steps [aria-current]')).toContainText('Scan');
@@ -253,25 +252,18 @@ test('saving leads to a summary, and from there to the receipt or the next one',
   await expect(field(page, 'Total')).toBeFocused();
   await field(page, 'Total').fill('8.25');
   await saveButton(page).click();
-  await expect(page.locator('.saved-text')).toContainText('$8.25 at Corner Deli');
-  await expect(page.locator('.saved-text')).toContainText('Dec 5, 2026');
-  await expect.poll(async () => (await server.receipts()).count).toBe(1);
-  await expect(page.locator('.saved-text')).not.toContainText('Uploading…');
+  const rows = page.locator('#results .row');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Corner Deli');
+  await expect(rows).toContainText('$8.25');
+  expect((await server.receipts()).receipts[0]).toMatchObject({ purchaseDate: '2026-12-05' });
+  expect(new URL(page.url()).search).toBe('');
 
-  await page.reload();
-  await expect(page.locator('.saved-text')).toContainText('$8.25 at Corner Deli');
-  await expect.poll(() => page.locator('.page-tile img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(50);
-  await page.locator('.saved-rows').getByText('Merchant').click();
-  await field(page, 'Merchant').fill('Corner Cafe');
-  await saveButton(page).click();
-  await expect(page.locator('.saved-text')).toContainText('Corner Cafe');
-
-  await choose(page, [depot], 'Scan another receipt');
+  await choose(page, [depot]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await choose(page, [lowes], 'Scan another');
   await expect(field(page, 'Merchant')).toHaveValue("Lowe's", { timeout: 60_000 });
   await saveButton(page).click();
-  await page.getByRole('button', { name: 'View in Receipts' }).click();
   await expect(page.locator('#results')).toContainText('$27.24');
   // The one that was not saved is still there too.
   await expect(page.locator('#waiting .row')).toContainText('Home Depot');
@@ -862,10 +854,7 @@ test('every screen fits a small phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Transaction' }).click();
   await openDetails(page);
   await fits('review');
-  await saveButton(page).click();
-  await expect(page.getByRole('heading', { name: 'Receipt saved', level: 1 })).toBeVisible();
-  await fits('saved');
-  await page.locator('.bar .back').click();
+  await save(page);
   const tabs = await page.locator('.phone-nav a').evaluateAll((links) => links.map((a) => {
     const range = document.createRange();
     range.selectNode(a.lastChild!);
