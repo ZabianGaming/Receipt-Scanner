@@ -66,12 +66,12 @@ export async function startReceipt(env: Env, id: string, receipt: NewReceipt, no
     db
       .prepare(
         `INSERT INTO receipts (id, merchant_id, merchant_text, purchase_date, purchase_time, currency, total_minor, subtotal_minor, tax_minor,
-           store_number, address, category_id, fuel_minor, gallons_milli, gallon_price_milli, notes, ocr_text, recognition, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           store_number, address, category_id, fuel_minor, gallons_milli, gallon_price_milli, notes, kind, ocr_text, recognition, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id, merchantId, receipt.merchantText, receipt.purchaseDate, receipt.purchaseTime, receipt.currency, receipt.totalMinor, receipt.subtotalMinor,
-        receipt.taxMinor, receipt.storeNumber, receipt.address, categoryId, receipt.fuelMinor, receipt.gallonsMilli, receipt.gallonPriceMilli, receipt.notes, receipt.ocrText, JSON.stringify(receipt.recognition), current?.createdAt ?? now, now,
+        receipt.taxMinor, receipt.storeNumber, receipt.address, categoryId, receipt.fuelMinor, receipt.gallonsMilli, receipt.gallonPriceMilli, receipt.notes, receipt.kind, receipt.ocrText, JSON.stringify(receipt.recognition), current?.createdAt ?? now, now,
       ),
     insertItems(db, [{ id, items }]),
     // Receipts split from one scan share its source.
@@ -112,7 +112,7 @@ export async function completeReceipt(db: Database, id: string, now: string): Pr
   return receipt && { receipt };
 }
 
-const EDITABLE: (keyof ReceiptFields)[] = ['merchant', 'purchaseDate', 'purchaseTime', 'currency', 'totalMinor', 'subtotalMinor', 'taxMinor', 'storeNumber', 'address', 'categoryId', 'fuelMinor', 'gallonsMilli', 'gallonPriceMilli', 'notes'];
+const EDITABLE: (keyof ReceiptFields)[] = ['merchant', 'purchaseDate', 'purchaseTime', 'currency', 'totalMinor', 'subtotalMinor', 'taxMinor', 'storeNumber', 'address', 'categoryId', 'fuelMinor', 'gallonsMilli', 'gallonPriceMilli', 'notes', 'kind'];
 
 /** Saves an edit made from revision `base`. `conflict` is the current receipt when it was changed elsewhere first. */
 export async function updateReceipt(
@@ -134,11 +134,11 @@ export async function updateReceipt(
   const update = db
     .prepare(
       `UPDATE receipts SET merchant_id = ?, purchase_date = ?, purchase_time = ?, currency = ?, total_minor = ?, subtotal_minor = ?, tax_minor = ?,
-         store_number = ?, address = ?, category_id = ?, fuel_minor = ?, gallons_milli = ?, gallon_price_milli = ?, notes = ?, revision = revision + 1, updated_at = ? WHERE id = ? AND revision = ?`,
+         store_number = ?, address = ?, category_id = ?, fuel_minor = ?, gallons_milli = ?, gallon_price_milli = ?, notes = ?, kind = ?, revision = revision + 1, updated_at = ? WHERE id = ? AND revision = ?`,
     )
     .bind(
       merchantId, fields.purchaseDate, fields.purchaseTime, fields.currency, fields.totalMinor, fields.subtotalMinor, fields.taxMinor,
-      fields.storeNumber, fields.address, categoryId, fields.fuelMinor, fields.gallonsMilli, fields.gallonPriceMilli, fields.notes, now, id, base,
+      fields.storeNumber, fields.address, categoryId, fields.fuelMinor, fields.gallonsMilli, fields.gallonPriceMilli, fields.notes, fields.kind, now, id, base,
     );
   // Only when the update above was done, which gives the receipt this revision and time.
   const isUpdated = 'SELECT 1 FROM receipts WHERE id = ? AND revision = ? AND updated_at = ?';

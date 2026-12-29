@@ -1,3 +1,4 @@
+import type { ReceiptKind } from '@receipts/api/types';
 import { formatMoney } from '@receipts/domain';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`);
@@ -37,6 +38,9 @@ export function readMilli(text: string): number | null | undefined {
   if (!match || (!match[1] && !match[2])) return undefined;
   return Number(match[1]) * 1000 + Number((match[2] ?? '').padEnd(3, '0'));
 }
+
+/** The tags of a receipt. */
+export const KIND_NAMES: Record<ReceiptKind, string> = { purchase: 'Purchase', return: 'Return', both: 'Purchase + Return' };
 
 export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 

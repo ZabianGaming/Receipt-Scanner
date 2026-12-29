@@ -7,7 +7,7 @@ import { printedStoreNumber, readableName, titleCase } from './format.ts';
 import type { Draft } from './store.ts';
 
 /** Changes when pictures are looked at or read in a better way, so that waiting drafts are read again. */
-export const READER_VERSION = 5;
+export const READER_VERSION = 6;
 
 const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
 
@@ -24,7 +24,7 @@ export function merchantCatalog(own: MerchantSummary[]): MerchantRecord[] {
   return [
     ...own.map((m) => {
       const seed = builtIn.get(compactMerchantText(m.name));
-      return { key: m.id, canonicalName: m.name, aliases: [...m.aliases, ...(seed?.aliases ?? [])], domains: seed?.domains ?? [], places: m.places ?? [] };
+      return { key: m.id, canonicalName: m.name, aliases: [...m.aliases, ...(seed?.aliases ?? [])], domains: seed?.domains ?? [], surveys: seed?.surveys ?? [], places: m.places ?? [] };
     }),
     ...[...builtIn].filter(([name]) => !taken.has(name)).map(([, seed]) => seed),
   ];
@@ -45,13 +45,15 @@ function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord
     totalMinor: parse.total.value?.minor ?? null,
     subtotalMinor: parse.subtotal.value?.minor ?? null,
     taxMinor: parse.tax.value?.minor ?? null,
-    storeNumber: parse.storeNumber.value ?? printedStoreNumber(merchant.rawText ?? printed),
+    // When something else gave the store away, the printed line isn't its name.
+    storeNumber: parse.storeNumber.value ?? printedStoreNumber(merchant.rawText ?? (match ? '' : printed)),
     address: addressLine(parse.address),
     categoryId: !parse.fuel && parse.mentionsFuel ? CATEGORY.gas : null,
     fuelMinor: parse.fuel?.minor ?? null,
     gallonsMilli: parse.fuel?.gallonsMilli ?? null,
     gallonPriceMilli: parse.fuel?.priceMilli ?? null,
     notes: '',
+    kind: parse.kind,
   };
   const doubts: Draft['doubts'] = {};
   if (!fields.merchant) doubts.merchant = 'No merchant name was found.';

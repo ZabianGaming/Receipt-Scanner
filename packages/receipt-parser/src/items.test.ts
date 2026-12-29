@@ -99,3 +99,20 @@ test('what the items should add up to', () => {
   const refund = find('RETURN: CAULK GUN 24.97\nREFUND TOTAL -24.97');
   expect(settleItems(refund, -2497).map((item) => item.minor)).toEqual([-2497]);
 });
+
+test('a pump number is not a price', () => {
+  expect(find('SHOP\nPUMP No. 09\nPUMP NO.09\nMINTS O.99\nTOTAL 0.99').map(({ text, minor }) => [text, minor])).toEqual([['MINTS', 99]]);
+});
+
+test('a coupon that the price already includes', () => {
+  const items = find('SHOP\nQty Item Price Amount\nPHOTO CARDS\n1 12345678 40.00 30.00\nCoupon No. 1112223334445556 (10.00)\nSubtotal 30.00');
+  expect(items.map((item) => item.minor)).toEqual([3000, -1000]);
+  expect(settleItems(items, 3000)).toMatchObject([{ text: 'PHOTO CARDS', code: '12345678', minor: 3000 }]);
+  expect(settleItems(items, 2000)).toHaveLength(2);
+});
+
+test('the tax column is left out only when the receipt explains it', () => {
+  const line = '111222333 VITAMIN T $5.00';
+  expect(find(`SHOP\n${line}\nSUBTOTAL $5.00\nT = GA TAX 8.00000 on $5.00 $0.40`)[0]!.text).toBe('VITAMIN');
+  expect(find(`SHOP\n${line}\nSUBTOTAL $5.00\nTAX $0.40`)[0]!.text).toBe('VITAMIN T');
+});

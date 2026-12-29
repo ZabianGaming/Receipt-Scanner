@@ -423,7 +423,9 @@ export async function correctReceipt(db: Database, value: unknown, now: string):
   const unknown = Object.keys(wanted).filter((name) => !(name in before));
   if (unknown.length) throw new InvalidInput(`Unknown field: ${unknown.join(', ')}.`);
   if (input.ownerAgreed !== true) throw new InvalidInput('Ask the owner first, then set "ownerAgreed" to true.');
-  const after = readFields({ ...before, ...wanted });
+  // A new total may turn a purchase into a return, or back.
+  const isSettled = 'kind' in wanted || !('totalMinor' in wanted) || before.kind === 'both';
+  const after = readFields({ ...before, ...(isSettled ? {} : { kind: undefined }), ...wanted });
   if (same(before, after)) return { lines: ['Nothing to change.'], warnings: [] };
   const result = await updateReceipt(db, id, revision, after, undefined, undefined, now);
   if (!result || 'conflict' in result) throw new InvalidInput('This receipt was changed after it was listed. List it again.');
@@ -439,7 +441,8 @@ export async function undoLast(db: Database, now: string): Promise<Report> {
   const { products, rules, receipts, fields } = parse<Changes>(last.changes);
   const undone = db.prepare('UPDATE cleanups SET undone_at = ? WHERE id = ?').bind(now, last.id);
   if (fields) {
-    const result = await updateReceipt(db, fields.id, fields.revision, fields.before, undefined, undefined, now);
+    // Corrections from before returns were marked don't have every field.
+    const result = await updateReceipt(db, fields.id, fields.revision, readFields({ ...fields.before }), undefined, undefined, now);
     await undone.run();
     if (!result || 'conflict' in result) return { lines: [], warnings: ['The corrected receipt was changed or removed since, so it was left as it is.'] };
     return { lines: [`Undid the correction from ${last.at}.`], warnings: [] };

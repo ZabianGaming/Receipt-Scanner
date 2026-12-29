@@ -2,7 +2,7 @@ import type { ReceiptDetail } from '@receipts/api/types';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION, imagePath, plainAmount, toCsv, ZipWriter } from '@receipts/archive-format';
 import { sha256Hex } from '@receipts/domain';
 import { api } from './api.ts';
-import { milliText } from './format.ts';
+import { KIND_NAMES, milliText } from './format.ts';
 
 /** Collects finished parts on disk, so a large export doesn't have to fit in memory. */
 class Parts {
@@ -81,10 +81,10 @@ export async function exportEverything(onProgress: (text: string) => void): Prom
   await text(
     'receipts.csv',
     toCsv(
-      ['Date', 'Time', 'Merchant', 'Total', 'Currency', 'Subtotal', 'Tax', 'Category', 'Fuel amount', 'Gallons', 'Price per gallon', 'Store number', 'Address', 'Notes', 'In trash', 'Pictures', 'ID'],
+      ['Date', 'Time', 'Merchant', 'Total', 'Currency', 'Subtotal', 'Tax', 'Type', 'Category', 'Fuel amount', 'Gallons', 'Price per gallon', 'Store number', 'Address', 'Notes', 'In trash', 'Pictures', 'ID'],
       receipts.map((r) => [
         r.purchaseDate, r.purchaseTime, r.merchant, plainAmount(r.totalMinor), r.currency, plainAmount(r.subtotalMinor), plainAmount(r.taxMinor),
-        r.category, plainAmount(r.fuelMinor), r.gallonsMilli === null ? '' : milliText(r.gallonsMilli), r.gallonPriceMilli === null ? '' : milliText(r.gallonPriceMilli),
+        KIND_NAMES[r.kind], r.category, plainAmount(r.fuelMinor), r.gallonsMilli === null ? '' : milliText(r.gallonsMilli), r.gallonPriceMilli === null ? '' : milliText(r.gallonPriceMilli),
         r.storeNumber, r.address, r.notes, r.deletedAt ? 'yes' : '', paths.get(r.id)!.join('; '), r.id,
       ]),
     ),

@@ -6,7 +6,7 @@ import { api, Conflict, fileUrl } from './api.ts';
 import { savedCategories } from './categories.ts';
 import { choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
-import { amountText, clock, fullDate, longDate, milliText, today } from './format.ts';
+import { amountText, clock, fullDate, KIND_NAMES, longDate, milliText, today } from './format.ts';
 import { findNames, itemsEditor, itemsList, namesProblem } from './items.ts';
 import { openViewer, pictureTile } from './pictures.ts';
 import { saveFiles } from './save.ts';
@@ -91,7 +91,7 @@ export async function detailView(id: string): Promise<View> {
       h('dl', { class: 'card facts' },
         ...fact('Date', receipt.purchaseDate ? longDate(receipt.purchaseDate) + (receipt.purchaseTime ? `, ${clock(receipt.purchaseTime)}` : '') : 'Unknown'),
         ...fact('Category', receipt.category || 'None'), ...fact('Fuel', fuel),
-        ...fact('Type', (receipt.totalMinor ?? 0) < 0 ? 'Refund' : null),
+        ...fact('Type', receipt.kind === 'purchase' ? null : KIND_NAMES[receipt.kind]),
         ...fact('Subtotal', money(receipt.subtotalMinor)), ...fact('Tax', money(receipt.taxMinor)), ...fact('Store', receipt.storeNumber && `#${receipt.storeNumber.replace(/^#/, '')}`),
         ...fact('Address', receipt.address),
         ...fact('Added', fullDate(today(new Date(receipt.createdAt)))),

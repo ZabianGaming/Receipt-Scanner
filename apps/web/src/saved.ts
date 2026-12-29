@@ -4,7 +4,7 @@ import { fileUrl } from './api.ts';
 import { appliedCategory, categoryIcon, savedCategories } from './categories.ts';
 import { loadReceipt } from './detail.ts';
 import { h, icon } from './dom.ts';
-import { amountText, fullDate } from './format.ts';
+import { amountText, fullDate, KIND_NAMES } from './format.ts';
 import { keptPicture } from './pictures.ts';
 import { go, savedMerchants, type View } from './router.ts';
 import { changeDraft, onDraft, readDraft } from './store.ts';
@@ -53,7 +53,7 @@ export async function savedView(id: string): Promise<View> {
     row(icon('r-store', 'lead'), 'Merchant', fields.merchant || 'Not set'),
     row(icon('calendar-days', 'lead'), 'Date', fields.purchaseDate ? fullDate(fields.purchaseDate) : 'Not set'),
     row(icon('r-tag', 'lead'), 'Category', category ? h('span', { class: 'chip-value' }, icon(categoryIcon(applied.id)), category) : 'Not set'),
-    row(icon('r-swap', 'lead'), 'Transaction', (fields.totalMinor ?? 0) < 0 ? 'Refund' : 'Expense'),
+    row(icon('r-swap', 'lead'), 'Transaction', KIND_NAMES[fields.kind]),
     row(icon('list-bullets', 'lead'), 'Additional details', '', more),
   ];
 

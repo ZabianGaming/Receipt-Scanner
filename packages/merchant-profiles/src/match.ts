@@ -7,6 +7,8 @@ export interface MerchantRecord {
   canonicalName: string;
   aliases: string[];
   domains: string[];
+  /** Names of its own survey websites. Unlike other web addresses, these are never on another store's receipt. */
+  surveys?: string[];
   /** ID of its usual category. */
   category?: string;
   /** Phone numbers and addresses of its known locations, see `placeKeys`. */
@@ -17,8 +19,8 @@ export interface MerchantMatch {
   status: 'matched' | 'ambiguous' | 'unknown';
   merchantKey: string | null;
   score: number;
-  /** What gave it away. Anything but a name or phone number is worth a second look. */
-  by: 'name' | 'phone' | 'address' | 'web' | null;
+  /** What gave it away. An address or web address is worth a second look. */
+  by: 'name' | 'phone' | 'address' | 'survey' | 'web' | null;
   /** The printed name, if that was it. */
   rawText: string | null;
   alternatives: { merchantKey: string; score: number }[];
@@ -31,10 +33,11 @@ const LEAD_RATIO = 1.5;
 const FUZZY_MIN_LENGTH = 6;
 const SHORT_ALIAS = 4;
 const FUZZY_SIMILARITY = 0.85;
-/** "Thank you for shopping …" is enough by itself, for receipts whose logo can't be read. */
+/** "Thank you for shopping …" or "your local … store" is enough by itself, for receipts whose logo can't be read. */
 const THANKED = 4;
 /** A location that was seen on an earlier receipt. A clearly printed name still wins. */
 const KNOWN_PLACE = 4;
+const SURVEY = 4;
 const WEB_ADDRESS = 3;
 const NOISE_CONTEXTS = ['COUPON', 'ACCEPTED', 'GIFT CARD', 'PAID WITH', 'VISIT', 'SURVEY'];
 
@@ -89,6 +92,13 @@ function webMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): string 
   return found.length === 1 ? found[0]!.key : null;
 }
 
+/** The merchant whose survey website is on the receipt, with or without its ".com". */
+function surveyMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): string | null {
+  const words = lines.flatMap((line) => line.normalized.split(/[^A-Z0-9]+/));
+  const found = merchants.filter((m) => m.surveys?.some((site) => words.some((word) => similarity(word, site.toUpperCase()) >= FUZZY_SIMILARITY)));
+  return found.length === 1 ? found[0]!.key : null;
+}
+
 /** The merchant with a location at this phone number or address. */
 function placeMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): { key: string; by: 'phone' | 'address' } | null {
   const keys = placeKeys(lines);
@@ -132,6 +142,7 @@ export function matchMerchant(
 ): MerchantMatch {
   const scored: { merchantKey: string; score: number; by: NonNullable<MerchantMatch['by']>; rawText: string | null; evidence: string }[] = [];
   const web = webMerchant(lines, merchants);
+  const survey = surveyMerchant(lines, merchants);
   const place = placeMerchant(lines, merchants);
   for (const m of merchants) {
     const own = profiles.filter((p) => p.merchantKey === m.key);
@@ -144,7 +155,7 @@ export function matchMerchant(
       const hit = hitOnLine(normalizeMerchantText(line.text), terms);
       if (!hit) continue;
       if (hit.term.compact.length < SHORT_ALIAS && hit.kind !== 'exact') continue;
-      const base = line.region === 'header' ? 2 * headerWeight : containsPhrase(line.normalized, 'THANK YOU FOR SHOPPING') ? THANKED : 2;
+      const base = line.region === 'header' ? 2 * headerWeight : ['THANK YOU FOR SHOPPING', 'YOUR LOCAL'].some((words) => containsPhrase(line.normalized, words)) ? THANKED : 2;
       const score = hit.kind === 'exact' ? base : base / 2;
       if (!best || score > best.score) {
         best = {
@@ -157,6 +168,7 @@ export function matchMerchant(
       }
     }
     if (place?.key === m.key && (!best || best.score < KNOWN_PLACE)) best = { merchantKey: m.key, score: KNOWN_PLACE, by: place.by, rawText: null, evidence: `known ${place.by}` };
+    if (survey === m.key && (!best || best.score < SURVEY)) best = { merchantKey: m.key, score: SURVEY, by: 'survey', rawText: null, evidence: 'survey website' };
     if (web === m.key && (!best || best.score < WEB_ADDRESS)) best = { merchantKey: m.key, score: WEB_ADDRESS, by: 'web', rawText: null, evidence: 'web address' };
     if (best) scored.push(best);
   }

@@ -13,7 +13,8 @@ const MON =
 const NUMERIC = /(?<![\d.,$])(\d{1,4})([/.-])(\d{1,2})\2(\d{2,4})(?![\d]|[.,]\d)/g;
 const MONTH_FIRST = new RegExp(`(?<![A-Z])${MON}\\s+(\\d{1,2}),?\\s+(\\d{4}|\\d{2})(?!\\d)`, 'g');
 const DAY_FIRST = new RegExp(`(?<!\\d)(\\d{1,2})\\s+${MON},?\\s+(\\d{4})(?!\\d)`, 'g');
-const TIME = /(?<!\d)(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM|A|P)?(?![\dA-Z])/;
+/** The M is sometimes read as an H or N. */
+const TIME = /(?<!\d)(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP][MHN]?)?(?![\dA-Z])/;
 
 function year(y: string): number {
   return y.length === 2 ? 2000 + Number(y) : Number(y);

@@ -82,10 +82,10 @@ function downsample(img: RasterImage): Cells {
   return { w, h, step, luma, plain };
 }
 
-/** Every sizeable area brighter than the background. `solid` means that all of them have the shape of a sheet. */
-function brightAreas({ w, h, luma }: Cells, threshold: number): { boxes: CellBox[]; solid: boolean } {
+/** Every sizeable area brighter than the background. `sheets` are those with the shape of a sheet, unlike patches of a carpet. */
+function brightAreas({ w, h, luma }: Cells, threshold: number): { all: CellBox[]; sheets: CellBox[] } {
   const areas = areasOf(Uint8Array.from(luma, (v) => (v > threshold ? 1 : 0)), w, h, MIN_REGION * w * h);
-  return { boxes: areas.map((area) => area.box), solid: areas.every((area) => solidity(area, w) >= SHEET_SOLIDITY) };
+  return { all: areas.map((area) => area.box), sheets: areas.filter((area) => solidity(area, w) >= SHEET_SOLIDITY).map((area) => area.box) };
 }
 
 const union = (a: CellBox, b: CellBox): CellBox => ({
@@ -94,6 +94,10 @@ const union = (a: CellBox, b: CellBox): CellBox => ({
   x1: Math.max(a.x1, b.x1),
   y1: Math.max(a.y1, b.y1),
 });
+
+/** A separate receipt covers at least this much of a scan; smaller pieces belong to a neighbor. */
+const MIN_RECEIPT = 0.03;
+const boxSize = (box: CellBox) => (box.x1 - box.x0 + 1) * (box.y1 - box.y0 + 1);
 
 const fillsFrame = (box: CellBox, { w, h }: Cells) => box.x1 - box.x0 + 1 >= NO_CROP_FRACTION * w && box.y1 - box.y0 + 1 >= NO_CROP_FRACTION * h;
 
@@ -147,9 +151,15 @@ export function findReceiptBounds(img: RasterImage): { box: CropBox; confidence:
   const cells = downsample(img);
   const { threshold, lowMean, highMean } = otsu(cells.luma);
   const contrast = highMean - lowMean;
-  const { boxes, solid } = contrast < MIN_CONTRAST ? { boxes: [], solid: false } : brightAreas(cells, threshold);
-  const bright = boxes.length ? boxes.reduce(union) : null;
-  if (!solid || !bright) {
+  const { all, sheets } = contrast < MIN_CONTRAST ? { all: [], sheets: [] } : brightAreas(cells, threshold);
+  const bright = all.length ? all.reduce(union) : null;
+  if (!bright || sheets.length < all.length) {
+    // Bright patches around the paper, or touching it, are left out. Other receipts are not.
+    const paper = findSheet({ w: cells.w, h: cells.h, values: cells.luma }, MIN_CONTRAST);
+    if (paper && !fillsFrame(paper.box, cells)) {
+      const others = sheets.filter((box) => boxSize(box) >= MIN_RECEIPT * cells.w * cells.h);
+      return { box: toPixels([paper.box, ...others].reduce(union), cells.step, img), confidence: 0.7 };
+    }
     // A stone counter or a cloth can be as bright as the paper.
     const sheet = findColorless(cells);
     if (sheet) return fillsFrame(sheet.box, cells) ? null : { box: toPixels(sheet.box, cells.step, img), confidence: 0.5 };
@@ -165,9 +175,6 @@ function toPixels(box: CellBox, step: number, img: RasterImage): CropBox {
   return { x, y, width: Math.min(img.width, (box.x1 + 2) * step) - x, height: Math.min(img.height, (box.y1 + 2) * step) - y };
 }
 
-/** A separate receipt covers at least this much of a scan; smaller pieces belong to a neighbor. */
-const MIN_RECEIPT = 0.03;
-
 /**
  * The separate receipts on one flatbed scan or photo, in reading order. Overlapping areas count
  * as one receipt. Returns an empty list unless at least two receipts are clearly apart.
@@ -177,7 +184,7 @@ export function findReceiptRegions(img: RasterImage): CropBox[] {
   const { threshold, lowMean, highMean } = otsu(cells.luma);
   if (highMean - lowMean < MIN_CONTRAST) return [];
   const boxes: CellBox[] = [];
-  for (let box of brightAreas(cells, threshold).boxes) {
+  for (let box of brightAreas(cells, threshold).sheets) {
     for (let i = boxes.length - 1; i >= 0; i--) {
       const other = boxes[i]!;
       if (box.x0 > other.x1 || box.x1 < other.x0 || box.y0 > other.y1 || box.y1 < other.y0) continue;
@@ -187,7 +194,7 @@ export function findReceiptRegions(img: RasterImage): CropBox[] {
     }
     boxes.push(box);
   }
-  const receipts = boxes.filter((b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1) >= MIN_RECEIPT * cells.w * cells.h);
+  const receipts = boxes.filter((box) => boxSize(box) >= MIN_RECEIPT * cells.w * cells.h);
   if (receipts.length < 2) return [];
   const row = cells.h / 4;
   receipts.sort((a, b) => (Math.abs(a.y0 - b.y0) > row ? a.y0 - b.y0 : a.x0 - b.x0));

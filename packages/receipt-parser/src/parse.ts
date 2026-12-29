@@ -1,13 +1,14 @@
 import type { CurrencyCode, Money, NormalizedOcrDocument, PurchaseDate } from '@receipts/domain';
-import { findAddress, type Address } from './address.ts';
+import { findAddress, isAddressLine, type Address } from './address.ts';
 import { findDateCandidates, type DateValue } from './dates.ts';
 import { findFuel, mentionsFuel, type Fuel } from './fuel.ts';
 import { expectedSum, findItems, settleItems, type PrintedItem } from './items.ts';
-import { assembleLines, hasMoneyToken, type Candidate, type ReceiptLine } from './lines.ts';
-import { findLabeledAmountCandidates, findTotalCandidates } from './money-fields.ts';
+import { assembleLines, hasMoneyToken, normalizeLineText, type Candidate, type ReceiptLine } from './lines.ts';
+import { findLabeledAmountCandidates, findTotalCandidates, labelText, lastAmount } from './money-fields.ts';
+import { findExchange, hasReturnHeading, isReturnTotal, withoutTaxBase, type ReceiptKind } from './returns.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.7.0';
+export const PARSER_VERSION = '0.8.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -33,7 +34,7 @@ export interface ParseResult {
   mentionsFuel: boolean;
   /** What was bought. Empty when it is only fuel. */
   items: PrintedItem[];
-  isRefund: boolean;
+  kind: ReceiptKind;
   warnings: string[];
 }
 
@@ -84,6 +85,12 @@ const URL = /^(HTTPS?:|WWW\.)/;
 
 /** "Thank you for shopping Ingles #474" names the store when its logo at the top can't be read. */
 const THANKS = /\bTHANK(?:S| ?YOU)? FOR (?:SHOPPING|VISITING|CHOOSING)(?: AT| WITH)? ([A-Z][A-Z'&. -]*?)(?: ?#? ?\d+)?[.!]*$/;
+/** The first letter of a greeting is often cut off or misread. */
+const GREETING = /^\W*\w{0,2}ELCOME\b(?: T[O0]\b)?\W*/i;
+/** Numbers of the receipt itself, and the heading of its returns. */
+const NOT_THE_STORE = /\b(?:RCPT|RECEIPT)\b|\bREC ?#|^\W*(?:RETURNS?|REFUNDS?|PURCHASES?)\W*$/;
+/** Below this, the letters are guesses, such as a logo or background read as text. */
+const LEGIBLE = 0.4;
 const NOT_A_NAME = /^(?:US|OUR|YOUR|YOU|HERE|TODAY|WITH|THE|LOCAL)\b/;
 
 function thankedMerchant(lines: ReceiptLine[]): Candidate<string>[] {
@@ -99,18 +106,32 @@ function merchantCandidates(lines: ReceiptLine[], rules: FieldRules): Candidate<
   const header = lines.filter((l) => l.region === 'header');
   const out: Candidate<string>[] = [];
   for (const line of header) {
-    const n = line.normalized;
+    const text = line.text.trim().replace(GREETING, '');
+    const n = normalizeLineText(text);
+    if ((line.confidence ?? 1) < LEGIBLE || isAddressLine(text) || NOT_THE_STORE.test(n)) continue;
     if ((n.match(/[A-Z]/g) ?? []).length < 3) continue;
     if (PHONE.test(n) || STREET.test(n) || URL.test(n)) continue;
     if (findDateCandidates([line], rules.date).length > 0) continue;
     out.push({
-      value: line.text.trim().replace(/\s+/g, ' '),
+      value: text.replace(/\s+/g, ' '),
       lineIndex: line.index,
       score: out.length === 0 ? 2 : 1,
       reasons: [out.length === 0 ? 'first header text line' : 'header text line'],
     });
   }
   return [...thankedMerchant(lines), ...out];
+}
+
+/** A tax line that doesn't say so, such as "GEORGIA 9% 4.50", between the subtotal and the total. Trusted only when it leads to an amount that was paid. */
+function unnamedTax(lines: ReceiptLine[], subtotal: ParsedField<Money>, total: ParsedField<Money>, currency: CurrencyCode): Candidate<Money> | null {
+  const from = subtotal.candidates[0]?.lineIndex;
+  if (!subtotal.value || from === undefined) return null;
+  const isPaid = (minor: number) => total.candidates.some((c) => c.value.minor === minor);
+  for (const line of lines.slice(from + 1, from + 6)) {
+    const value = /\d ?%/.test(line.normalized) ? lastAmount(line.normalized, currency) : null;
+    if (value?.minor && isPaid(subtotal.value.minor + value.minor)) return { value, lineIndex: line.index, score: 2, reasons: ['adds up to the total'] };
+  }
+  return null;
 }
 
 function storeNumberCandidates(lines: ReceiptLine[], labels: string[]): Candidate<string>[] {
@@ -156,10 +177,10 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     'subtotal',
     findLabeledAmountCandidates(lines, { ...rules.total, positiveLabels: rules.subtotalLabels, excludeLabels: [] }, currency),
   );
-  const tax = toField(
+  let tax = toField(
     'tax',
     findLabeledAmountCandidates(
-      lines,
+      lines.map(withoutTaxBase),
       {
         ...rules.total,
         positiveLabels: rules.taxLabels,
@@ -178,11 +199,28 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
 
   for (const f of [merchantText, date, total]) warnings.push(...f.warnings);
 
+  if (!tax.value) {
+    const found = unnamedTax(lines, subtotal, total, currency);
+    if (found) tax = toField('tax', [found]);
+  }
+  const exchange = findExchange(lines, currency);
+  if (exchange) {
+    total.value = { minor: exchange.total, currency };
+    total.confidence = exchange.isConfirmed ? 'high' : 'medium';
+    subtotal.value = exchange.subtotal === null ? null : { minor: exchange.subtotal, currency };
+    tax.value = exchange.tax === null ? null : { minor: exchange.tax, currency };
+  }
+  // The minus signs of a return are easily lost.
+  const totalLine = lines[total.candidates[0]?.lineIndex ?? -1];
+  if (!exchange && total.value && totalLine && isReturnTotal(totalLine) && total.value.minor > 0) total.value = { ...total.value, minor: -total.value.minor };
+  if (!exchange && total.value && total.value.minor < 0 && subtotal.value && tax.value && Math.abs(Math.abs(subtotal.value.minor) + Math.abs(tax.value.minor) + total.value.minor) <= 1) {
+    for (const field of [subtotal, tax]) field.value = { ...field.value!, minor: -Math.abs(field.value!.minor) };
+  }
   // A fold or pen mark in front of an amount is read as a minus sign.
-  if (total.value && total.value.minor > 0) {
+  if (!exchange && total.value && total.value.minor > 0) {
     for (const field of [subtotal, tax]) if (field.value && field.value.minor < 0) field.value = { ...field.value, minor: -field.value.minor };
   }
-  if (total.value && subtotal.value && tax.value) {
+  if (!exchange && total.value && subtotal.value && tax.value) {
     const sum = subtotal.value.minor + tax.value.minor;
     // Another amount, such as the card charge, that the subtotal and tax confirm is better than a misread total.
     const confirmed = total.candidates.find((c) => c.value.minor === sum);
@@ -195,7 +233,8 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
 
   const fuel = findFuel(lines);
   const expected = expectedSum({ subtotal: subtotal.value?.minor ?? null, total: total.value?.minor ?? null, tax: tax.value?.minor ?? null });
-  const items = fuel && fuel.minor === total.value?.minor ? [] : settleItems(findItems(lines), expected);
+  const items = fuel && fuel.minor === total.value?.minor ? [] : (exchange?.items ?? settleItems(findItems(lines), expected));
+  const isReturn = total.value ? total.value.minor < 0 : hasReturnHeading(lines);
 
   return {
     parserVersion: PARSER_VERSION,
@@ -209,7 +248,7 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     fuel,
     mentionsFuel: mentionsFuel(lines),
     items,
-    isRefund: (total.value?.minor ?? 0) < 0,
+    kind: exchange ? 'both' : isReturn ? 'return' : 'purchase',
     warnings,
   };
 }

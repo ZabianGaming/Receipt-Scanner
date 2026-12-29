@@ -51,6 +51,14 @@ describe('matchMerchant', () => {
     expect(match('PUBLIX\nITEM 1.00\nTOTAL 1.00\nWALMART.COM').merchantKey).toBe('publix');
   });
 
+  test('a survey website or "your local store" is enough', () => {
+    const own = TEST_MERCHANTS.map((m) => (m.key === 'walmart' ? { ...m, surveys: ['tellwalmart'] } : m));
+    const matchWith = (line: string) => matchMerchant(assembleLines(textToOcrDocument(`~ x |\nITEM 1.00\nTOTAL 1.00\n${line}`)), own, []);
+    for (const line of ['tellwalmart.com', 'tellwalmart ,', 'te1lwalmart.com']) expect(matchWith(line), line).toMatchObject({ merchantKey: 'walmart', by: 'survey' });
+    expect(matchWith('Call your local Publix Store')).toMatchObject({ merchantKey: 'publix', by: 'name' });
+    expect(matchWith('Try Publix soda').status).toBe('unknown');
+  });
+
   const places = (own: Record<string, string[]>) => TEST_MERCHANTS.map((m) => ({ ...m, places: own[m.key] ?? [] }));
   const matchAt = (text: string, own: Record<string, string[]>) => matchMerchant(assembleLines(textToOcrDocument(text)), places(own), []);
   test('a known phone number or address identifies a store whose name is missing', () => {

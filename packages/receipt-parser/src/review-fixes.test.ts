@@ -54,3 +54,47 @@ describe('final review fixes', () => {
     expect(r.date.value?.date).toEqual({ year: 2026, month: 12, day: 12 });
   });
 });
+
+describe('names, taxes and fuel on real layouts', () => {
+  const read = (text: string) => parseReceipt(textToOcrDocument(text));
+
+  test.each(['Welcome To', 'elcome', 'elcome To', 'NELCOME T0'])('a greeting such as "%s" is not the name', (greeting) => {
+    expect(read(`${greeting}\nPine Street Fuel 12\n45 Test Hwy\n12/04/2026\nTOTAL 5.00`).merchantText.value).toBe('Pine Street Fuel 12');
+  });
+  test('a name on the same line as its greeting', () => {
+    expect(read('Welcome to Pine Diner\n12/04/2026\nTOTAL 5.00').merchantText.value).toBe('Pine Diner');
+  });
+
+  test('neither a city nor illegible text is the name', () => {
+    const doc = textToOcrDocument('QER, 7. LA. Tem\nSampletown, Georgia 30000-1234\n12/04/2026\nTOTAL 5.00');
+    doc.pages[0]!.lines[0]!.confidence = 0.1;
+    const parsed = parseReceipt(doc);
+    expect(parsed.merchantText.value).toBeNull();
+    expect(parsed.address).toMatchObject({ city: 'Sampletown', state: 'GA', zip: '30000' });
+  });
+
+  test('neither is the number or heading of a receipt', () => {
+    expect(read('RETURN\nORIG RCPT ID# 1-2345-6789\n(DUPLICATE RECEIPT)\nPINE SHOP\nTOTAL 5.00').merchantText.value).toBe('PINE SHOP');
+  });
+
+  const tax = (total: string) => read(`SHOP\n12/03/26\nCARDS 50.00\nSubtotal 50.00\nGEORGIA 9% 4.50\nTotal ${total}\nAMEX CREDIT USD$54.50`);
+  test('a tax line without the word tax', () => {
+    expect(tax('54.50').tax.value?.minor).toBe(450);
+    expect(tax('5l.5A').total.value?.minor).toBe(5450);
+    expect(read('SHOP\nCARDS 50.00\nSubtotal 50.00\nMEMBERS SAVE 9% 4.50\nTotal 50.00').tax.value).toBeNull();
+  });
+
+  const pump = (gallons: string, amount: string) => read(`Pine Fuel\n12/04/2026\nPUMP No. 09\nGallon ${gallons}\nPRICE/G 811713\nTOTAL FUEL ${amount}\nTOTAL SALE ${amount}`);
+  test('an unreadable price per gallon is worked out', () => {
+    expect(pump('12.345', '$35.79').fuel).toEqual({ gallonsMilli: 12_345, priceMilli: 2899, minor: 3579 });
+    expect(pump('12.345', '$35.79').items).toEqual([]);
+  });
+  test('but not from misread or too few gallons', () => {
+    expect(pump('12.545', '$35.79').fuel).toBeNull();
+    expect(pump('1.500', '$4.35').fuel).toBeNull();
+  });
+
+  test.each([['2:50 PM', 14], ['2:50 PH', 14], ['2:50 AN', 2], ['2:50 PHONE', 2]])('the time %s', (time, hour) => {
+    expect(read(`SHOP\nDate: 12/03/26 Time: ${time}\nTOTAL 5.00`).date.value?.time?.hour).toBe(hour);
+  });
+});

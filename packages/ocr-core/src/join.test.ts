@@ -61,6 +61,16 @@ describe('addHeader', () => {
     expect(added.lines.find((line) => line.text === 'fernwood')!.bbox!.y0).toBeCloseTo(0.11, 5);
   });
 
+  test('a word that touches the logo does not hide it', () => {
+    const line = page.lines[2]!;
+    const [box, word] = [line.bbox!, line.words[0]!];
+    // "246 Main St" with a first word that reaches up into the logo.
+    const tall = { ...line, text: '246 Main St', bbox: { ...box, y0: 0.05 }, words: [{ ...word, bbox: { ...box, y0: 0.05 } }, word, word] };
+    const below = { ...page, lines: [tall, page.lines[3]!] };
+    const added = addHeader(below, sure(strip([['fernwood', 24]]), 0.9), 50);
+    expect(added.lines.map((l) => l.text)).toEqual(['fernwood', '246 Main St', 'TOTAL 5.00']);
+  });
+
   test('ignores doubtful and very short text', () => {
     expect(texts(sure(strip([['fernwood', 24]]), 0.5))).toEqual(page.lines.map((line) => line.text));
     expect(texts(sure(strip([['i.', 24]]), 0.95))).toEqual(page.lines.map((line) => line.text));

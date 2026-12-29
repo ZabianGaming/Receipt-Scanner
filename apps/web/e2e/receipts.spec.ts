@@ -203,11 +203,28 @@ test('values typed while the receipt is being read are kept', async ({ page, ser
   await expect(page.getByText('Enter an amount such as 12.34.')).toBeVisible();
   await field(page, 'Total').fill('12');
   await page.getByRole('button', { name: 'Transaction' }).click();
-  await page.getByText('Refund', { exact: true }).click();
+  const tag = (name: string) => page.getByRole('group', { name: 'Transaction' }).getByText(name, { exact: true });
+  await tag('Return').click();
+  await expect(page.getByRole('button', { name: 'Transaction' })).toContainText('Purchase + Return');
+  await expect(page.locator('.total-box')).not.toContainText('-$');
+  await page.getByText('I got money back overall').click();
+  await expect(page.locator('.total-box')).toContainText('-$');
+  // At least one tag stays on.
+  await tag('Purchase').click();
+  await tag('Return').click();
+  await expect(page.getByRole('button', { name: 'Transaction' })).toContainText(/Purchase$/);
+  await tag('Return').click();
+  await tag('Purchase').click();
+  await expect(page.getByRole('button', { name: 'Transaction' })).toContainText(/Return$/);
   await expect(page.locator('.total-box')).toContainText('-$');
   await save(page);
   await expect(page.locator('#results .row')).toContainText('-$12.00');
-  expect((await server.receipts()).receipts[0]).toMatchObject({ merchant: 'My own name', totalMinor: -1200 });
+  expect((await server.receipts()).receipts[0]).toMatchObject({ merchant: 'My own name', totalMinor: -1200, kind: 'return' });
+  await expect(page.locator('#results .row')).toContainText('Return');
+  await page.goto('/receipts/?kind=purchase');
+  await expect(page.getByText('No receipts match.')).toBeVisible();
+  await page.goto('/receipts/?kind=return');
+  await expect(page.locator('#results .row')).toHaveCount(1);
 });
 
 test('saving leads to a summary, and from there to the receipt or the next one', async ({ page, server }) => {
@@ -707,31 +724,35 @@ test('a draft read by an older version is filled in again', async ({ page }) => 
   await expect(page.getByText("$2.19 of this isn't fuel.")).toBeVisible();
 });
 
-test('a receipt that an older version could not find in its picture is read again', async ({ page }) => {
+for (const [name, crop, receipts] of [
+  ['could not find in its picture', { x: 0, y: 0, width: 1500, height: 2000 }, []],
+  ['took for several receipts', { x: 0, y: 0, width: 1200, height: 1900 }, [{ x: 0, y: 0, width: 300, height: 500 }, { x: 300, y: 0, width: 900, height: 1900 }]],
+] as const) test(`a receipt that an older version ${name} is read again`, async ({ page }) => {
   await open(page);
   await choose(page, [join(FILES, 'counter.jpg')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await openDetails(page);
   await field(page, 'Notes').fill('snacks');
   await page.waitForTimeout(600);
-  await page.evaluate(() => new Promise<void>((resolve) => {
+  await page.evaluate((old) => new Promise<void>((resolve) => {
     indexedDB.open('receipts-app').onsuccess = (event) => {
       const drafts = (event.target as IDBOpenDBRequest).result.transaction('drafts', 'readwrite').objectStore('drafts');
       drafts.getAll().onsuccess = (all) => {
         const [draft] = (all.target as IDBRequest).result;
-        draft.pages[0].crop = { x: 0, y: 0, width: 1500, height: 2000 };
+        Object.assign(draft.pages[0], old);
         draft.pages[0].text.lines = draft.pages[0].text.lines.slice(0, 2);
         Object.assign(draft.fields, { merchant: 'COB TR SME', purchaseDate: null, totalMinor: null });
         delete draft.recognition.reader;
         drafts.put(draft).onsuccess = () => resolve();
       };
     };
-  }));
+  }), { crop, receipts });
   await page.reload();
   await expect(field(page, 'Date')).toHaveValue('2026-12-26', { timeout: 60_000 });
   await expect(field(page, 'Merchant')).toHaveValue(/^fernwood$/i);
   await expect(field(page, 'Total')).toHaveValue('11.62');
   await expect(field(page, 'Notes')).toHaveValue('snacks');
+  await expect(page.getByText('This looks like')).toHaveCount(0);
 });
 
 test('a page that was open during an update can still read', async ({ page, server }) => {

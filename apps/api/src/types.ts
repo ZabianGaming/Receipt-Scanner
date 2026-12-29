@@ -26,6 +26,10 @@ export interface ReceiptFile {
   crop: { x: number; y: number; width: number; height: number; rotation: number } | null;
 }
 
+/** What a receipt records. An exchange is both. */
+export const KINDS = ['purchase', 'return', 'both'] as const;
+export type ReceiptKind = (typeof KINDS)[number];
+
 /** What the owner can edit. Dates and times are exactly as printed, without a time zone. */
 export interface ReceiptFields {
   merchant: string;
@@ -47,6 +51,7 @@ export interface ReceiptFields {
   /** Thousandths of a dollar. Pumps price to a tenth of a cent. */
   gallonPriceMilli: number | null;
   notes: string;
+  kind: ReceiptKind;
 }
 
 /** One line of what was bought. */
@@ -113,12 +118,15 @@ export interface ReceiptSummary {
   purchaseDate: string | null;
   currency: string;
   totalMinor: number | null;
+  /** Missing in copies saved by an earlier version. */
+  kind?: ReceiptKind;
   createdAt: string;
   deletedAt: string | null;
   thumbnailId: string | null;
 }
 
 export interface ReceiptDetail extends ReceiptSummary, ReceiptFields {
+  kind: ReceiptKind;
   items: ReceiptItem[];
   merchantText: string;
   ocrText: string;

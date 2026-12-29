@@ -26,8 +26,8 @@ const END = /\b(?:SUB ?-?TOTAL|TOTAL|TAX|BALANCE|AMOUNT|AMT|TENDER(?:ED)?|TEND|C
 const TELLS = /\b(?:SAVINGS?|SAVED?|YOU PAY|REG(?:ULAR)?\.? PRICE|WAS|PRICE YOU PAY|POINTS?|REWARDS?|MEMBER|CUSTOMER|ITEMS? SOLD|NUMBER OF)\b/;
 const SKIPPED = /\d{1,2}([/-])\d{1,2}\1\d{2,4}|\d{3}[-. )]+\d{3}[-. ]\d{4}|\b\d{1,2}:\d{2}\b/;
 
-/** An amount at the end, followed by at most a few letters that tell how it is taxed. */
-const PRICE = /(?<![\dOS.,/])(\(?-?\$? ?[\dOS]{1,4}(?:,\d{3})*[.,] ?[\dOS]{2}-?\)?)(-?)\s*(?:[A-Z*]{1,3}|[A-Z] [A-Z])?\W*$/;
+/** An amount at the end, followed by at most a few letters that tell how it is taxed. The end of "No. 09" is not one. */
+const PRICE = /(?<![\dOS.,/]|[A-Z](?=[OS]))(?![ $(-]*[OS]+[.,] )(\(?-?\$? ?[\dOS]{1,4}(?:,\d{3})*[.,] ?[\dOS]{2}-?\)?)(-?)\s*(?:[A-Z*]{1,3}|[A-Z] [A-Z])?\W*$/;
 /** The same with its last digit missing. It is still known to be an item. */
 const CUT_PRICE = /(?<![\dOS.,/])\$?\d{1,3}[.,] ?\d?\s+[A-Z]\W*$/;
 /** "2 @ 3.49", "1.25 LB @ 0.69/LB", "3 @ 2/5.00", "2 X 1.19". The first group is what comes before it. */
@@ -47,7 +47,7 @@ function readCode(token: string): string | null {
 }
 
 /** Splits "A 745002 30GALTRASHBAG" into its code and shorthand. */
-function describe(printed: string): { text: string; code: string } {
+function describe(printed: string, taxed?: RegExp): { text: string; code: string } {
   let words = printed.replace(/ ?<[A-Z]>$/, '').replace(/^[^A-Z\d]+|[^A-Z\d%)."']+$/gi, '').split(' ').filter(Boolean);
   // A single letter in front tells how it is taxed.
   const flagged = () => words.length > 1 && /^[A-Z]$/i.test(words[0]!);
@@ -66,8 +66,13 @@ function describe(printed: string): { text: string; code: string } {
       words = words.slice(0, at);
     }
   }
+  if (code && taxed && words.length > 1 && taxed.test(words.at(-1)!)) words = words.slice(0, -1);
   return { text: words.join(' '), code };
 }
+
+/** Some stores print how an item is taxed in a column before the price, and explain it with "T = GA TAX". */
+const TAX_LEGEND = /^\W*[A-Z] ?= ?.*\bTAX\b/;
+const TAX_COLUMN = /^[TNF]{1,2}$/;
 
 function readQuantity(match: RegExpExecArray): { quantityMilli: number; unit: string; each: number } {
   const number = (text: string) => Number(text.replace(',', '.'));
@@ -82,14 +87,16 @@ function readQuantity(match: RegExpExecArray): { quantityMilli: number; unit: st
 /** Lists what was bought, from the lines between the store's details and the totals. */
 export function findItems(lines: ReceiptLine[]): PrintedItem[] {
   const items: PrintedItem[] = [];
+  const taxed = lines.some((line) => TAX_LEGEND.test(line.normalized)) ? TAX_COLUMN : undefined;
   /** The line before, when it had a name but no price. */
   let name: { text: string; index: number } | null = null;
   /** A quantity printed above its item. */
   let ahead: { quantityMilli: number; unit: string; each: number; index: number } | null = null;
   const isAbout = (each: number, quantityMilli: number, minor: number | null) => minor !== null && Math.abs(Math.abs(minor) - (each * quantityMilli) / 1000) <= 2;
 
-  const add = (printed: string, minor: number | null, indexes: number[], quantity: { quantityMilli: number; unit: string } = { quantityMilli: 1000, unit: '' }) => {
-    let { text, code } = describe(printed);
+  const add = (printed: string, minor: number | null, indexes: number[], quantity: { quantityMilli: number; unit: string } = { quantityMilli: 1000, unit: '' }, codeBelow = '') => {
+    let { text, code } = describe(printed, taxed);
+    code ||= codeBelow;
     if (!HAS_WORD.test(text.toUpperCase())) {
       // Coupons may only name the code of their item.
       if (minor !== null && minor < 0) [text, code] = ['Discount', ''];
@@ -145,7 +152,8 @@ export function findItems(lines: ReceiptLine[]): PrintedItem[] {
         continue;
       }
       if (isNamed || readCode(before) || (minor < 0 && !name)) add(before, minor, [index]);
-      else if (name) add(name.text, minor, [name.index, index]);
+      // The line below a name may hold its quantity, code and price of each.
+      else if (name) add(name.text, minor, [name.index, index], undefined, /(?<![\d.,])\d{6,14}(?![\d.,])/.exec(before)?.[0]);
       name = null;
       continue;
     }
@@ -178,7 +186,14 @@ export function expectedSum({ subtotal, total, tax }: { subtotal: number | null;
 export function settleItems(items: PrintedItem[], expected: number | null): PrintedItem[] {
   if (expected === null) return items;
   const sum = sumItems(items);
-  if (sum !== null && sum !== expected && sum === -expected) return items.map((item) => ({ ...item, minor: -item.minor! }));
+  if (sum !== null && sum !== expected) {
+    if (sum === -expected) return items.map((item) => ({ ...item, minor: -item.minor! }));
+    // Some minus signs of a return were lost.
+    if (expected < 0 && items.reduce((all, item) => all - Math.abs(item.minor!), 0) === expected) return items.map((item) => ({ ...item, minor: -Math.abs(item.minor!) }));
+    // Some stores list a coupon below a price that already includes it.
+    const bought = items.filter((item) => item.minor! >= 0);
+    if (expected > 0 && sumItems(bought) === expected) return bought;
+  }
   const unread = items.filter((item) => item.minor === null);
   if (unread.length !== 1) return items;
   const rest = expected - items.reduce((total, item) => total + (item.minor ?? 0), 0);

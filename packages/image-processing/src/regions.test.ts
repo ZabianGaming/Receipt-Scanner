@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { findReceiptRegions, splitHeight, type CropBox } from './archive.ts';
+import { findReceiptBounds, findReceiptRegions, splitHeight, type CropBox } from './archive.ts';
 
 /** A dark frame with white rectangles. */
 function scan(width: number, height: number, papers: CropBox[]) {
@@ -23,6 +23,26 @@ describe('findReceiptRegions', () => {
     expect(findReceiptRegions(scan(200, 300, [box(50, 50, 100, 200)]))).toEqual([]);
     expect(findReceiptRegions(scan(200, 300, []))).toEqual([]);
     expect(findReceiptRegions(scan(200, 300, [box(50, 50, 100, 200), box(5, 5, 26, 26)]))).toEqual([]);
+  });
+
+  test('bright patches of a carpet are not receipts, and are left out of the crop', () => {
+    const img = scan(300, 400, [box(110, 20, 90, 360)]);
+    // A web of light threads next to the paper, partly touching it.
+    for (let y = 40; y < 300; y++) for (let x = 0; x < 114; x++) if (x % 24 < 6 || (y % 24 < 6 && x < 100)) img.data.fill(235, (y * 300 + x) * 4, (y * 300 + x) * 4 + 4);
+    expect(findReceiptRegions(img)).toEqual([]);
+    const found = findReceiptBounds(img)!.box;
+    expect(contains(found, box(110, 20, 90, 360))).toBe(true);
+    expect(found.x).toBeGreaterThan(90);
+  });
+
+  test('a second receipt stays in the crop when the background is patchy', () => {
+    const papers = [box(20, 20, 90, 260), box(190, 20, 90, 260)];
+    const img = scan(300, 400, papers);
+    for (let y = 310; y < 390; y++) for (let x = 0; x < 200; x++) if (x % 24 < 6 || y % 24 < 6) img.data.fill(235, (y * 300 + x) * 4, (y * 300 + x) * 4 + 4);
+    const found = findReceiptBounds(img)!.box;
+    for (const paper of papers) expect(contains(found, paper)).toBe(true);
+    expect(found.height).toBeLessThan(300);
+    expect(findReceiptRegions(img)).toHaveLength(2);
   });
 
   test('pieces that overlap count as one receipt', () => {

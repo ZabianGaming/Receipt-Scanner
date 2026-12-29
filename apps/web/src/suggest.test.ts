@@ -85,6 +85,14 @@ describe('applyReading', () => {
     expect(web.merchantText).not.toContain('TARGET');
   });
 
+  test('an exchange is a purchase and a return at once', () => {
+    const { fields, items, doubts } = read('TARGET\n12/24/26\nHAT 5.00-\nSUBTOTAL 5.00-\nTAX 0.40-\nRETURN TOTAL 5.40-\nSCARF 8.00\nSUBTOTAL 8.00\nTAX 0.64\nPURCHASE TOTAL 8.64\nEXCHANGE TOTAL 3.24');
+    expect(fields).toMatchObject({ kind: 'both', totalMinor: 324, subtotalMinor: 300, taxMinor: 24 });
+    expect(items.map((item) => item.minor)).toEqual([-500, 800]);
+    expect(doubts).toEqual({});
+    expect(read('TARGET\n12/24/26\nTOTAL -12.50').fields.kind).toBe('return');
+  });
+
   test('keeps a refund negative', () => {
     expect(read('TARGET\n12/24/26\nREFUND\nTOTAL -12.50').fields.totalMinor).toBe(-1250);
   });

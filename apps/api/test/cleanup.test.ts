@@ -13,7 +13,7 @@ beforeEach(() => void (env = fakeEnv()));
 
 const FIELDS: ReceiptFields = {
   merchant: 'Costco', purchaseDate: '2026-12-24', purchaseTime: null, currency: 'USD', totalMinor: 1000, subtotalMinor: 1000, taxMinor: null, storeNumber: '', address: '',
-  categoryId: null, fuelMinor: null, gallonsMilli: null, gallonPriceMilli: null, notes: '',
+  categoryId: null, fuelMinor: null, gallonsMilli: null, gallonPriceMilli: null, notes: '', kind: 'purchase',
 };
 const item = (text: string, more: Partial<ReceiptItem> = {}): ReceiptItem => ({ text, code: '', name: '', suggested: false, quantityMilli: 1000, unit: '', minor: 1000, ...more });
 const TISSUE = { name: 'Soft Bath Tissue', brand: 'Softly', size: '30 rolls', type: 'Paper goods', source: 'https://example.com/tissue' };

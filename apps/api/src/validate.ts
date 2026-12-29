@@ -1,5 +1,5 @@
 import { parseIsoPurchaseDate } from '@receipts/domain';
-import { FILE_KINDS, type NewReceipt, type ReceiptFields, type ReceiptFile, type ReceiptItem, type SourceInfo } from './types.ts';
+import { FILE_KINDS, KINDS, type NewReceipt, type ReceiptFields, type ReceiptFile, type ReceiptItem, type ReceiptKind, type SourceInfo } from './types.ts';
 
 export class InvalidInput extends Error {}
 
@@ -71,15 +71,23 @@ function readTime(value: unknown): string {
   return value;
 }
 
+export function isKind(value: unknown): value is ReceiptKind {
+  return KINDS.includes(value as ReceiptKind);
+}
+
 export function readFields(input: Input): ReceiptFields {
   const { currency } = input;
+  const totalMinor = amount(input.totalMinor, 'Total');
+  // Left out by receipts that were scanned before returns were marked.
+  const kind = input.kind ?? ((totalMinor ?? 0) < 0 ? 'return' : 'purchase');
+  check(isKind(kind), 'Unknown kind of receipt.');
   check(typeof currency === 'string' && /^[A-Z]{3}$/.test(currency), 'Currency must be a three-letter code.');
   return {
     merchant: text(input.merchant, 'Merchant', 120).trim(),
     purchaseDate: optional(input.purchaseDate, readDate),
     purchaseTime: optional(input.purchaseTime, readTime),
     currency,
-    totalMinor: amount(input.totalMinor, 'Total'),
+    totalMinor,
     subtotalMinor: amount(input.subtotalMinor, 'Subtotal'),
     taxMinor: amount(input.taxMinor, 'Tax'),
     storeNumber: text(input.storeNumber, 'Store number', 40).trim(),
@@ -90,6 +98,7 @@ export function readFields(input: Input): ReceiptFields {
     gallonsMilli: optional(input.gallonsMilli, (v) => integer(v, 'Gallons', 1, 10_000_000)),
     gallonPriceMilli: optional(input.gallonPriceMilli, (v) => integer(v, 'Price per gallon', 1, 1_000_000)),
     notes: text(input.notes, 'Notes', 10_000, true),
+    kind,
   };
 }
 

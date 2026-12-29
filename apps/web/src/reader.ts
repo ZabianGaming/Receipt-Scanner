@@ -114,10 +114,11 @@ async function repeatOldReadings(): Promise<void> {
   if (!navigator.onLine) return;
   const isOld = (d: Draft) => d.state === 'review' && !failed.has(d.id) && d.recognition.reader !== READER_VERSION && d.pages.some((page) => !page.embedded);
   for (const { id, pages } of (await readDrafts()).filter(isOld)) {
-    // A crop of the whole picture means that the receipt wasn't found.
+    // A crop of the whole picture means that the receipt wasn't found. One that seemed to hold several receipts wasn't chosen by the owner, and may include the background.
     const uncropped = new Set<string>();
     try {
       for (const page of pages) {
+        if (page.receipts.length > 1) uncropped.add(page.id);
         const { width, height } = await openPicture(await readFile(page.imageId), page.rotation);
         if (page.crop && page.crop.width >= width && page.crop.height >= height) uncropped.add(page.id);
       }

@@ -77,6 +77,7 @@ export const EMPTY_FIELDS: ReceiptFields = {
   gallonsMilli: null,
   gallonPriceMilli: null,
   notes: '',
+  kind: 'purchase',
 };
 
 function wait<T>(request: IDBRequest<T>): Promise<T> {
@@ -144,7 +145,10 @@ export async function readFile(id: string): Promise<Blob> {
 }
 
 /** Fills in fields that were added after this draft was stored. */
-const upToDate = (draft: Draft): Draft => ({ ...draft, items: draft.items ?? [], fields: { ...EMPTY_FIELDS, ...draft.fields } });
+const upToDate = (draft: Draft): Draft => ({
+  ...draft, items: draft.items ?? [],
+  fields: { ...EMPTY_FIELDS, ...draft.fields, kind: draft.fields.kind ?? ((draft.fields.totalMinor ?? 0) < 0 ? 'return' : 'purchase') },
+});
 
 export async function readDraft(id: string): Promise<Draft | undefined> {
   const draft = await transact(['drafts'], 'readonly', (drafts) => wait<Draft | undefined>(drafts!.get(id)));

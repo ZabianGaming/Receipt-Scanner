@@ -2,7 +2,7 @@ import { parseIsoPurchaseDate, parseMoneyToMinor } from '@receipts/domain';
 import { GAS } from './categories.ts';
 import { merchantKey } from './merchants.ts';
 import { SORTS, type Database, type ReceiptPage, type ReceiptSummary, type Sort, type Total } from './types.ts';
-import { InvalidInput, isId } from './validate.ts';
+import { InvalidInput, isId, isKind } from './validate.ts';
 
 const PAGE_SIZE = 40;
 const MAX_WORDS = 8;
@@ -11,7 +11,7 @@ const MAX_WORDS = 8;
 const HAS_REST = `r.total_minor > r.fuel_minor AND COALESCE(r.category_id, '${GAS}') = '${GAS}'`;
 export const SUMMARY = `r.id, r.revision, COALESCE(m.name, '') AS merchant, r.merchant_id AS merchantId,
   COALESCE(c.name, '') || CASE WHEN ${HAS_REST} AND rest.id IS NOT c.id THEN ' + ' || COALESCE(rest.name, 'No category') ELSE '' END AS category, r.purchase_date AS purchaseDate,
-  r.currency, r.total_minor AS totalMinor, r.created_at AS createdAt, r.deleted_at AS deletedAt,
+  r.currency, r.total_minor AS totalMinor, r.kind, r.created_at AS createdAt, r.deleted_at AS deletedAt,
   (SELECT f.id FROM receipt_files f WHERE f.receipt_id = r.id AND f.kind = 'thumbnail' ORDER BY f.page LIMIT 1) AS thumbnailId`;
 export const FROM = `FROM receipts r LEFT JOIN merchants m ON m.id = r.merchant_id
   LEFT JOIN categories c ON c.id = COALESCE(r.category_id, CASE WHEN r.fuel_minor IS NOT NULL THEN '${GAS}' ELSE m.category_id END)
@@ -89,6 +89,13 @@ function filters(query: URLSearchParams): { where: string[]; values: unknown[] }
   if (category !== undefined) {
     where.push('r.n IN (SELECT n FROM receipt_amounts WHERE category_id IS ?)');
     values.push(category);
+  }
+  const kind = query.get('kind');
+  if (kind) {
+    if (!isKind(kind)) throw new InvalidInput('Unknown kind of receipt.');
+    // An exchange is a purchase and a return.
+    where.push(kind === 'both' ? "r.kind = 'both'" : "r.kind IN (?, 'both')");
+    if (kind !== 'both') values.push(kind);
   }
   const ranges = [['from', '>='], ['to', '<='], ['min', '>='], ['max', '<=']] as const;
   for (const [name, operator] of ranges) {

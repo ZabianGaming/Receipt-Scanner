@@ -66,7 +66,32 @@ export function findFuel(lines: ReceiptLine[]): Fuel | null {
       if (!best || score > best.score) best = { fuel: { gallonsMilli: gallons.milli, priceMilli: price.milli, minor }, score };
     }
   }
-  return best?.fuel ?? null;
+  return best?.fuel ?? withoutPrice(lines);
+}
+
+const PRICE_LABEL = /\bPRICE ?(?:\/|PER)? ?G|\bPPG\b/;
+const GALLONS_READ = /\bGAL(?:LON)?S?\W*(\d{1,3})[.,](\d{3})(?!\d)|(?<![\d.,])(\d{1,3})[.,](\d{3}) ?GAL/;
+const LIKELY_PRICE = [1000, 9999] as const;
+
+/** Works out a price that is printed but can't be read. It has to end in nine tenths of a cent, as pump prices do, which rules out nine in ten misread numbers. */
+function withoutPrice(lines: ReceiptLine[]): Fuel | null {
+  if (!lines.some((line) => PRICE_LABEL.test(line.normalized))) return null;
+  const gallons = new Set<number>();
+  const amounts = new Set<number>();
+  for (const { normalized: text } of lines) {
+    const read = GALLONS_READ.exec(text);
+    if (read) gallons.add(Number(read[1] ?? read[3]) * 1000 + Number(read[2] ?? read[4]));
+    if (/\b(?:FUEL|TOTAL|SALE)\b/.test(text)) for (const match of text.matchAll(CENTS)) amounts.add(Number(match[1]!.replaceAll(',', '')) * 100 + Number(match[2]));
+  }
+  if (gallons.size !== 1) return null;
+  const [gallonsMilli] = gallons as unknown as [number];
+  // With only a few gallons, several prices give the same amount.
+  const found = [...amounts].flatMap((minor) => {
+    const [least, most] = [Math.ceil(((minor - 0.5) * 10_000) / gallonsMilli), Math.floor(((minor + 0.5) * 10_000) / gallonsMilli)];
+    if (least !== most || least % 10 !== 9 || least < LIKELY_PRICE[0] || least > LIKELY_PRICE[1]) return [];
+    return [{ gallonsMilli, priceMilli: least, minor }];
+  });
+  return found.length === 1 ? found[0]! : null;
 }
 
 /** Whether the words alone say that fuel was bought. */

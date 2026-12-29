@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- Bright patches of a carpet beside the paper are no longer read as text or taken for a second receipt. Waiting receipts that seemed to be several are cropped and read again.
+- A large logo is no longer lost when the address touches it.
+- Returns add up when a minus sign wasn't read. A coupon that a price already includes isn't subtracted twice, and a tax line that only gives a state and percentage is recognized.
+- A greeting, an address, a receipt number or illegible text is no longer suggested as the store's name. Addresses with the state written out are read.
+- An unreadable price per gallon is worked out from the gallons and total, if it ends in nine tenths of a cent.
+- Target's tax letters are left out of its items, and "Pump No. 09" isn't an item.
 - Totals and dates printed in white on a black box, as on Costco receipts, are read.
 - Dates are read a second time on their own, at another size. Large print below small print, such as the last line of a Costco receipt, used to be garbled, and a 7 could be read as a 1. When no date is found, unclear lines are tried this way too.
 - Slanted logos, such as Costco's, are found more reliably.
@@ -20,6 +26,8 @@
 
 ### Added
 
+- **Purchase and Return tags:** a receipt can have both, such as an exchange, which counts as what was paid or refunded overall. Its returned and bought items are both listed. Receipts can be filtered by either, and `receipts.csv` has a **Type** column.
+- A store can be recognized by its survey website, such as Target's, or by "your local … store". Cumberland Farms and thirteen other gas stations are recognized from the first receipt.
 - **Items:** what was bought is read from the receipt, with codes, quantities, weights and discounts, and compared with the subtotal. Prices that are missing or don't add up are read again. Items can be added, corrected and removed, also on saved receipts.
 - **Full item names:** a name you give an item is used for that store's shorthand from then on. **Find names** asks a free Cloudflare language model to suggest the others. Only the store and the words of the items are sent.
 - **Cleanup on request:** an assistant on the owner's computer compares receipts with their pictures, corrects items and looks products up (`docs/cleanup.md`). It builds a list of products and of what each store's shorthand means, which names the items of new receipts at once. It never replaces the owner's names, and each cleanup can be undone.
@@ -36,7 +44,7 @@
 
 ### Changed
 
-- **Review receipt** is laid out in steps: scan, review, save. The total is beside the picture, every detail is a row that opens its own picker, and doubtful ones are highlighted and counted. Expense or refund is chosen under **Transaction**, and the rest is under **Additional details**.
+- **Review receipt** is laid out in steps: scan, review, save. The total is beside the picture, every detail is a row that opens its own picker, and doubtful ones are highlighted and counted. Purchase or return is chosen under **Transaction**, and the rest is under **Additional details**.
 - Saving shows a summary, with **View in Receipts** and **Scan another receipt**.
 - Dragging the header, the tabs or the end of a page no longer pulls the whole screen along.
 - The header, the tabs and the review buttons stay in place while the page scrolls or the keyboard is open.

@@ -71,7 +71,7 @@ describe('parseReceipt', () => {
   test('marks negative totals as refunds', () => {
     const r = parse('SHOP\nRETURN ITEM -24.97\nREFUND TOTAL -24.97');
     expect(r.total.value?.minor).toBe(-2497);
-    expect(r.isRefund).toBe(true);
+    expect(r.kind).toBe('return');
   });
 
   test('keeps zero totals', () => {

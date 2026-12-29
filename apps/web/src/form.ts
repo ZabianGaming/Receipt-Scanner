@@ -1,13 +1,15 @@
-import type { Category, MerchantSummary, ReceiptFields } from '@receipts/api/types';
+import type { Category, MerchantSummary, ReceiptFields, ReceiptKind } from '@receipts/api/types';
 import { compactMerchantText, SEED_MERCHANTS } from '@receipts/merchant-profiles';
 import { appliedCategory, categoryIcon, categorySelect, GAS, usualCategory } from './categories.ts';
 import { h, icon } from './dom.ts';
-import { amountInput, amountText, clock, currencySign, fullDate, milliText, plural, readAmount, readMilli } from './format.ts';
+import { amountInput, amountText, clock, currencySign, fullDate, KIND_NAMES, milliText, plural, readAmount, readMilli } from './format.ts';
 import type { Draft } from './store.ts';
 
 const CURRENCIES = ['USD', 'CAD', 'EUR', 'GBP', 'MXN', 'JPY', 'AUD', 'CHF'];
 const AMOUNTS = ['totalMinor', 'subtotalMinor', 'taxMinor'] as const;
 const FUEL = ['fuelMinor', 'gallonsMilli', 'gallonPriceMilli'] as const;
+/** Everything but the tags has its own control. */
+type Named = Exclude<keyof ReceiptFields, 'kind'>;
 type NumberField = (typeof AMOUNTS)[number] | (typeof FUEL)[number];
 
 export interface ReceiptForm {
@@ -56,21 +58,27 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
     fuelMinor: amount(),
     notes: h('textarea', { maxlength: '10000', rows: '2', placeholder: 'Tap to add notes…' }),
   };
-  const kind = (label: string, symbol: SVGSVGElement, checked: boolean) => {
-    const input = h('input', { type: 'radio', name: 'transaction', checked });
+  const tag = (label: string, symbol: SVGSVGElement, checked: boolean) => {
+    const input = h('input', { type: 'checkbox', checked });
     return { input, element: h('label', {}, input, symbol, label, icon('check', 'chosen')) };
   };
-  const { input: expense, element: expenseChoice } = kind('Expense', icon('wallet'), true);
-  const { input: refund, element: refundChoice } = kind('Refund', icon('r-undo'), false);
+  const { input: purchase, element: purchaseTag } = tag('Purchase', icon('wallet'), true);
+  const { input: returned, element: returnTag } = tag('Return', icon('r-undo'), false);
+  const kindNow = (): ReceiptKind => (!returned.checked ? 'purchase' : purchase.checked ? 'both' : 'return');
+  /** An exchange can end either way. */
+  const moneyBack = h('input', { type: 'checkbox' });
+  const moneyBackRow = h('label', { class: 'check', hidden: true }, moneyBack, h('span', {}, 'I got money back overall'));
+  /** Amounts are typed without a minus sign, which phone keyboards don't have. */
+  const signNow = () => (kindNow() === 'return' || (kindNow() === 'both' && moneyBack.checked) ? -1 : 1);
   const remember = h('input', { type: 'checkbox' });
   const rememberText = h('span');
   const rememberRow = h('label', { class: 'check', hidden: true }, remember, rememberText);
   const categoryNote = h('p', { class: 'usage', role: 'status' });
-  const doubtTexts = {} as Record<keyof ReceiptFields, HTMLElement>;
+  const doubtTexts = {} as Record<Named, HTMLElement>;
 
   /** Values with a picker are shown as text, with the control itself invisible over the whole row. */
-  const shownValues: Partial<Record<keyof ReceiptFields, HTMLElement>> = {};
-  const row = (symbol: SVGSVGElement, name: keyof ReceiptFields, label: string): HTMLLabelElement => {
+  const shownValues: Partial<Record<Named, HTMLElement>> = {};
+  const row = (symbol: SVGSVGElement, name: Named, label: string): HTMLLabelElement => {
     const input = inputs[name];
     const covered = ['purchaseDate', 'purchaseTime', 'currency', 'categoryId'].includes(name);
     doubtTexts[name] = h('span', { class: 'doubt', id: `${name}-doubt` });
@@ -90,7 +98,7 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
   };
 
   const kindText = h('span', { class: 'shown' });
-  const kinds = h('div', { class: 'kinds', role: 'radiogroup', 'aria-label': 'Transaction', hidden: true }, expenseChoice, refundChoice);
+  const kinds = h('div', { hidden: true }, h('div', { class: 'kinds', role: 'group', 'aria-label': 'Transaction' }, purchaseTag, returnTag), moneyBackRow);
   const kindRow = h('button', { type: 'button', class: 'field-row', 'aria-expanded': 'false', onclick: () => {
     kinds.hidden = !kinds.hidden;
     kindRow.setAttribute('aria-expanded', String(!kinds.hidden));
@@ -134,7 +142,7 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
     if (count) bannerTitle.textContent = `Check ${plural(count, 'field')}`;
   }
 
-  const setDoubt = (name: keyof ReceiptFields, text = '') => {
+  const setDoubt = (name: Named, text = '') => {
     doubtTexts[name].textContent = text;
     doubtTexts[name].parentElement!.toggleAttribute('data-doubt', Boolean(text));
   };
@@ -143,7 +151,7 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
   function showValues(): void {
     const { fields } = values();
     const category = appliedCategory(fields, merchants, categories);
-    const set = (name: keyof ReceiptFields, text: string, symbol?: SVGSVGElement) => {
+    const set = (name: Named, text: string, symbol?: SVGSVGElement) => {
       shownValues[name]!.replaceChildren(...(symbol && text ? [symbol] : []), text || 'Not set');
       shownValues[name]!.toggleAttribute('data-empty', !text);
     };
@@ -152,8 +160,9 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
     set('currency', fields.currency);
     set('categoryId', category.label, icon(categoryIcon(category.id)));
     shownValues.categoryId!.classList.toggle('chip-value', Boolean(category.label));
-    kindText.textContent = refund.checked ? 'Refund' : 'Expense';
-    sign.textContent = (refund.checked ? '-' : '') + currencySign(fields.currency);
+    kindText.textContent = KIND_NAMES[kindNow()];
+    moneyBackRow.hidden = kindNow() !== 'both';
+    sign.textContent = (signNow() < 0 ? '-' : '') + currencySign(fields.currency);
     const read = readTotal();
     totalNote.hidden = read === null || fields.totalMinor !== read || Boolean(doubtTexts.totalMinor.textContent);
     showBanner();
@@ -167,8 +176,8 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
       return value ?? null;
     };
     const minor = (name: (typeof AMOUNTS)[number]) => {
-      const value = number(name, readAmount);
-      return value && refund.checked ? -value : value;
+      const value = number(name, (text) => readAmount(text.replace(/^\s*-/, '')));
+      return value ? value * signNow() * (kindNow() === 'both' && inputs[name].value.trim().startsWith('-') ? -1 : 1) : value;
     };
     const fields: ReceiptFields = {
       merchant: inputs.merchant.value.trim(),
@@ -185,6 +194,7 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
       gallonsMilli: number('gallonsMilli', readMilli) || null,
       gallonPriceMilli: number('gallonPriceMilli', readMilli) || null,
       notes: inputs.notes.value,
+      kind: kindNow(),
     };
     return { fields, invalid };
   }
@@ -219,6 +229,7 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
 
   function changed(...changedNames: (keyof ReceiptFields)[]): void {
     for (const name of changedNames) {
+      if (name === 'kind') continue;
       setDoubt(name);
       inputs[name].removeAttribute('aria-invalid');
     }
@@ -227,8 +238,15 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
     showValues();
     onInput?.(changedNames, values().fields);
   }
-  for (const name of Object.keys(inputs) as (keyof ReceiptFields)[]) inputs[name].addEventListener('input', () => changed(name));
-  for (const input of [expense, refund]) input.addEventListener('change', () => changed(...AMOUNTS));
+  for (const name of Object.keys(inputs) as Named[]) inputs[name].addEventListener('input', () => changed(name));
+  for (const [input, other] of [[purchase, returned], [returned, purchase]] as const) {
+    input.addEventListener('change', () => {
+      // A receipt is always at least one of the two.
+      if (!purchase.checked && !returned.checked) other.checked = true;
+      changed('kind', ...AMOUNTS);
+    });
+  }
+  moneyBack.addEventListener('change', () => changed(...AMOUNTS));
 
   return {
     element,
@@ -236,7 +254,7 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
     banner,
     show(fields, doubts = {}) {
       const typing = document.activeElement;
-      const set = (name: keyof ReceiptFields, value: string) => {
+      const set = (name: Named, value: string) => {
         if (inputs[name] !== typing && inputs[name].value !== value) inputs[name].value = value;
         setDoubt(name, doubts[name]);
       };
@@ -247,7 +265,12 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
       set('purchaseDate', fields.purchaseDate ?? '');
       set('purchaseTime', fields.purchaseTime ?? '');
       set('currency', fields.currency);
-      for (const name of AMOUNTS) set(name, amountInput(fields[name]));
+      purchase.checked = fields.kind !== 'return';
+      returned.checked = fields.kind !== 'purchase';
+      // Choosing it before typing an amount has to last.
+      if (fields.totalMinor) moneyBack.checked = fields.totalMinor < 0;
+      // The tax of an exchange can go the other way than its total, when only the returned part was taxed.
+      for (const name of AMOUNTS) set(name, kindNow() === 'both' && (fields[name] ?? 0) * signNow() < 0 ? `-${amountInput(fields[name])}` : amountInput(fields[name]));
       set('storeNumber', fields.storeNumber);
       set('address', fields.address);
       set('categoryId', categoryId ?? '');
@@ -255,8 +278,6 @@ export function receiptForm({ merchants, categories, printed, readTotal, onInput
       set('gallonsMilli', fields.gallonsMilli === null ? '' : milliText(fields.gallonsMilli));
       set('gallonPriceMilli', fields.gallonPriceMilli === null ? '' : milliText(fields.gallonPriceMilli));
       set('notes', fields.notes);
-      // Choosing refund before typing an amount has to last.
-      if (AMOUNTS.some((name) => fields[name])) (AMOUNTS.some((name) => (fields[name] ?? 0) < 0) ? refund : expense).checked = true;
       offerAlias();
       describeCategory();
       showValues();

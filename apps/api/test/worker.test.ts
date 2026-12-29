@@ -62,6 +62,7 @@ const FIELDS: ReceiptFields = {
   gallonsMilli: null,
   gallonPriceMilli: null,
   notes: '',
+  kind: 'purchase',
 };
 
 /** A receipt whose one picture holds `content`. */
@@ -212,7 +213,7 @@ describe('saving', () => {
   test.each([
     [{ purchaseDate: '2026-02-30' }], [{ purchaseTime: '25:00' }], [{ totalMinor: 1.5 }], [{ currency: 'usd' }], [{ merchant: 'a\nb' }],
     [{ items: [{ text: 'A' }] }], [{ items: [{ text: '', code: '', name: '', suggested: false, quantityMilli: 1000, unit: '', minor: 1 }] }],
-    [{ files: [] }], [{ sources: [] }], [{ ocrText: 7 }], [{ notes: 'x'.repeat(10_001) }], [{ base: 'x' }],
+    [{ files: [] }], [{ sources: [] }], [{ ocrText: 7 }], [{ notes: 'x'.repeat(10_001) }], [{ base: 'x' }], [{ kind: 'gift' }],
   ])('invalid input %j is refused', async (change) => {
     const { id, receipt } = sample();
     expect((await api('PUT', `receipts/${id}`, { body: { base: null, ...receipt, ...change } })).status).toBe(422);
@@ -223,12 +224,34 @@ describe('saving', () => {
 describe('editing', () => {
   test('an edit is saved with its history', async () => {
     const saved = await save();
-    const body = { base: 1, ...FIELDS, merchant: "Lowe's", totalMinor: -500, notes: 'Returned\nthe drill' };
+    const body = { base: 1, ...FIELDS, merchant: "Lowe's", totalMinor: -500, notes: 'Returned\nthe drill', kind: 'return' };
     const { receipt } = (await (await api('PUT', `receipts/${saved.id}`, { body })).json()) as { receipt: ReceiptDetail };
     expect(receipt).toMatchObject({ revision: 2, merchant: "Lowe's", totalMinor: -500, notes: 'Returned\nthe drill' });
     const rows = env.DB.sqlite.prepare('SELECT action, changes FROM receipt_history ORDER BY id').all();
     expect(rows.map((r) => r.action)).toEqual(['created', 'edited']);
-    expect(JSON.parse(String(rows[1]!.changes))).toEqual({ merchant: ['Home Depot', "Lowe's"], totalMinor: [8412, -500], notes: ['', 'Returned\nthe drill'] });
+    expect(JSON.parse(String(rows[1]!.changes))).toEqual({ merchant: ['Home Depot', "Lowe's"], totalMinor: [8412, -500], notes: ['', 'Returned\nthe drill'], kind: ['purchase', 'return'] });
+  });
+
+  test('a receipt can be a purchase, a return or both, and is found by either', async () => {
+    const { kind: _kind, ...older } = FIELDS;
+    const add = async (fields: object) => {
+      const { id, receipt } = sample();
+      const { kind: _own, ...rest } = receipt;
+      const response = await api('PUT', `receipts/${id}`, { body: { base: null, ...rest, ...fields } });
+      expect(response.status).toBeLessThan(300);
+      env.DB.sqlite.prepare("UPDATE receipts SET status = 'saved' WHERE id = ?").run(id);
+      return id;
+    };
+    // Versions from before the tags only send a total.
+    const bought = await add({});
+    const returned = await add({ totalMinor: -500 });
+    const both = await add({ totalMinor: 324, kind: 'both' });
+    expect((await ids('kind=purchase')).sort()).toEqual([bought, both].sort());
+    expect((await ids('kind=return')).sort()).toEqual([returned, both].sort());
+    expect(await ids('kind=both')).toEqual([both]);
+    expect((await api('GET', 'receipts?kind=x')).status).toBe(422);
+    const { receipt } = (await (await api('PUT', `receipts/${bought}`, { body: { base: 1, ...older, kind: 'both' } })).json()) as { receipt: ReceiptDetail };
+    expect(receipt.kind).toBe('both');
   });
 
   test('an edit from an old revision changes nothing and returns the current receipt', async () => {
