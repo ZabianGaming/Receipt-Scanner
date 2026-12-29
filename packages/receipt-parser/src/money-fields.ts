@@ -5,9 +5,12 @@ import { phraseSpans, type TotalRules } from './rules.ts';
 /** Amount tokens, tolerant of OCR O/S-for-digit confusion (repaired by parseMoneyToMinor). */
 const AMOUNT = /(?<![A-Z\d/.,])\(?-?\$?\s?[\dOS]+(?:,[\dOS]{3})*[.,][\dOS]{2}(?![\dOS]|[.,/]\d|\s?%)-?\)?/g;
 
+/** "TOTAL" in faded print, whose last letters fall apart, such as "TOTFIL" or "TOTAI". */
+const FADED_TOTAL = /(?<![A-Z])TOT[A-Z]{0,2}[L1I|!](?![A-Z])/g;
+
 /** Labels are matched with OCR zeros read as the letter O ("T0TAL" → "TOTAL"). */
 export function labelText(normalized: string): string {
-  return normalized.replace(/0/g, 'O');
+  return normalized.replace(/0/g, 'O').replace(FADED_TOTAL, (word) => 'TOTAL'.padEnd(word.length));
 }
 
 export function lastAmount(normalized: string, currency: CurrencyCode): Money | null {

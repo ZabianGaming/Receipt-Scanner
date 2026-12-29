@@ -34,6 +34,15 @@ describe('white print on a black box', () => {
     expect(at(out, 320, 162)).toBe(230);
   });
 
+  test('is found when a pen line connects it with the print around it', () => {
+    const isPen = (x: number, y: number) => y > 20 && y < 290 && Math.abs(x - 170 - y / 4) < 12;
+    const out = invertBoxes(picture((x, y) => ((isBox(x, y) && !isStroke(x)) || isPen(x, y) ? 15 : 230)));
+    expect(at(out, 313, 162)).toBe(0);
+    expect(at(out, 319, 162)).toBe(230);
+    // The line itself is left as it is.
+    expect(at(out, 180, 40)).toBe(15);
+  });
+
   test.each([
     ['dark print', (x: number, y: number) => isBox(x, y) && x % 13 < 6],
     ['a bar without print', (x: number, y: number) => isBox(x, y)],

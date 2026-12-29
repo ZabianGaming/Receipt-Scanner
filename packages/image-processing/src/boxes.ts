@@ -40,6 +40,38 @@ function isBox(isDark: (i: number) => boolean, width: number, x0: number, w: num
   return part >= 0.62 && part < 0.97 && full > 0.7 * w && rows.every((count) => count > 0.25 * w);
 }
 
+interface Bounds {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/** The bounds of the wide rows of a dark area, without what hangs from them. A line drawn across a box is much narrower than the box. */
+function wideRows(area: number[], imageWidth: number, y0: number, height: number, least: number): Bounds | null {
+  const rows = Array.from({ length: height }, () => [] as number[]);
+  for (const i of area) rows[Math.floor(i / imageWidth) - y0]!.push(i % imageWidth);
+  let best: Bounds | null = null;
+  let current: Bounds | null = null;
+  for (const [n, row] of rows.entries()) {
+    row.sort((a, b) => a - b);
+    let [from, to, start] = [0, -1, 0];
+    for (let k = 1; k <= row.length; k++) {
+      if (k < row.length && row[k] === row[k - 1]! + 1) continue;
+      if (row[k - 1]! - row[start]! > to - from) [from, to] = [row[start]!, row[k - 1]!];
+      start = k;
+    }
+    if (to - from + 1 < least) continue;
+    const y = y0 + n;
+    // The strokes of large digits can cut a few rows of a box short.
+    if (current && y - current.y1 <= 4 && from <= current.x1 && to >= current.x0) {
+      current = { x0: Math.min(current.x0, from), x1: Math.max(current.x1, to), y0: current.y0, y1: y };
+    } else current = { x0: from, x1: to, y0: y, y1: y };
+    if (!best || current.y1 - current.y0 >= best.y1 - best.y0) best = current;
+  }
+  return best;
+}
+
 /**
  * Turns white print on a black box, such as a highlighted total, into black print on white. Needs a grayscale
  * image with full contrast, of an upright receipt. Text readers mostly fail on such boxes. Nothing above
@@ -86,6 +118,15 @@ export function invertBoxes(img: RasterImage, from = 0): RasterImage {
       if (x < width - 1) visit(i + 1);
       if (y > 0) visit(i - width);
       if (y < height - 1) visit(i + width);
+    }
+    if (y1 - y0 + 1 > maxHeight) {
+      // A pen line that a store draws across the receipt can connect a box with the print around it.
+      const box = wideRows(found, width, y0, y1 - y0 + 1, 4 * minHeight);
+      if (!box) continue;
+      ({ x0, x1, y0, y1 } = box);
+      const inside = found.filter((i) => i % width >= x0 && i % width <= x1 && i >= y0 * width && i < (y1 + 1) * width);
+      found.length = 0;
+      for (const i of inside) found.push(i);
     }
     const [w, h] = [x1 - x0 + 1, y1 - y0 + 1];
     if (h < minHeight || h > maxHeight || w < 4 * h || y0 < from || found.length < 0.5 * w * h) continue;

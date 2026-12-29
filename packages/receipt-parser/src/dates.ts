@@ -65,6 +65,9 @@ export function dateOn(text: string, order: DateOrder): PurchaseDate | null {
   return datesOnLine(normalizeLineText(text), order)[0] ?? null;
 }
 
+/** Receipts are rarely scanned after years, so such a date is probably misread. */
+export const isLongAgo = (date: PurchaseDate, scanDate: PurchaseDate): boolean => daysBetween(date, scanDate) > 2 * 365;
+
 /** Candidate purchase dates, best first. Never invents a date. */
 export function findDateCandidates(
   lines: ReceiptLine[],
@@ -96,6 +99,10 @@ export function findDateCandidates(
       if (scanDate && daysBetween(scanDate, date) > 1) {
         score -= 3;
         reasons.push('after scan date');
+      }
+      if (scanDate && isLongAgo(date, scanDate)) {
+        score -= 1;
+        reasons.push('long before the scan');
       }
       out.push({ value: { date, time }, lineIndex: line.index, score, reasons });
     }

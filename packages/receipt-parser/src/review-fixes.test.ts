@@ -18,7 +18,7 @@ describe('final review fixes', () => {
 
   test('SUB-TOTAL is never a total candidate', () => {
     const r = parse('SHOP\nITEM 80.00\nSUB-TOTAL 80.00\nTAX 7.52\nTOTAI 87.52');
-    expect(r.total.value).toBeNull();
+    expect(r.total.candidates).toEqual([]);
     expect(r.subtotal.value?.minor).toBe(8000);
   });
 
@@ -96,5 +96,31 @@ describe('names, taxes and fuel on real layouts', () => {
 
   test.each([['2:50 PM', 14], ['2:50 PH', 14], ['2:50 AN', 2], ['2:50 PHONE', 2]])('the time %s', (time, hour) => {
     expect(read(`SHOP\nDate: 12/03/26 Time: ${time}\nTOTAL 5.00`).date.value?.time?.hour).toBe(hour);
+  });
+});
+
+describe('a total that is hard to read', () => {
+  const read = (text: string, scanDate?: { year: number; month: number; day: number }) => parseReceipt(textToOcrDocument(text), scanDate ? { scanDate } : {});
+  const shop = (total: string, after = '') => read(`PINE SHOP\n12/04/2026\nCARDS 200.10\nSUBTOTAL 200.10\nTAX 12.25\n${total}\n${after}`).total;
+
+  test.each(['TOTFIL', 'TOTAI', 'T0TRL', 'TOTL'])('the faded label "%s"', (label) => {
+    expect(shop(`**** ${label} 212.35`)).toMatchObject({ value: { minor: 21235 }, confidence: 'high' });
+  });
+  test('is the subtotal plus tax when that is printed elsewhere', () => {
+    expect(shop('smudge', 'Vlse 212.35')).toMatchObject({ value: { minor: 21235 }, confidence: 'medium' });
+    expect(shop('TOTAL 12.35', 'Vlse 212.35')).toMatchObject({ value: { minor: 21235 }, confidence: 'medium' });
+  });
+  test('is marked to check when nothing confirms it', () => {
+    expect(shop('smudge')).toMatchObject({ value: { minor: 21235 }, confidence: 'low' });
+  });
+  test('is kept when it is another amount, such as one with a tip', () => {
+    expect(shop('TOTAL 240.00', 'BEFORE TIP 212.35').value?.minor).toBe(24000);
+    expect(read('PINE SHOP\nSUBTOTAL 200.10\nsmudge').total.value).toBeNull();
+  });
+
+  test('a date from long ago gives way to a likely one, or is marked to check', () => {
+    const today = { year: 2026, month: 12, day: 20 };
+    expect(read('PINE SHOP\nTOTAL 5.00\n12/05/2000 11:35\n12/04/2026 11:35', today).date).toMatchObject({ value: { date: { year: 2026 } } });
+    expect(read('PINE SHOP\nTOTAL 5.00\n12/05/2000 11:35', today).date).toMatchObject({ value: { date: { year: 2000 } }, confidence: 'low' });
   });
 });

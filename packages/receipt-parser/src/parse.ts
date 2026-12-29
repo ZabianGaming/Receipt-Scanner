@@ -1,6 +1,6 @@
 import type { CurrencyCode, Money, NormalizedOcrDocument, PurchaseDate } from '@receipts/domain';
 import { findAddress, isAddressLine, type Address } from './address.ts';
-import { findDateCandidates, type DateValue } from './dates.ts';
+import { findDateCandidates, isLongAgo, type DateValue } from './dates.ts';
 import { findFuel, mentionsFuel, type Fuel } from './fuel.ts';
 import { expectedSum, findItems, settleItems, type PrintedItem } from './items.ts';
 import { assembleLines, hasMoneyToken, normalizeLineText, type Candidate, type ReceiptLine } from './lines.ts';
@@ -8,7 +8,7 @@ import { findLabeledAmountCandidates, findTotalCandidates, labelText, lastAmount
 import { findExchange, hasReturnHeading, isReturnTotal, withoutTaxBase, type ReceiptKind } from './returns.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.8.0';
+export const PARSER_VERSION = '0.9.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -134,6 +134,23 @@ function unnamedTax(lines: ReceiptLine[], subtotal: ParsedField<Money>, total: P
   return null;
 }
 
+/** Whether an amount is another one with its first digits cut off, or with one digit misread. */
+function isMisreadOf(minor: number, other: number): boolean {
+  const [a, b] = [String(minor), String(other)];
+  return b.endsWith(a.padStart(3, '0')) || (a.length === b.length && [...a].filter((digit, i) => digit !== b[i]).length === 1);
+}
+
+/** The subtotal plus tax, for a total that can't be read or seems misread. When it isn't printed anywhere else either, it is marked to check. */
+function summedTotal(lines: ReceiptLine[], total: ParsedField<Money>, subtotal: ParsedField<Money>, tax: ParsedField<Money>, currency: CurrencyCode): Pick<ParsedField<Money>, 'value' | 'confidence'> | null {
+  if (!subtotal.value || !tax.value) return null;
+  const minor = subtotal.value.minor + tax.value.minor;
+  if (minor <= 0 || total.value?.minor === minor) return null;
+  const used = [subtotal, tax].map((field) => field.candidates[0]?.lineIndex);
+  const isPrinted = lines.some((line) => !used.includes(line.index) && lastAmount(line.normalized, currency)?.minor === minor);
+  if (total.value && !(isPrinted && isMisreadOf(total.value.minor, minor))) return null;
+  return { value: { minor, currency }, confidence: isPrinted ? 'medium' : 'low' };
+}
+
 function storeNumberCandidates(lines: ReceiptLine[], labels: string[]): Candidate<string>[] {
   const out: Candidate<string>[] = [];
   for (const line of lines) {
@@ -193,7 +210,7 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     ),
   );
   const date = toField('date', findDateCandidates(lines, rules.date, opts.scanDate));
-  if (misreadDate(date.candidates, lines)) date.confidence = 'low';
+  if (misreadDate(date.candidates, lines) || (date.value && opts.scanDate && isLongAgo(date.value.date, opts.scanDate))) date.confidence = 'low';
   const merchantText = toField('merchant', merchantCandidates(lines, rules));
   const storeNumber = toField('store number', storeNumberCandidates(lines, rules.storeNumberLabels));
 
@@ -220,6 +237,7 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
   if (!exchange && total.value && total.value.minor > 0) {
     for (const field of [subtotal, tax]) if (field.value && field.value.minor < 0) field.value = { ...field.value, minor: -field.value.minor };
   }
+  if (!exchange && !total.value) Object.assign(total, summedTotal(lines, total, subtotal, tax, currency));
   if (!exchange && total.value && subtotal.value && tax.value) {
     const sum = subtotal.value.minor + tax.value.minor;
     // Another amount, such as the card charge, that the subtotal and tax confirm is better than a misread total.
@@ -228,6 +246,7 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
       total.value = confirmed.value;
       if (total.confidence === 'low') total.confidence = 'medium';
     }
+    else Object.assign(total, summedTotal(lines, total, subtotal, tax, currency));
     if (Math.abs(sum - total.value.minor) > 1) warnings.push('total does not equal subtotal + tax');
   }
 

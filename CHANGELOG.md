@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- A total in a black box is read when the marker line drawn at the exit runs into the box.
+- A faded "TOTAL" label is recognized. A total that can't be read is worked out from the subtotal and tax, and marked to check when that amount isn't printed anywhere else.
+- A misread date from years ago gives way to another date on the receipt, or is marked to check.
 - Bright patches of a carpet beside the paper are no longer read as text or taken for a second receipt. Waiting receipts that seemed to be several are cropped and read again.
 - A large logo is no longer lost when the address touches it.
 - Returns add up when a minus sign wasn't read. A coupon that a price already includes isn't subtracted twice, and a tax line that only gives a state and percentage is recognized.
