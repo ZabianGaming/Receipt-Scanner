@@ -7,7 +7,7 @@ import { printedStoreNumber, readableName, titleCase } from './format.ts';
 import type { Draft } from './store.ts';
 
 /** Changes when pictures are looked at or read in a better way, so that waiting drafts are read again. */
-export const READER_VERSION = 7;
+export const READER_VERSION = 8;
 
 const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
 
@@ -24,7 +24,7 @@ export function merchantCatalog(own: MerchantSummary[]): MerchantRecord[] {
   return [
     ...own.map((m) => {
       const seed = builtIn.get(compactMerchantText(m.name));
-      return { key: m.id, canonicalName: m.name, aliases: [...m.aliases, ...(seed?.aliases ?? [])], domains: seed?.domains ?? [], surveys: seed?.surveys ?? [], places: m.places ?? [] };
+      return { key: m.id, canonicalName: m.name, aliases: [...m.aliases, ...(seed?.aliases ?? [])], domains: seed?.domains ?? [], surveys: seed?.surveys ?? [], marks: seed?.marks ?? [], places: m.places ?? [] };
     }),
     ...[...builtIn].filter(([name]) => !taken.has(name)).map(([, seed]) => seed),
   ];

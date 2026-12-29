@@ -9,6 +9,8 @@ export interface MerchantRecord {
   domains: string[];
   /** Names of its own survey websites. Unlike other web addresses, these are never on another store's receipt. */
   surveys?: string[];
+  /** Pieces of its logo and lines of its layout, in capitals. Any two of them give it away, for a logo that is only read in part. */
+  marks?: RegExp[];
   /** ID of its usual category. */
   category?: string;
   /** Phone numbers and addresses of its known locations, see `placeKeys`. */
@@ -20,7 +22,7 @@ export interface MerchantMatch {
   merchantKey: string | null;
   score: number;
   /** What gave it away. An address or web address is worth a second look. */
-  by: 'name' | 'phone' | 'address' | 'survey' | 'web' | null;
+  by: 'name' | 'phone' | 'address' | 'survey' | 'marks' | 'web' | null;
   /** The printed name, if that was it. */
   rawText: string | null;
   alternatives: { merchantKey: string; score: number }[];
@@ -38,6 +40,7 @@ const THANKED = 4;
 /** A location that was seen on an earlier receipt. A clearly printed name still wins. */
 const KNOWN_PLACE = 4;
 const SURVEY = 4;
+const MARKS = 4;
 const WEB_ADDRESS = 3;
 const NOISE_CONTEXTS = ['COUPON', 'ACCEPTED', 'GIFT CARD', 'PAID WITH', 'VISIT', 'SURVEY'];
 
@@ -98,6 +101,8 @@ function surveyMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): stri
   const found = merchants.filter((m) => m.surveys?.some((site) => words.some((word) => similarity(word, site.toUpperCase()) >= FUZZY_SIMILARITY)));
   return found.length === 1 ? found[0]!.key : null;
 }
+
+const hasMarks = (lines: ReceiptLine[], { marks = [] }: MerchantRecord) => marks.filter((mark) => lines.some((line) => mark.test(line.normalized))).length >= 2;
 
 /** The merchant with a location at this phone number or address. */
 function placeMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): { key: string; by: 'phone' | 'address' } | null {
@@ -169,6 +174,7 @@ export function matchMerchant(
     }
     if (place?.key === m.key && (!best || best.score < KNOWN_PLACE)) best = { merchantKey: m.key, score: KNOWN_PLACE, by: place.by, rawText: null, evidence: `known ${place.by}` };
     if (survey === m.key && (!best || best.score < SURVEY)) best = { merchantKey: m.key, score: SURVEY, by: 'survey', rawText: null, evidence: 'survey website' };
+    if ((!best || best.score < MARKS) && hasMarks(lines, m)) best = { merchantKey: m.key, score: MARKS, by: 'marks', rawText: null, evidence: 'parts of its logo and layout' };
     if (web === m.key && (!best || best.score < WEB_ADDRESS)) best = { merchantKey: m.key, score: WEB_ADDRESS, by: 'web', rawText: null, evidence: 'web address' };
     if (best) scored.push(best);
   }

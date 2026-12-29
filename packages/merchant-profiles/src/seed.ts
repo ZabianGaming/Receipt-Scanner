@@ -24,7 +24,11 @@ export const SEED_MERCHANTS: MerchantRecord[] = [
   ...inCategory(
     CATEGORY.groceries,
     merchant('Walmart', ['walmart.com'], ['WAL-MART', 'WALMART SUPERCENTER']),
-    merchant('Costco', ['costco.com'], ['COSTCO WHOLESALE']),
+    {
+      ...merchant('Costco', ['costco.com'], ['COSTCO WHOLESALE']),
+      // Its slanted logo is often read as "COS", "TCO" or "WHOL".
+      marks: [/^\W*(?:COS[A-Z]{0,3}|[A-Z]{0,3}TCO)\W*$/, /WHOLES|WHO\w{0,3}ESALE|OLESALE|^\W*WHOL\W*$/, /\bM\w{3,5}R:? 11\d{8,10}\b/],
+    },
     merchant("Sam's Club", ['samsclub.com']),
     merchant("BJ's Wholesale Club", ['bjs.com']),
     merchant('Publix', ['publix.com'], ['PUBLIX SUPER MARKETS']),

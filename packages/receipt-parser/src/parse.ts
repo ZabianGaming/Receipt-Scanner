@@ -4,11 +4,11 @@ import { findDateCandidates, isLongAgo, type DateValue } from './dates.ts';
 import { findFuel, mentionsFuel, type Fuel } from './fuel.ts';
 import { expectedSum, findItems, settleItems, type PrintedItem } from './items.ts';
 import { assembleLines, hasMoneyToken, normalizeLineText, type Candidate, type ReceiptLine } from './lines.ts';
-import { findLabeledAmountCandidates, findTotalCandidates, labelText, lastAmount } from './money-fields.ts';
+import { findLabeledAmountCandidates, findTotalCandidates, labelText, lastAmount, repeatedCharge } from './money-fields.ts';
 import { findExchange, hasReturnHeading, isReturnTotal, withoutTaxBase, type ReceiptKind } from './returns.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.9.0';
+export const PARSER_VERSION = '0.10.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -248,6 +248,10 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     }
     else Object.assign(total, summedTotal(lines, total, subtotal, tax, currency));
     if (Math.abs(sum - total.value.minor) > 1) warnings.push('total does not equal subtotal + tax');
+  } else if (!exchange && total.value) {
+    // Without a subtotal to compare with, the card charge can still show that one digit was misread.
+    const charge = repeatedCharge(lines, rules.total, currency);
+    if (charge && charge.minor !== total.value.minor && isMisreadOf(total.value.minor, charge.minor)) Object.assign(total, { value: charge, confidence: 'medium' });
   }
 
   const fuel = findFuel(lines);

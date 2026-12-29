@@ -5,12 +5,12 @@ import { phraseSpans, type TotalRules } from './rules.ts';
 /** Amount tokens, tolerant of OCR O/S-for-digit confusion (repaired by parseMoneyToMinor). */
 const AMOUNT = /(?<![A-Z\d/.,])\(?-?\$?\s?[\dOS]+(?:,[\dOS]{3})*[.,][\dOS]{2}(?![\dOS]|[.,/]\d|\s?%)-?\)?/g;
 
-/** "TOTAL" in faded print, whose last letters fall apart, such as "TOTFIL" or "TOTAI". */
-const FADED_TOTAL = /(?<![A-Z])TOT[A-Z]{0,2}[L1I|!](?![A-Z])/g;
+/** "TOTAL" or "SUBTOTAL" in faded print or below a pen line, such as "TOTFIL", "TOTAI" or "SUBTOFAL". */
+const FADED_TOTAL = /(?<![A-Z])(SUB)?(TO[TF][A-Z]{0,2}[L1I|!])(?![A-Z])/g;
 
 /** Labels are matched with OCR zeros read as the letter O ("T0TAL" → "TOTAL"). */
 export function labelText(normalized: string): string {
-  return normalized.replace(/0/g, 'O').replace(FADED_TOTAL, (word) => 'TOTAL'.padEnd(word.length));
+  return normalized.replace(/0/g, 'O').replace(FADED_TOTAL, (_all, sub: string = '', word: string) => sub + 'TOTAL'.padEnd(word.length));
 }
 
 export function lastAmount(normalized: string, currency: CurrencyCode): Money | null {
@@ -87,6 +87,12 @@ const OTHER_BALANCES = ['GIFT', 'CARD', 'ACCOUNT', 'ACCT', 'EBT', 'SNAP', 'FOOD 
 
 /** What a card was charged. Part of the total may have been paid another way, so it is only a guess to check. */
 const CHARGES = ['VISA', 'MASTERCARD', 'AMEX', 'AMERICAN EXPRESS', 'DISCOVER', 'DEBIT', 'AMT', 'AMOUNT'];
+
+/** The amount that at least two lines say a card was charged, or null. */
+export function repeatedCharge(lines: ReceiptLine[], rules: TotalRules, currency: CurrencyCode): Money | null {
+  const amounts = findLabeledAmountCandidates(lines, { ...rules, positiveLabels: CHARGES, excludeLabels: [...rules.excludeLabels, ...rules.positiveLabels, 'GIFT', 'BALANCE'] }, currency).map((c) => c.value);
+  return amounts.find((one, i) => one.minor > 0 && amounts.some((other, n) => n !== i && other.minor === one.minor)) ?? null;
+}
 
 export function findTotalCandidates(lines: ReceiptLine[], rules: TotalRules, currency: CurrencyCode): Candidate<Money>[] {
   // Some grocery stores print the total as "**** BALANCE". It counts less than a line that says "total".

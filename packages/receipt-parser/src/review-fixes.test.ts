@@ -118,6 +118,16 @@ describe('a total that is hard to read', () => {
     expect(read('PINE SHOP\nSUBTOTAL 200.10\nsmudge').total.value).toBeNull();
   });
 
+  test('one misread digit is corrected by the card charge', () => {
+    const charged = (total: string, charges: string) => read(`PINE SHOP\nCARDS 212.35\nTOTAL ${total}\n${charges}`).total.value?.minor;
+    expect(charged('212.85', 'AMOUNT: $212.35\nVISA 212.35')).toBe(21235);
+    expect(charged('212.85', 'VISA 212.35')).toBe(21285);
+    expect(charged('262.35', 'AMOUNT: $200.00\nVISA 200.00')).toBe(26235);
+  });
+  test('a subtotal below a pen line', () => {
+    expect(read('PINE SHOP\nSUBTOFAL 200.10\nTAX 12.25\nTOTAL 212.35').subtotal.value?.minor).toBe(20010);
+  });
+
   test('a date from long ago gives way to a likely one, or is marked to check', () => {
     const today = { year: 2026, month: 12, day: 20 };
     expect(read('PINE SHOP\nTOTAL 5.00\n12/05/2000 11:35\n12/04/2026 11:35', today).date).toMatchObject({ value: { date: { year: 2026 } } });

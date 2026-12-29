@@ -18,3 +18,10 @@ test('names are distinct', () => {
   expect(new Set(SEED_MERCHANTS.map((m) => m.key)).size).toBe(SEED_MERCHANTS.length);
   expect(new Set(SEED_MERCHANTS.map((m) => compactMerchantText(m.canonicalName))).size).toBe(SEED_MERCHANTS.length);
 });
+
+test.each([
+  ['Cos\n=-WHOLESALE', 'costco'], ['TCO\n=SiEWHOILESALE', 'costco'], ['Whol\nUU Member 111000000123', 'costco'], ['TCO\nUU Mepber 111000000123', 'costco'],
+  ['Whol', null], ['WHOLESALE FLOWERS', null], ['UU Member 111000000123', null], ["BJ'S WHOLESALE CLUB\nMember 111000000123", 'bjs-wholesale-club'],
+])('a logo that is only read in part needs a second clue: %j', (text, key) => {
+  expect(matchMerchant(assembleLines(textToOcrDocument(`${text}\nITEM 1.00\nTOTAL 1.00`)), SEED_MERCHANTS, []).merchantKey).toBe(key);
+});

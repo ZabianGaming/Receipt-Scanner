@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Costco is recognized when only part of its logo can be read.
+- A misread digit in the total is corrected when the card charge is printed twice, also when a pen line hides the subtotal's label.
 - A total in a black box is read when the marker line drawn at the exit runs into the box.
 - A faded "TOTAL" label is recognized. A total that can't be read is worked out from the subtotal and tax, and marked to check when that amount isn't printed anywhere else.
 - A misread date from years ago gives way to another date on the receipt, or is marked to check.
