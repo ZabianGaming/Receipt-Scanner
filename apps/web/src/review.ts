@@ -2,10 +2,11 @@ import type { ReceiptFields, ReceiptSummary } from '@receipts/api/types';
 import { openPicture, previewPicture, type Picture } from '@receipts/image-processing';
 import { connectPicker, scanButton } from './add.ts';
 import { api } from './api.ts';
+import { goNext, openDrafts } from './batch.ts';
 import { savedCategories } from './categories.ts';
 import { byId, choose, h, icon, iconButton, message } from './dom.ts';
 import { receiptForm } from './form.ts';
-import { amountText, fullDate } from './format.ts';
+import { amountText, fullDate, plural } from './format.ts';
 import { newDraft } from './import.ts';
 import { findNames, isCorrected, itemsEditor, namesProblem } from './items.ts';
 import { adjustPicture, keepPicture, openViewer, pictureTile, type ShownPicture } from './pictures.ts';
@@ -25,10 +26,12 @@ interface Preview {
   sharp: () => Promise<ShownPicture>;
 }
 
-/** The screen for checking a new receipt before it is saved. */
-export async function reviewView(id: string): Promise<View> {
+/** The screen for checking a new receipt before it is saved. In a batch, the next one follows. */
+export async function reviewView(id: string, inBatch = false): Promise<View> {
   let draft = await readDraft(id);
   if (!draft) return { title: 'Receipt', nodes: [h('div', { class: 'body' }, h('p', {}, 'This receipt was already saved or removed.'))] };
+  const { createdAt } = draft;
+  const others = inBatch ? (await openDrafts()).filter((d) => d.id !== id).length : 0;
   const cleanups: (() => void)[] = [];
   const previews = new Map<string, Preview>();
   const urls: string[] = [];
@@ -111,7 +114,7 @@ export async function reviewView(id: string): Promise<View> {
   const pages = h('div', { class: 'pages' }, addPage);
   const hero = h('div', { class: 'card hero' }, pages, form.total);
   const progressSteps = h('div');
-  const save = h('button', { type: 'button', class: 'primary', onclick: () => void saveReceipt() }, icon('check'), 'Save receipt');
+  const save = h('button', { type: 'button', class: 'primary', onclick: () => void saveReceipt() }, icon('check'), others ? 'Save and next' : 'Save receipt');
 
   const showProgress = (text: string, part: number | null) => {
     progressText.textContent = text;
@@ -136,7 +139,8 @@ export async function reviewView(id: string): Promise<View> {
     });
     if (!saved) return;
     void sendWaiting();
-    go(`saved=${id}`, { replace: true });
+    if (inBatch) await goNext({ id, createdAt });
+    else go(`saved=${id}`, { replace: true });
   }
 
   async function remove(): Promise<void> {
@@ -144,7 +148,8 @@ export async function reviewView(id: string): Promise<View> {
     if (answer !== 0) return;
     unsaved = undefined;
     await removeDraft(id);
-    back();
+    if (inBatch) await goNext({ id, createdAt });
+    else back();
   }
 
   async function adjust(page: DraftPage): Promise<void> {
@@ -174,7 +179,7 @@ export async function reviewView(id: string): Promise<View> {
     await addDrafts(drafts);
     await removeDraft(id);
     void readWaiting();
-    go('', { replace: true });
+    go('page=batch', { replace: true });
   }
 
   const keyOf = (page: DraftPage) => `${page.id} ${page.rotation} ${JSON.stringify(page.crop)}`;
@@ -299,8 +304,9 @@ export async function reviewView(id: string): Promise<View> {
     title: 'Review receipt',
     barTitle: true,
     actions: [iconButton('ellipsis', 'More', () => void openMenu().catch((error) => alert(message(error))))],
-    nodes: [h('div', { class: 'body review' }, progressSteps, hero, reading, notices, form.banner, form.element, items.element)],
-    footer: h('div', { class: 'save-bar' }, scanButton('Scan another', 'outline'), save),
+    nodes: [h('div', { class: 'body review' }, progressSteps, others > 0 && h('p', { class: 'batch-left' }, `${plural(others, 'more receipt')} after this one`), hero, reading, notices, form.banner, form.element, items.element)],
+    footer: h('div', { class: 'save-bar' },
+      others ? h('button', { type: 'button', class: 'outline', onclick: () => void writeTyping().then(() => goNext({ id, createdAt })) }, 'Skip for now') : !inBatch && scanButton('Scan another', 'outline'), save),
     leave: () => cleanups.forEach((cleanup) => cleanup()),
   };
 }

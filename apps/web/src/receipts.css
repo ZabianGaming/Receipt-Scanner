@@ -231,3 +231,9 @@ html { overflow: hidden; overscroll-behavior: none; }
 .items-note { margin: 0; padding: .55rem .9rem; border-top: 1px solid var(--line); color: #f8cd74; font-size: .86rem; line-height: 1.4; }
 .item-actions { display: flex; flex-wrap: wrap; gap: .6rem; padding: .7rem .9rem .85rem; border-top: 1px solid var(--line); }
 .item-actions > * { flex: 1 1 8rem; min-height: 2.75rem; }
+
+/* Several receipts, one after the other. */
+.batch .page-status { margin: 0; }
+.batch .row:disabled { opacity: .7; }
+.batch .row .receipt-picture { display: block; overflow: hidden; }
+.batch-left { margin: 0; color: var(--muted); font-size: .875rem; text-align: center; }

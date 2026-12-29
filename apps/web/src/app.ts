@@ -1,6 +1,7 @@
 import './receipts.css';
 import { connectPicker, useFiles } from './add.ts';
 import { onSignIn } from './api.ts';
+import { batchView } from './batch.ts';
 import { categoriesView } from './categories.ts';
 import { detailView, editView } from './detail.ts';
 import { byId, message } from './dom.ts';
@@ -58,10 +59,11 @@ function route(query: URLSearchParams) {
   const receipt = query.get('receipt');
   if (receipt) return query.has('edit') ? editView(receipt) : detailView(receipt);
   const draft = query.get('draft');
-  if (draft) return reviewView(draft);
+  if (draft) return reviewView(draft, query.has('batch'));
   const saved = query.get('saved');
   if (saved) return savedView(saved);
   const page = query.get('page');
+  if (page === 'batch') return batchView();
   if (page === 'spending') return spendingView(query);
   if (page === 'categories') return categoriesView();
   if (page === 'merchants') return merchantsView();

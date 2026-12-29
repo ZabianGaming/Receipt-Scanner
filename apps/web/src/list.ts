@@ -232,7 +232,9 @@ async function renderWaiting(): Promise<void> {
     return draft.problem?.text ?? 'Uploading…';
   };
   byId('waiting').replaceChildren(...(drafts.length ? [
-    h('div', { class: 'section-heading month-heading' }, h('h2', {}, 'Not saved yet'), h('span', { class: 'section-note' }, String(drafts.length))),
+    h('div', { class: 'section-heading month-heading' }, h('h2', {}, 'Not saved yet'), drafts.filter((draft) => draft.state !== 'saving').length > 1
+      ? h('button', { type: 'button', class: 'plain', onclick: () => go('page=batch') }, 'Review all')
+      : h('span', { class: 'section-note' }, String(drafts.length))),
     h('ul', { class: 'card rows' }, ...drafts.map((draft) => {
       const open = () => (draft.state === 'saving' ? void waitingChoices(draft) : go(`draft=${draft.id}`));
       return h('li', {}, h('button', { type: 'button', class: 'row', onclick: open },

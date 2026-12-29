@@ -401,6 +401,8 @@ test('one scan of two receipts becomes two receipts', async ({ page, server }) =
   await open(page);
   await choose(page, [join(FILES, 'two-receipts.jpg')]);
   await page.getByRole('button', { name: 'Split into 2' }).click();
+  await expect(page.locator('.batch .row')).toHaveCount(2);
+  await page.locator('.bar .back').click();
   await expect(page.locator('#waiting .row')).toHaveCount(2);
   await expect(page.locator('#waiting').getByText('Check and save')).toHaveCount(2, { timeout: 60_000 });
   for (const [name, total] of [['Home Depot', '87.52'], ["Lowe's", '27.24']]) {
@@ -514,6 +516,49 @@ test('several pictures can be one receipt', async ({ page, server }) => {
   expect(saved.sources).toHaveLength(2);
 });
 
+test('several photos at once are one receipt each, reviewed one after the other', async ({ page, server }) => {
+  await open(page);
+  await choose(page, [depot, join(FILES, 'make.py'), lowes, join(IMAGES, 'unknown-deli.png'), join(FILES, 'fuel.png')]);
+  await expect(page.getByText("isn't a picture or PDF")).toBeVisible();
+  await page.getByRole('button', { name: 'OK' }).click();
+  const rows = page.locator('.batch .row');
+  await expect(rows).toHaveCount(4);
+  await expect(page.getByText('4 receipts ready to review.')).toBeVisible({ timeout: 60_000 });
+  await expect(rows.nth(0)).toContainText('Home Depot');
+  await expect(rows.nth(0)).toContainText('$87.52');
+  await expect(rows.nth(2)).toContainText('Check 1 detail');
+  await expect(rows.locator('img')).toHaveCount(4);
+  // It can be left and found again.
+  await page.reload();
+  await expect(rows).toHaveCount(4);
+  await page.locator('.bar .back').click();
+  await page.getByRole('button', { name: 'Review all' }).click();
+
+  await page.getByRole('button', { name: 'Start reviewing' }).click();
+  const next = page.getByRole('button', { name: 'Save and next' });
+  await expect(field(page, 'Merchant')).toHaveValue('Home Depot');
+  await expect(page.getByText('3 more receipts after this one')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(field(page, 'Merchant')).toHaveValue("Lowe's");
+  await next.click();
+  await expect(page.getByText('2 more receipts after this one')).toBeVisible();
+  await field(page, 'Merchant').fill('Corner Deli');
+  await next.click();
+  // Discarding goes on to the next one too, and the skipped one comes last.
+  await expect(page.getByText('1 more receipt after this one')).toBeVisible();
+  await menu(page, 'Discard receipt');
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard receipt' }).click();
+  await expect(field(page, 'Merchant')).toHaveValue('Home Depot');
+  await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
+  await saveButton(page).click();
+  await expect(page.getByText('All receipts are reviewed.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start reviewing' })).toBeHidden();
+  await page.getByRole('button', { name: 'View in Receipts' }).click();
+  await expect(page.locator('#results .row')).toHaveCount(3);
+  await expect(page.locator('#waiting .row')).toHaveCount(0);
+  expect((await server.receipts()).receipts.map((r) => r.merchant).sort()).toEqual(['Corner Deli', 'Home Depot', "Lowe's"]);
+});
+
 test('PDFs and iPhone photos can be imported', async ({ page }) => {
   await open(page);
   await choose(page, [join(FILES, 'digital.pdf')]);
@@ -532,6 +577,8 @@ test('PDFs and iPhone photos can be imported', async ({ page }) => {
 
   await choose(page, [join(FILES, 'scanned.pdf')]);
   await page.getByRole('button', { name: '2 separate receipts' }).click();
+  await expect(page.getByText('2 receipts ready to review.')).toBeVisible({ timeout: 60_000 });
+  await page.locator('.bar .back').click();
   await expect(page.locator('#waiting').getByText('Check and save')).toHaveCount(2, { timeout: 60_000 });
   await expect(page.locator('#waiting')).toContainText('$87.52');
   await expect(page.locator('#waiting')).toContainText('$27.24');

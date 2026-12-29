@@ -22,9 +22,38 @@ export function connectPicker(input: HTMLInputElement, draftId?: string): HTMLIn
 export const scanButton = (label: string, className: string): HTMLLabelElement =>
   h('label', { class: `picker ${className}` }, connectPicker(h('input', { type: 'file', accept: byId<HTMLInputElement>('add').accept, multiple: true })), icon('r-camera'), label);
 
+/** Several files at once are one receipt each. They are stored one by one, because photos are large. */
+async function addBatch(files: File[], onFile: (number: number) => void): Promise<string[]> {
+  const problems: string[] = [];
+  let added = 0;
+  for (const [i, file] of files.entries()) {
+    onFile(i + 1);
+    const { pages: opened, problems: own } = await openFiles([file]);
+    problems.push(...own);
+    if (!opened.length) continue;
+    await addDrafts([newDraft(opened.map(({ page }) => page))], opened.map(({ page, image }) => ({ id: page.imageId, content: image })));
+    added += 1;
+  }
+  if (added) showBatch();
+  return problems;
+}
+
+function showBatch(): void {
+  void navigator.storage?.persist?.();
+  void readWaiting();
+  go('page=batch', { replace: !byId('page').hidden });
+}
+
 export async function useFiles(files: File[], draftId?: string): Promise<void> {
-  const busy = openSheet('Opening…', () => [h('p', { role: 'status' }, files.length > 1 ? `Opening ${files.length} files` : 'Opening the file')]);
+  const busyText = h('p', { role: 'status' }, files.length > 1 ? `Opening ${files.length} files` : 'Opening the file');
+  const busy = openSheet('Opening…', () => [busyText]);
   try {
+    if (!draftId && files.length > 1) {
+      const problems = await addBatch(files, (number) => (busyText.textContent = `Opening file ${number} of ${files.length}`));
+      busy.close();
+      if (problems.length) await choose("Some files couldn't be opened", problems.join('\n'), [{ label: 'OK' }]);
+      return;
+    }
     const { pages: opened, problems } = await openFiles(files);
     const pages = opened.map(({ page }) => page);
     const images = opened.map(({ page, image }) => ({ id: page.imageId, content: image }));
@@ -36,8 +65,9 @@ export async function useFiles(files: File[], draftId?: string): Promise<void> {
       return;
     }
     let together = pages.length === 1;
+    // A PDF with several pages.
     if (!together) {
-      const answer = await choose(`${pages.length} pictures`, 'What do they show?', [
+      const answer = await choose(`${pages.length} pages`, 'What do they show?', [
         { label: 'One receipt', note: 'A long receipt in sections, or both sides', icon: 'receipt' },
         { label: `${pages.length} separate receipts`, icon: 'layers' },
       ]);
@@ -46,12 +76,11 @@ export async function useFiles(files: File[], draftId?: string): Promise<void> {
     }
     const drafts = together ? [newDraft(pages)] : pages.map((page, i) => newDraft([page], i));
     await addDrafts(drafts, images);
+    if (!together) return showBatch();
     void navigator.storage?.persist?.();
     void readWaiting();
     // From another receipt's screen, the new one takes its place, so going back leads to the list.
-    const replace = !byId('page').hidden;
-    if (together) go(`draft=${drafts[0]!.id}`, { replace });
-    else if (replace) go('', { replace });
+    go(`draft=${drafts[0]!.id}`, { replace: !byId('page').hidden });
   } catch (error) {
     busy.close();
     const full = error instanceof DOMException && error.name === 'QuotaExceededError';
