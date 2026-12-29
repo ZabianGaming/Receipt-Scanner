@@ -20,6 +20,12 @@ html { overflow: hidden; overscroll-behavior: none; }
 .refund { color: #7be8a8; }
 .problem { color: var(--error); }
 #more { min-height: 1px; }
+#open-spending .icon { width: 1.5rem; height: 1.5rem; }
+/* Floats above the tabs. The list has room below its last row, so nothing stays covered. */
+#list { position: relative; }
+#list .page-content { padding-bottom: 5rem; }
+.picker.add-receipt { position: absolute; bottom: .8rem; left: var(--start); min-height: 3rem; padding: 0 1rem 0 .85rem; border-radius: .9rem; font-weight: 650; box-shadow: 0 .3rem 1rem #0008; touch-action: none; }
+[data-keyboard] .add-receipt { display: none; }
 
 .bar { display: flex; align-items: center; gap: .25rem; padding: max(.25rem, env(safe-area-inset-top)) var(--end) .25rem var(--start); background: var(--bg); border-bottom: 1px solid var(--line); }
 .bar .back { padding-inline: .1rem .6rem; }

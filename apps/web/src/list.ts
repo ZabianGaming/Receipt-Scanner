@@ -71,7 +71,7 @@ const isFiltered = () => FILTERS.some((name) => name !== 'sort' && query.has(nam
 function renderStatus(count: number | null, note = '', totals: Total[] | null = null): void {
   let text = note;
   if (!text && count !== null) {
-    if (!count) text = isFiltered() ? 'No receipts match.' : 'No receipts yet. Tap + to add your first one.';
+    if (!count) text = isFiltered() ? 'No receipts match.' : 'No receipts yet. Tap Add Receipt to add your first one.';
     else if (isFiltered()) text = [plural(count, 'receipt'), ...(totals ?? []).map(({ minor, currency }) => amountText(minor, currency))].join(' · ');
   }
   byId('list-status').textContent = text;

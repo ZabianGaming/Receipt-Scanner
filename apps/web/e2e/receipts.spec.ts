@@ -836,6 +836,10 @@ test('every screen fits a small phone', async ({ page }) => {
     expect(await page.locator('.page-scroll:visible, .bar:visible, .save-bar:visible, .page-header:visible').evaluateAll((all) => all.length > 0 && all.every((e) => e.scrollWidth <= e.clientWidth)), name).toBe(true);
   };
   await fits('list');
+  // The floating button never covers the end of the list.
+  await page.locator('#list-scroll').evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  const [button, lastRow] = await Promise.all([picker(page, 'Add receipt').boundingBox(), page.locator('#results .row').last().boundingBox()]);
+  expect(lastRow!.y + lastRow!.height).toBeLessThanOrEqual(button!.y);
   await choose(page, [join(IMAGES, 'unknown-deli.png')]);
   await expect(saveButton(page)).toBeEnabled({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Transaction' }).click();
