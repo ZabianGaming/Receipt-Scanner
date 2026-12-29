@@ -155,8 +155,10 @@ export function invertBoxes(img: RasterImage, from = 0): RasterImage {
     }
     const paper = papers.length ? middle(papers) : 255;
     inks.sort((a, b) => a - b);
-    const black = inks[Math.floor(0.3 * inks.length)]!;
-    const white = Math.max(black + 1, inks[Math.floor(0.97 * inks.length)]!);
+    const darkest = inks[Math.floor(0.3 * inks.length)]!;
+    const white = Math.max(darkest + 2, inks[Math.floor(0.97 * inks.length)]!);
+    // Worn black has pale specks, which would remain as dirt between the characters.
+    const black = Math.min(inks[Math.floor(0.7 * inks.length)]!, (darkest + white) / 2);
     const inverted = (v: number) => paper * (1 - Math.min(1, Math.max(0, (STRENGTH * (v - black)) / (white - black))));
     for (let x = Math.max(0, x0 - rim); x <= Math.min(width - 1, x1 + rim); x++) {
       const [first, last] = [Math.round(top(x - x0)), Math.round(bottom(x - x0))];

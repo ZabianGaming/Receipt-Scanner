@@ -17,7 +17,7 @@ describe('final review fixes', () => {
   });
 
   test('SUB-TOTAL is never a total candidate', () => {
-    const r = parse('SHOP\nITEM 80.00\nSUB-TOTAL 80.00\nTAX 7.52\nTOTAI 87.52');
+    const r = parse('SHOP\nITEM 80.00\nSUB-TOTAL 80.00\nTAX 7.52\nT#T#I 87.52');
     expect(r.total.candidates).toEqual([]);
     expect(r.subtotal.value?.minor).toBe(8000);
   });
