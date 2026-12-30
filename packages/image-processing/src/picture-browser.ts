@@ -1,4 +1,5 @@
 import { ARCHIVE_SETTINGS, findPaperShape, findReceiptBounds, findReceiptRegions, padBox, splitHeight, type CropBox } from './archive.ts';
+import { findBend, flatten, scaleBend } from './bend.ts';
 import { invertBoxes } from './boxes.ts';
 import { DecodeError, encodePng } from './decode-browser.ts';
 import { applyVariant, toGrayscale } from './ops.ts';
@@ -28,6 +29,11 @@ const LOGO_SHAPE = 0.45;
 /** A few lines on their own are read at this width, then at the next ones for a second opinion. */
 const LINE_WIDTHS = [1000, 1500, 700];
 const LOOK_SIZE = 1024;
+/** The slope of the print is measured in a picture of this size, because letters must be visible. */
+const BEND_SIZE = 2000;
+/** Paper that isn't flat is drawn straight at this width, from at most this many pixels. */
+const FLAT_WIDTH = 1250;
+const FLAT_PIXELS = 8_000_000;
 const THUMBNAIL = { width: 160, height: 220 };
 
 /** Opens a picture. The browser applies the camera's own orientation. */
@@ -160,6 +166,22 @@ async function readingArea(picture: Picture, crop: CropBox): Promise<{ area: Cro
   return { area, cutout: { outline, tone: Math.round(paper.tone), tilt: paper.tilt } };
 }
 
+/** A copy of a slanted or curling receipt with level print, and its size compared with the picture. Null when it is level as it is. */
+async function straighten(picture: Picture, crop: CropBox): Promise<{ picture: Picture; scale: number } | null> {
+  const copy = (scale: number) => withCanvas(picture, crop, Math.max(2, Math.round(crop.width * scale)), Math.max(2, Math.round(crop.height * scale)), pixels);
+  const small = Math.min(1, BEND_SIZE / Math.max(crop.width, crop.height));
+  const image = await copy(small);
+  const bend = findBend(image);
+  if (!bend) return null;
+  const large = Math.min(1, Math.sqrt(FLAT_PIXELS / (crop.width * crop.height)));
+  const source = large > small * 1.1 ? await copy(large) : image;
+  const factor = source.width / image.width;
+  const own = scaleBend(bend, factor);
+  const enlarged = FLAT_WIDTH / own.width;
+  const flat = await openPicture(await encodePng(flatten(source, own, enlarged)));
+  return { picture: flat, scale: small * factor * enlarged };
+}
+
 /** A receipt prepared for reading. */
 export interface ReadingPage {
   width: number;
@@ -174,8 +196,11 @@ export interface ReadingPage {
   part(top: number, bottom: number, attempt: number): Promise<ReadingStrip>;
 }
 
-export async function preparePage(picture: Picture, crop: CropBox): Promise<ReadingPage> {
-  const { area, cutout } = await readingArea(picture, crop);
+export async function preparePage(photo: Picture, crop: CropBox): Promise<ReadingPage> {
+  const { area: found, cutout } = await readingArea(photo, crop);
+  const straight = cutout ? null : await straighten(photo, crop);
+  const picture = straight?.picture ?? photo;
+  const area = straight ? whole(straight.picture) : found;
   const scale = Math.min(1, READ_WIDTH / Math.min(area.width, area.height));
   const width = Math.max(1, Math.round(area.width * scale));
   const pageHeight = Math.max(1, Math.round(area.height * scale));
@@ -185,7 +210,7 @@ export async function preparePage(picture: Picture, crop: CropBox): Promise<Read
   return {
     width,
     height: pageHeight,
-    scale,
+    scale: scale * (straight?.scale ?? 1),
     async *strips() {
       for (const { y, height } of splitHeight(pageHeight, READ_STRIP, READ_OVERLAP)) yield { image: await draw(y, height, width, height, (image) => invertBoxes(image, LOGO_SHAPE * width - y)), y, width, height };
     },

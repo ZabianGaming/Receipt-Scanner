@@ -84,6 +84,10 @@ function readQuantity(match: RegExpExecArray): { quantityMilli: number; unit: st
   };
 }
 
+/** The tax letter B, which is often read as a similar digit. Only used where other lines do end with a B. */
+const ENDS_WITH_B = /\d[.,]\d{2} B$/;
+const LIKE_B = /(\d[.,]\d{2} ?)([83]B?)$/;
+
 /** Lists what was bought, from the lines between the store's details and the totals. */
 export function findItems(lines: ReceiptLine[]): PrintedItem[] {
   const items: PrintedItem[] = [];
@@ -110,9 +114,18 @@ export function findItems(lines: ReceiptLine[]): PrintedItem[] {
     items.push({ text: text || code, code, quantityMilli: quantity.quantityMilli, unit: quantity.unit, minor, lineIndexes: indexes });
   };
 
-  for (const line of lines) {
+  const hasB = lines.some((line) => ENDS_WITH_B.test(line.normalized));
+  const read = (line: ReceiptLine) => (hasB ? line.normalized.replace(LIKE_B, (_, amount: string, letter: string) => amount + 'B'.repeat(letter.length)) : line.normalized);
+  /** Whether a line is an item of its own with this price, so that a quantity above it is its own. */
+  const isPriced = (line: ReceiptLine | undefined, each: number, quantityMilli: number) => {
+    const price = line && PRICE.exec(read(line));
+    return Boolean(price && HAS_WORD.test(read(line).slice(0, price.index)) && isAbout(each, quantityMilli, readMinor(price[1]! + price[2]!)));
+  };
+
+  for (const [at, line] of lines.entries()) {
     if (items.length >= MOST_ITEMS) break;
-    const { normalized, index } = line;
+    const { index } = line;
+    const normalized = read(line);
     const price = PRICE.exec(normalized);
     if (END.test(labelText(normalized)) && (price || /\b(?:SUB ?-?TOTAL|VISA|MASTERCARD)\b/.test(normalized))) {
       // "TAX" or "CREDIT" can also be printed above the items.
@@ -129,18 +142,18 @@ export function findItems(lines: ReceiptLine[]): PrintedItem[] {
     // The printed spelling is kept, because small letters are easier to read. Normalizing can change the length.
     const printed = (length: number) => (normalized.length === line.text.trim().length ? line.text.trim() : normalized).slice(0, length);
     if (quantity) {
-      const read = readQuantity(quantity);
+      const counted = readQuantity(quantity);
       const before = printed(quantity[1]!.length).trim();
       const own = HAS_WORD.test(before.toUpperCase());
       // Without another amount behind it, the last one is the price of each.
       const amount = price && price.index >= quantity[0].length - 1 ? minor : null;
       const last = items.at(-1);
-      if (own) add(before, amount ?? Math.round((read.each * read.quantityMilli) / 1000), [index], read);
-      else if (last && last.lineIndexes.at(-1) === index - 1 && !name && last.quantityMilli === 1000 && isAbout(read.each, read.quantityMilli, amount ?? last.minor) && (amount === null || amount === last.minor)) {
-        Object.assign(last, { quantityMilli: read.quantityMilli, unit: read.unit });
+      if (own) add(before, amount ?? Math.round((counted.each * counted.quantityMilli) / 1000), [index], counted);
+      else if (last && last.lineIndexes.at(-1) === index - 1 && !name && last.quantityMilli === 1000 && isAbout(counted.each, counted.quantityMilli, amount ?? last.minor) && (amount === null || amount === last.minor)) {
+        Object.assign(last, { quantityMilli: counted.quantityMilli, unit: counted.unit });
         last.lineIndexes.push(index);
-      } else if (name) add(name.text, amount ?? Math.round((read.each * read.quantityMilli) / 1000), [name.index, index], read);
-      else ahead = { ...read, index };
+      } else if (name && !(amount === null && isPriced(lines[at + 1], counted.each, counted.quantityMilli))) add(name.text, amount ?? Math.round((counted.each * counted.quantityMilli) / 1000), [name.index, index], counted);
+      else ahead = { ...counted, index };
       name = null;
       continue;
     }

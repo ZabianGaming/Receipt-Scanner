@@ -50,7 +50,7 @@ export const SEED_MERCHANTS: MerchantRecord[] = [
     merchant('Winn-Dixie', ['winndixie.com']),
     merchant('Food Lion', ['foodlion.com']),
     merchant('Safeway', ['safeway.com']),
-    merchant('Ingles', ['ingles-markets.com'], ['INGLES MARKETS']),
+    merchant('Ingles', ['ingles-markets.com'], ['INGLES MARKETS', 'LOW PRICES LOVE THE SAVINGS']),
     merchant('Lidl', ['lidl.com']),
     merchant('Sprouts', ['sprouts.com'], ['SPROUTS FARMERS MARKET']),
     merchant('The Fresh Market', ['thefreshmarket.com'], ['FRESH MARKET']),

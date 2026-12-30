@@ -10,6 +10,9 @@ import { changeDraft, onDraft, readDraft, readDrafts, readFile, type Draft } fro
 const isOpen = (draft: Draft) => draft.state !== 'saving';
 const needsReview = (draft: Draft, drafts: Draft[]) => draft.state === 'review' && reviewReasons(draft, drafts).length > 0;
 
+/** How often Done waits for lookups that became outdated. */
+const MOST_TRIES = 4;
+
 /** Receipts with something to check, in the order they were added. */
 export async function toReview(): Promise<Draft[]> {
   const drafts = await readDrafts();
@@ -65,8 +68,15 @@ export async function batchView(): Promise<View> {
 
   async function finish(): Promise<void> {
     done.disabled = true;
-    await Promise.all((await readDrafts()).filter((draft) => draft.state === 'review').map((draft) => look(draft).result));
-    const drafts = await readDrafts();
+    const shown = new Set((await readDrafts()).filter((draft) => draft.state === 'review').map((draft) => draft.id));
+    let drafts = await readDrafts();
+    // An upload that ends meanwhile makes the lookups outdated, so they are made again.
+    for (let tries = 0; tries < MOST_TRIES; tries++) {
+      const open = drafts.filter((draft) => shown.has(draft.id) && draft.state === 'review' && !look(draft).over);
+      if (!open.length) break;
+      await Promise.all(open.map((draft) => look(draft).result));
+      drafts = await readDrafts();
+    }
     for (const draft of drafts) {
       // One that was read a moment ago hasn't been looked up, so it stays.
       if (draft.state !== 'review' || !look(draft).over || needsReview(draft, drafts)) continue;

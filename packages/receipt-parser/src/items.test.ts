@@ -116,3 +116,20 @@ test('the tax column is left out only when the receipt explains it', () => {
   expect(find(`SHOP\n${line}\nSUBTOTAL $5.00\nT = GA TAX 8.00000 on $5.00 $0.40`)[0]!.text).toBe('VITAMIN');
   expect(find(`SHOP\n${line}\nSUBTOTAL $5.00\nTAX $0.40`)[0]!.text).toBe('VITAMIN T');
 });
+
+test('a tax letter B that was read as a digit, and a quantity between a heading and its item', () => {
+  expect(short(`Fernwood
+Grocery
+2 @ 4.25
+A SPRING WATER 8.50 8
+A PAPER CUPS 2.00 B
+A RYE BREAD 3.00 8B
+A OAT MILK 4.00 3
+TAX 1.00
+**** BALANCE 18.50`)).toEqual([
+    ['SPRING WATER', '', '2', 850],
+    ['PAPER CUPS', '', '1', 200],
+    ['RYE BREAD', '', '1', 300],
+    ['OAT MILK', '', '1', 400],
+  ]);
+});

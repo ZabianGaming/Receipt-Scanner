@@ -8,7 +8,7 @@ import { findLabeledAmountCandidates, findTotalCandidates, labelText, lastAmount
 import { findExchange, hasReturnHeading, isReturnTotal, withoutTaxBase, type ReceiptKind } from './returns.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.11.0';
+export const PARSER_VERSION = '0.12.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -166,6 +166,8 @@ function storeNumberCandidates(lines: ReceiptLine[], labels: string[]): Candidat
   return out;
 }
 
+const MUCH_MORE = 1.5;
+
 /** How much less sure a second reading may be and still count. */
 const DATE_LEAD = 0.3;
 
@@ -265,6 +267,9 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
   const fuel = findFuel(lines);
   const expected = expectedSum({ subtotal: subtotal.value?.minor ?? null, total: total.value?.minor ?? null, tax: tax.value?.minor ?? null });
   const items = fuel && fuel.minor === total.value?.minor ? [] : (exchange?.items ?? settleItems(findItems(lines), expected));
+  // Prices that add up to much more than the total mean that another amount, such as the tax, was taken for it.
+  if (!exchange && !fuel && !subtotal.value && total.value && total.value.minor > 0 && items.length > 2
+    && items.reduce((sum, item) => sum + (item.minor ?? 0), 0) > MUCH_MORE * total.value.minor) total.confidence = 'low';
   const isReturn = total.value ? total.value.minor < 0 : hasReturnHeading(lines);
 
   return {

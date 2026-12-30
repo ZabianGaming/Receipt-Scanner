@@ -59,6 +59,9 @@ export function editDistance(a: string, b: string): number {
   return d[a.length]![b.length]!;
 }
 
+/** Whether two texts are alike enough. Most pairs differ too much in length, which is quick to see. */
+const isAlike = (a: string, b: string) => Math.min(a.length, b.length) >= FUZZY_SIMILARITY * Math.max(a.length, b.length) && similarity(a, b) >= FUZZY_SIMILARITY;
+
 export function similarity(a: string, b: string): number {
   const max = Math.max(a.length, b.length);
   return max === 0 ? 1 : 1 - editDistance(a, b) / max;
@@ -153,7 +156,7 @@ function hitOnLine(lineNorm: string, terms: Term[]): LineHit | null {
     for (let size = Math.max(1, n - 1); size <= n + 1; size++) {
       for (let i = 0; i + size <= words.length; i++) {
         const span = words.slice(i, i + size).join('');
-        if (similarity(span, term.compact) >= FUZZY_SIMILARITY) return { kind: 'fuzzy', term };
+        if (isAlike(span, term.compact)) return { kind: 'fuzzy', term };
       }
     }
   }
@@ -175,15 +178,16 @@ export function matchMerchant(
   const web = webMerchant(lines, merchants);
   const survey = surveyMerchant(lines, merchants);
   const place = placeMerchant(lines, merchants);
+  const texts = lines.map((line) => normalizeMerchantText(line.text));
   for (const m of merchants) {
     const own = profiles.filter((p) => p.merchantKey === m.key);
     const terms = termsFor(m, own);
     const headerWeight = own[0]?.identity.headerWeight ?? DEFAULT_HEADER_WEIGHT;
     const excludes = [...NOISE_CONTEXTS, ...own.flatMap((p) => p.identity.excludeContexts.map((e) => e.toUpperCase()))];
     let best: (typeof scored)[number] | null = null;
-    for (const line of lines) {
+    for (const [i, line] of lines.entries()) {
       if (excludes.some((e) => containsPhrase(line.normalized, e))) continue;
-      const hit = hitOnLine(normalizeMerchantText(line.text), terms);
+      const hit = hitOnLine(texts[i]!, terms);
       if (!hit) continue;
       if (hit.term.compact.length < SHORT_ALIAS && hit.kind !== 'exact') continue;
       const base = line.region === 'header' ? 2 * headerWeight : ['THANK YOU FOR SHOPPING', 'YOUR LOCAL'].some((words) => containsPhrase(line.normalized, words)) ? THANKED : 2;

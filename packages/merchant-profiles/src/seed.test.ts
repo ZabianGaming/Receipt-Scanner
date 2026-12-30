@@ -14,6 +14,11 @@ test('every built-in merchant is recognized by its own name and by nobody else',
   }
 });
 
+test('Ingles is recognized by its slogan', () => {
+  const lines = assembleLines(textToOcrDocument('Dei A coord]\nLow Prices...Love The Savings:\n12 TEST RD\nMILK 1.00\nTOTAL 1.00'));
+  expect(matchMerchant(lines, SEED_MERCHANTS, []).merchantKey).toBe('ingles');
+});
+
 test('names are distinct', () => {
   expect(new Set(SEED_MERCHANTS.map((m) => m.key)).size).toBe(SEED_MERCHANTS.length);
   expect(new Set(SEED_MERCHANTS.map((m) => compactMerchantText(m.canonicalName))).size).toBe(SEED_MERCHANTS.length);

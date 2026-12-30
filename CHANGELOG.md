@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- A long receipt that lies at a slant or curls is straightened along its print before it is read, and the background beside it is left out. Prices used to end up on the line above or below, so that the tax could be taken for the total.
+- **Done** no longer leaves a scanned receipt behind when another upload ends at that moment.
+- A total that is far below the prices on the receipt is marked to check.
+- Ingles is recognized by its slogan when its logo can't be read. Its tax letter B is no longer mistaken for a digit, which hid items, and a quantity above an item isn't given to the heading before it.
 - A clearly read date is no longer marked to check only because of where the receipt prints it or because the time is on another line. That time is read too, and so are more ways of writing dates, such as "12-NOV-26" and "Nov 12,2026".
 - The name of a new store is accepted without a check when its web address on the receipt spells it the same way. Specks beside the logo are left out of it.
 - Sherwin-Williams and about 75 other chains are recognized from the first receipt.

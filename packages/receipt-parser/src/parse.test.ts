@@ -64,6 +64,13 @@ describe('parseReceipt', () => {
     expect(date('11/12/26\nRETURN BY 02/10/27').confidence).toBe('medium');
   });
 
+  test('doubts a total that is far below the prices', () => {
+    const total = (amount: string) => parse(`SHOP\nMILK 9.96\nBREAD 4.00\nCHEESE 12.00\nTAX 1.10\n**** BALANCE ${amount}`).total.confidence;
+    expect(total('1.10')).toBe('low');
+    expect(total('27.06')).not.toBe('low');
+    expect(total('22.06')).not.toBe('low');
+  });
+
   test('takes the store from the thank-you line when the logo was not read', () => {
     expect(parse('~x| i\nLow Prices\nMILK 9.96\nTOTAL 9.96\nTHANK YOU FOR SHOPPING FERNWOOD #474').merchantText.value).toBe('FERNWOOD');
     for (const line of ['THANK YOU FOR SHOPPING WITH US', 'THANK YOU FOR SHOPPING', 'THANK YOU FOR SHOPPING AT YOUR LOCAL STORE']) {
