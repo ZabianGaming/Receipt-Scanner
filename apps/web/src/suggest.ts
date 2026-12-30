@@ -7,7 +7,7 @@ import { printedStoreNumber, readableName, titleCase } from './format.ts';
 import type { Draft } from './store.ts';
 
 /** Changes when pictures are looked at or read in a better way, so that waiting drafts are read again. */
-export const READER_VERSION = 8;
+export const READER_VERSION = 9;
 
 const COMPASS = /\b(?:Ne|Nw|Se|Sw)\b/g;
 
@@ -34,9 +34,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const printedTime = ({ hour, minute }: LocalTime) => `${pad(hour)}:${pad(minute)}`;
 
 /** Turns what was recognized into suggested values, with a reason to check each doubtful one. */
-function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord[]): Pick<Draft, 'fields' | 'doubts' | 'merchantText'> {
+function suggest({ merchant, confirmedName, parse }: RecognitionResult, catalog: MerchantRecord[]): Pick<Draft, 'fields' | 'doubts' | 'merchantText'> {
   const match = catalog.find((m) => m.key === merchant.merchantKey);
-  const printed = parse.merchantText.value ?? '';
+  const printed = confirmedName ?? parse.merchantText.value ?? '';
   const fields: ReceiptFields = {
     merchant: match?.canonicalName ?? readableName(printed).slice(0, 120),
     purchaseDate: parse.date.value ? purchaseDateToIso(parse.date.value.date) : null,
@@ -57,7 +57,7 @@ function suggest({ merchant, parse }: RecognitionResult, catalog: MerchantRecord
   };
   const doubts: Draft['doubts'] = {};
   if (!fields.merchant) doubts.merchant = 'No merchant name was found.';
-  else if (!match) doubts.merchant = 'New merchant. Check the spelling.';
+  else if (!match && !confirmedName) doubts.merchant = 'New merchant. Check the spelling.';
   else if (merchant.by === 'web') doubts.merchant = 'Recognized by a web address. Check the name.';
   else if (merchant.by === 'address') doubts.merchant = 'You were at this address before. Check the name.';
   if (!fields.purchaseDate) doubts.purchaseDate = 'No date was found.';

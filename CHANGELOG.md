@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- A clearly read date is no longer marked to check only because of where the receipt prints it or because the time is on another line. That time is read too, and so are more ways of writing dates, such as "12-NOV-26" and "Nov 12,2026".
+- The name of a new store is accepted without a check when its web address on the receipt spells it the same way. Specks beside the logo are left out of it.
+- Sherwin-Williams and about 75 other chains are recognized from the first receipt.
 - Costco is recognized when only part of its logo can be read.
 - A misread digit in the total is corrected when the card charge is printed twice, also when a pen line hides the subtotal's label.
 - A total in a black box is read when the marker line drawn at the exit runs into the box.

@@ -51,6 +51,19 @@ describe('parseReceipt', () => {
     expect(date('01/15/2027').confidence).not.toBe('low');
   });
 
+  test('trusts a clear date wherever it is printed', () => {
+    const above = 'SHOP\nBRANCH 12\n1 MAIN ST\nSAMPLE CITY GA 30000\n404-555-0123\nFax 404-555-0124\nwww.shop.com\nSALE\nTran # 1234 ';
+    const date = (text: string, sure?: number) => {
+      const doc = textToOcrDocument(`${above}${text}\nMILK 9.96\nTOTAL 9.96`);
+      if (sure) doc.pages[0]!.lines[8]!.confidence = sure;
+      return parseReceipt(doc, { scanDate: { year: 2026, month: 12, day: 20 } }).date;
+    };
+    expect(date('11/12/26')).toMatchObject({ value: { date: { month: 11, day: 12 } }, confidence: 'medium' });
+    expect(date('11/12/26', 0.2).confidence).toBe('low');
+    expect(date('11/12/26\nOrder 11/03/26').confidence).toBe('low');
+    expect(date('11/12/26\nRETURN BY 02/10/27').confidence).toBe('medium');
+  });
+
   test('takes the store from the thank-you line when the logo was not read', () => {
     expect(parse('~x| i\nLow Prices\nMILK 9.96\nTOTAL 9.96\nTHANK YOU FOR SHOPPING FERNWOOD #474').merchantText.value).toBe('FERNWOOD');
     for (const line of ['THANK YOU FOR SHOPPING WITH US', 'THANK YOU FOR SHOPPING', 'THANK YOU FOR SHOPPING AT YOUR LOCAL STORE']) {

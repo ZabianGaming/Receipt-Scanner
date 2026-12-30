@@ -11,8 +11,12 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 const MON =
   '(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEPT?(?:EMBER)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)\\.?(?![A-Z])';
 const NUMERIC = /(?<![\d.,$])(\d{1,4})([/.-])(\d{1,2})\2(\d{2,4})(?![\d]|[.,]\d)/g;
-const MONTH_FIRST = new RegExp(`(?<![A-Z])${MON}\\s+(\\d{1,2}),?\\s+(\\d{4}|\\d{2})(?!\\d)`, 'g');
-const DAY_FIRST = new RegExp(`(?<!\\d)(\\d{1,2})\\s+${MON},?\\s+(\\d{4})(?!\\d)`, 'g');
+/** Neither a longer number, an amount nor a time. */
+const YEAR = '(\\d{4}|\\d{2})(?![\\dA-Z]|[.,:]\\d)';
+const MONTH_FIRST = new RegExp(`(?<![A-Z])${MON}[\\s-]*(\\d{1,2})(?:ST|ND|RD|TH)?(?:[\\s,-]+'?|')${YEAR}`, 'g');
+const DAY_FIRST = new RegExp(`(?<![\\d.,/:-])(\\d{1,2})(?:ST|ND|RD|TH)?[\\s-]*${MON}[\\s,'-]*${YEAR}`, 'g');
+/** A date with slashes or dashes in which a 0 or 1 may have been read as a letter. */
+const LETTERED = /(?<![A-Z0-9])[\dOIL|]{1,2}([/-])[\dOIL|]{1,2}\1[\dOIL|]{2,4}(?![A-Z0-9])/g;
 /** The M is sometimes read as an H or N. */
 const TIME = /(?<!\d)(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP][MHN]?)?(?![\dA-Z])/;
 
@@ -42,7 +46,21 @@ function parseTime(normalized: string): LocalTime | null {
   return hour <= 23 && minute <= 59 ? { hour, minute } : null;
 }
 
-function datesOnLine(normalized: string, order: DateOrder): PurchaseDate[] {
+/** A time that stands alone on the line above or below the date. Opening hours come in pairs. */
+const LONE_TIME = /(?<!\d)\d{1,2}:\d{2}(?::\d{2}\s*(?:[AP][MHN]?)?|\s*[AP][MHN]?)(?![\dA-Z])/g;
+const OTHER_TIME = /\b(?:OPEN|CLOSED?|CLOSES|HOURS|UNTIL|PICK ?UP|DELIVERY|DUE)\b/;
+
+function timeBeside(line: ReceiptLine | undefined): LocalTime | null {
+  if (!line || OTHER_TIME.test(line.normalized)) return null;
+  const times = line.normalized.match(LONE_TIME) ?? [];
+  return times.length === 1 ? parseTime(times[0]!) : null;
+}
+
+const withDigits = (text: string) => text.replace(LETTERED, (date) =>
+  date.replace(/\D/g, '').length < 4 ? date : date.replace(/O/g, '0').replace(/[IL|]/g, '1'));
+
+function datesOnLine(text: string, order: DateOrder): PurchaseDate[] {
+  const normalized = withDigits(text.replace(/(?<=\d) ?\/ ?(?=\d)/g, '/'));
   const found: PurchaseDate[] = [];
   for (const m of normalized.matchAll(NUMERIC)) {
     const [, a, , b, c] = m;
@@ -79,7 +97,8 @@ export function findDateCandidates(
     const dates = datesOnLine(line.normalized, rules.order);
     if (dates.length === 0) continue;
     // Some receipts print "Time:" on its own line below the date.
-    const time = parseTime(line.normalized) ?? parseTime(lines.slice(i + 1, i + 3).find((next) => /\bTIME\b/.test(next.normalized))?.normalized ?? '');
+    const time = parseTime(line.normalized) ?? parseTime(lines.slice(i + 1, i + 3).find((next) => /\bTIME\b/.test(next.normalized))?.normalized ?? '')
+      ?? timeBeside(lines[i + 1]) ?? timeBeside(lines[i - 1]);
     const penalty = rules.penaltyKeywords.find((k) => containsPhrase(line.normalized, k));
     for (const date of dates) {
       const reasons: string[] = [];

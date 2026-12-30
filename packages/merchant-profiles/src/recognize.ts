@@ -1,6 +1,6 @@
 import type { CurrencyCode, NormalizedOcrDocument, PurchaseDate } from '@receipts/domain';
 import { assembleLines, parseReceipt, type ParseResult } from '@receipts/receipt-parser';
-import { matchMerchant, type MerchantMatch, type MerchantRecord } from './match.ts';
+import { matchMerchant, nameLikeWebsite, type MerchantMatch, type MerchantRecord } from './match.ts';
 import { profileToFieldRules, type RecognitionProfile } from './schema.ts';
 
 export interface MerchantCatalog {
@@ -10,6 +10,8 @@ export interface MerchantCatalog {
 
 export interface RecognitionResult {
   merchant: MerchantMatch;
+  /** The name of an unknown store, confirmed by its web address. */
+  confirmedName: string | null;
   profileId: string | null;
   profileVersion: number | null;
   parse: ParseResult;
@@ -21,7 +23,8 @@ export function recognizeReceipt(
   catalog: MerchantCatalog,
   opts: { currency?: CurrencyCode; scanDate?: PurchaseDate } = {},
 ): RecognitionResult {
-  const merchant = matchMerchant(assembleLines(doc), catalog.merchants, catalog.profiles);
+  const lines = assembleLines(doc);
+  const merchant = matchMerchant(lines, catalog.merchants, catalog.profiles);
   const profile =
     merchant.status === 'matched'
       ? catalog.profiles
@@ -29,5 +32,6 @@ export function recognizeReceipt(
           .sort((a, b) => b.version - a.version)[0]
       : undefined;
   const parse = parseReceipt(doc, { ...opts, ...(profile ? { rules: profileToFieldRules(profile) } : {}) });
-  return { merchant, profileId: profile?.id ?? null, profileVersion: profile?.version ?? null, parse };
+  const confirmedName = merchant.status === 'unknown' ? nameLikeWebsite(lines) : null;
+  return { merchant, confirmedName, profileId: profile?.id ?? null, profileVersion: profile?.version ?? null, parse };
 }

@@ -85,6 +85,14 @@ describe('applyReading', () => {
     expect(web.merchantText).not.toContain('TARGET');
   });
 
+  test('trusts the name of a new store that its web address confirms', () => {
+    const at = (name: string, site: string) => read(`${name}\n1 MAIN ST\n${site}\n12/24/26\nMILK 2.00\nTOTAL 2.00`);
+    expect(at('ER PINE-HARDWARE.', 'ww. pine-hardware.com')).toMatchObject({ fields: { merchant: 'Pine-Hardware' }, doubts: {} });
+    expect(at('Pine & Oak', 'WWW.PINEANDOAK.COM')).toMatchObject({ fields: { merchant: 'Pine & Oak' }, doubts: {} });
+    expect(Object.keys(at('PINE HARDWARE', 'www.othersite.com').doubts)).toEqual(['merchant']);
+    expect(Object.keys(at('PINF HARDWARE', 'www.pinehardware.com').doubts)).toEqual(['merchant']);
+  });
+
   test('an exchange is a purchase and a return at once', () => {
     const { fields, items, doubts } = read('TARGET\n12/24/26\nHAT 5.00-\nSUBTOTAL 5.00-\nTAX 0.40-\nRETURN TOTAL 5.40-\nSCARF 8.00\nSUBTOTAL 8.00\nTAX 0.64\nPURCHASE TOTAL 8.64\nEXCHANGE TOTAL 3.24');
     expect(fields).toMatchObject({ kind: 'both', totalMinor: 324, subtotalMinor: 300, taxMinor: 24 });

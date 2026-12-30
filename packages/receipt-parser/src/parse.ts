@@ -8,7 +8,7 @@ import { findLabeledAmountCandidates, findTotalCandidates, labelText, lastAmount
 import { findExchange, hasReturnHeading, isReturnTotal, withoutTaxBase, type ReceiptKind } from './returns.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.10.0';
+export const PARSER_VERSION = '0.11.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -179,6 +179,13 @@ function misreadDate([best, ...others]: Candidate<DateValue>[], lines: ReceiptLi
     && [...digits(other)].filter((digit, i) => digit !== own[i]).length === 1);
 }
 
+/** Where a date is printed says little about it. One that was read well and has no rival needs no second look. */
+function isClearDate([best, ...others]: Candidate<DateValue>[], lines: ReceiptLine[]): boolean {
+  if (!best || best.score < 1 || (lines[best.lineIndex]?.confidence ?? 1) < LEGIBLE) return false;
+  const { year, month, day } = best.value.date;
+  return others.every(({ score, value: { date } }) => score <= 0 || (date.year === year && date.month === month && date.day === day));
+}
+
 /** Generic receipt interpretation of an OCR document. Never invents values. */
 export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}): ParseResult {
   const rules = opts.rules ?? DEFAULT_FIELD_RULES;
@@ -210,6 +217,7 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     ),
   );
   const date = toField('date', findDateCandidates(lines, rules.date, opts.scanDate));
+  if (date.confidence === 'low' && isClearDate(date.candidates, lines)) date.confidence = 'medium';
   if (misreadDate(date.candidates, lines) || (date.value && opts.scanDate && isLongAgo(date.value.date, opts.scanDate))) date.confidence = 'low';
   const merchantText = toField('merchant', merchantCandidates(lines, rules));
   const storeNumber = toField('store number', storeNumberCandidates(lines, rules.storeNumberLabels));

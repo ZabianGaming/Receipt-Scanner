@@ -61,4 +61,21 @@ describe('findDateCandidates', () => {
   test('does not read money amounts as dates', () => {
     expect(findDateCandidates(lines('TOTAL 12.12'), DEFAULT_DATE_RULES)).toEqual([]);
   });
+
+  test.each([
+    'Nov 12,2026', "NOV 12 '26", 'NOV-12-2026', 'Thursday, November 12th, 2026', 'NOV12 2026', '12-NOV-2026', '12NOV26', '12 Nov 26 11:05', '11 / 12 / 26', '11.12.2026', '2026/11/12',
+    '11/l2/2O26', 'DATE:11-12-26', '11/12/2026-11:05',
+  ])('reads the format %s', (text) => {
+    expect(top(text, DEFAULT_DATE_RULES, { year: 2026, month: 11, day: 20 })?.value.date).toEqual({ year: 2026, month: 11, day: 12 });
+  });
+
+  test.each(['NOV 12 11:05', 'NOV 12 10.99', '2 MAY 24CT', 'OIL/IL/OIL', '(404) 555-0123', '2 DEC 12.99'])('%s is not a date', (text) => {
+    expect(findDateCandidates(lines(text), DEFAULT_DATE_RULES)).toEqual([]);
+  });
+
+  test('takes a time that is alone on the next line, but not opening hours', () => {
+    expect(top('SALE 11:05am\nTran # 1234 11/12/26')?.value.time).toEqual({ hour: 11, minute: 5 });
+    expect(top('11/12/26\n14:05:33')?.value.time).toEqual({ hour: 14, minute: 5 });
+    expect(top('10:00 AM - 4:00 PM\n11/12/26\nOPEN 8:00 AM')?.value.time).toBeNull();
+  });
 });

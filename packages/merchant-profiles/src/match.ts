@@ -85,11 +85,37 @@ const AN_OFFER = ['COUPON', 'GIFT CARD', 'ACCEPTED', 'PAID WITH'];
 
 const hostOf = (domain: string) => domain.toUpperCase().replace(/\.[A-Z]+$/, '').replace(/[^A-Z0-9]/g, '');
 
+/** The web addresses on the receipt, except in offers, without their dots and dashes. */
+const hostsOn = (lines: ReceiptLine[]) => lines
+  .filter((line) => !AN_OFFER.some((phrase) => containsPhrase(line.normalized, phrase)))
+  .flatMap((line) => [...line.normalized.matchAll(HOST)].map((m) => m[1]!.replace(/[=-]/g, '')));
+
+const SHORTEST_HOST = 5;
+
+/**
+ * The name of a store that isn't known yet, when the top of the receipt and its web address spell it
+ * the same way. Specks that were read as letters beside the logo are left out.
+ */
+export function nameLikeWebsite(lines: ReceiptLine[]): string | null {
+  const hosts = hostsOn(lines).filter((host) => host.length >= SHORTEST_HOST);
+  if (!hosts.length) return null;
+  for (const line of lines) {
+    if (line.region !== 'header' || line.normalized.search(HOST) >= 0) continue;
+    const words = line.text.normalize('NFKC').trim().split(/\s+/);
+    for (let from = 0; from < words.length; from++) {
+      for (let to = words.length; to > from; to--) {
+        const name = words.slice(from, to).join(' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!]+$/gu, '');
+        const letters = name.toUpperCase();
+        if (hosts.some((host) => host === letters.replace(/[^A-Z0-9]/g, '') || host === letters.replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, ''))) return name;
+      }
+    }
+  }
+  return null;
+}
+
 /** The only merchant whose web address is on the receipt. With several of them, one may be an advertisement. */
 function webMerchant(lines: ReceiptLine[], merchants: MerchantRecord[]): string | null {
-  const hosts = lines
-    .filter((line) => !AN_OFFER.some((phrase) => containsPhrase(line.normalized, phrase)))
-    .flatMap((line) => [...line.normalized.matchAll(HOST)].map((m) => m[1]!.replace(/[=-]/g, '')));
+  const hosts = hostsOn(lines);
   const isSame = (host: string, own: string) => host === own || (own.length >= FUZZY_MIN_LENGTH + 2 && similarity(host, own) >= FUZZY_SIMILARITY);
   const found = merchants.filter((m) => m.domains.some((domain) => hosts.some((host) => isSame(host, hostOf(domain)))));
   return found.length === 1 ? found[0]!.key : null;
