@@ -23,12 +23,17 @@ const STREET = /^\d{1,6}[A-Z]?\s+(?=.*[A-Z]{2})[^$]+$/i;
 
 const STREET_TYPE = /\b(?:ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|BOULEVARD|DR|DRIVE|LN|LANE|HWY|HIGHWAY|PKWY|PARKWAY|PIKE|PLACE|PLZ|PLAZA|CIR|CT|TRL|WAY)\b/i;
 
+/** Leaves out what was read beside the paper, such as "he Toccoa" or "| 12 Main St". Addresses start with a capital or a number. */
+const tidy = (text: string): string => text.normalize('NFKC').replace(/\s+/g, ' ').replace(/^[^\p{L}\d]+/u, '').replace(/^(?:[a-z]{1,3}[^\p{L}\d]+){1,2}(?=[A-Z\d])/u, '').trim();
+/** "Rd" in worn print. */
+const tidyStreet = (street: string): string => street.replace(/[ ,.]+$/, '').replace(/ [pP][dD](?=$|[.,])/, ' Rd');
+
 /** Whether a line gives the store's city or street, so it can't be its name. */
-export const isAddressLine = (text: string): boolean => CITY.test(text.trim()) || STREET.test(text.trim());
+export const isAddressLine = (text: string): boolean => CITY.test(tidy(text)) || STREET.test(tidy(text));
 
 /** The first "city, state ZIP" with the street before it. */
 export function findAddress(lines: ReceiptLine[]): Address | null {
-  const clean = lines.map((line) => line.text.normalize('NFKC').replace(/\s+/g, ' ').trim());
+  const clean = lines.map((line) => tidy(line.text));
   for (const [i, text] of clean.entries()) {
     const match = CITY.exec(text);
     if (!match) continue;
@@ -36,12 +41,12 @@ export function findAddress(lines: ReceiptLine[]): Address | null {
     const found = { state: STATE_NAMES[state.toUpperCase()] ?? state.toUpperCase(), zip };
     // "123 Main St, Toccoa, GA 30577" on one line.
     const comma = place.lastIndexOf(',');
-    if (comma > 0 && STREET.test(place.slice(0, comma))) return { ...found, street: place.slice(0, comma).trim(), city: place.slice(comma + 1).trim() };
+    if (comma > 0 && STREET.test(place.slice(0, comma))) return { ...found, street: tidyStreet(place.slice(0, comma)), city: place.slice(comma + 1).trim() };
     if (/\d/.test(place)) continue;
     const street = clean.slice(Math.max(0, i - 2), i).findLast((line) => STREET.test(line)) ?? '';
-    return { ...found, street: street.replace(/[ ,.]+$/, ''), city: place.replace(/[ ,.]+$/, '') };
+    return { ...found, street: tidyStreet(street), city: place.replace(/[ ,.]+$/, '') };
   }
   // Some stores leave out the state and ZIP. The street alone still tells locations apart.
   const street = clean.find((line, i) => lines[i]!.region === 'header' && STREET.test(line) && STREET_TYPE.test(line));
-  return street ? { street: street.replace(/[ ,.]+$/, ''), city: '', state: '', zip: '' } : null;
+  return street ? { street: tidyStreet(street), city: '', state: '', zip: '' } : null;
 }

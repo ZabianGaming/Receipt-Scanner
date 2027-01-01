@@ -32,6 +32,10 @@ export const hasReturnHeading = (lines: ReceiptLine[]): boolean => lines.some((l
 export const withoutTaxBase = (line: ReceiptLine): ReceiptLine =>
   TAX.test(line.normalized) ? { ...line, normalized: line.normalized.replace(/\bON [$-]*[\dOS,]+[.,][\dOS]{2}(?![\d%])-?/, 'ON') } : line;
 
+/** The tax on a line that gives one. Its point is sometimes read as a colon: "$2:23-". Only for amounts that are then checked against the total. */
+export const taxOn = (line: ReceiptLine, currency: CurrencyCode): number | null =>
+  lastAmount(withoutTaxBase(line).normalized.replace(/(\d):(\d{2})(?!\d|:)/g, '$1.$2'), currency)?.minor ?? null;
+
 /** A receipt with a returned part and a bought part, each with its own subtotal, tax and total. Null for any other receipt. */
 export function findExchange(lines: ReceiptLine[], currency: CurrencyCode): Exchange | null {
   const last = (label: RegExp) => {
@@ -48,17 +52,19 @@ export function findExchange(lines: ReceiptLine[], currency: CurrencyCode): Exch
   const total = sum !== null && (!net || Math.abs(net.minor) === Math.abs(sum)) ? sum : net!.minor;
 
   // Each part ends at its own total.
-  const ends = [{ index: returned.index, sign: -1 }, { index: bought?.index ?? lines.length, sign: 1 }].sort((a, b) => a.index - b.index);
+  const ends = [{ index: returned.index, sign: -1, whole: returned.minor }, { index: bought?.index ?? lines.length, sign: 1, whole: bought?.minor ?? null }].sort((a, b) => a.index - b.index);
   let from = 0;
-  const parts = ends.map(({ index, sign }) => {
+  const parts = ends.map(({ index, sign, whole }) => {
     const own = lines.slice(from, index);
     from = index + 1;
-    const amount = (label: RegExp) => {
-      const line = own.map(withoutTaxBase).findLast((l) => label.test(labelText(l.normalized)) && lastAmount(l.normalized, currency));
-      return line ? sign * Math.abs(lastAmount(line.normalized, currency)!.minor) : null;
-    };
-    const subtotal = amount(SUBTOTAL);
-    return { subtotal, tax: amount(TAX), items: settleItems(findItems(own), subtotal) };
+    const line = own.findLast((l) => SUBTOTAL.test(labelText(l.normalized)) && lastAmount(l.normalized, currency));
+    const subtotal = line ? sign * Math.abs(lastAmount(line.normalized, currency)!.minor) : null;
+    const taxes = own.filter((l) => TAX.test(labelText(l.normalized)) && !SUBTOTAL.test(labelText(l.normalized))).flatMap((l) => Math.abs(taxOn(l, currency) ?? NaN) || []);
+    const all = taxes.reduce((sum, tax) => sum + tax, 0);
+    // Several rates have a line each, but some stores add a line with their sum.
+    const isSplit = subtotal !== null && whole !== null && Math.abs(subtotal) + all === Math.abs(whole);
+    const tax = taxes.length ? sign * (isSplit ? all : taxes.at(-1)!) : null;
+    return { subtotal, tax, items: settleItems(findItems(own), subtotal) };
   });
   const add = (name: 'subtotal' | 'tax') => parts.reduce((all, part) => all + (part[name] ?? 0), 0);
   const subtotal = add('subtotal');

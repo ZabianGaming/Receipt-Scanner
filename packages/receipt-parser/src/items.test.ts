@@ -133,3 +133,29 @@ TAX 1.00
     ['OAT MILK', '', '1', 400],
   ]);
 });
+
+test('a quantity in front of each item, and its barcode below', () => {
+  expect(short(`Gift Shop
+Item Count: 3
+1 MUG BLUE $14.50
+400100000111
+2 GLASS CLEAR $18.00
+400200000222
+1 BALL MARKER $2.50
+90515000333
+Subtotal: $35.00`)).toEqual([
+    ['MUG BLUE', '400100000111', '1', 1450],
+    ['GLASS CLEAR', '400200000222', '2', 1800],
+    ['BALL MARKER', '90515000333', '1', 250],
+  ]);
+});
+
+test('numbers that belong to the name, and barcodes above their items', () => {
+  expect(short('SHOP\n7 UP 2.00\nMILK 3.00\nTOTAL 5.00')).toEqual([['7 UP', '', '1', 200], ['MILK', '', '1', 300]]);
+  expect(short('SHOP\n12 CT EGGS 2.00\n2 LITER COLA 3.00\nTOTAL 5.00').map(([name]) => name)).toEqual(['12 CT EGGS', '2 LITER COLA']);
+  expect(short('SHOP\n400100000111\nMUG 2.00\n400100000222\nPLATE 3.00\nTOTAL 5.00').map(([, code]) => code)).toEqual(['', '']);
+});
+
+test('tax letters that the receipt explains', () => {
+  expect(short('SHOP\n007000111 SYRUP B $9.00\n002070222 BIN T $35.00\nSUBTOTAL $44.00\nT = GA TAX 8.00000 on $35.00 $2.80\nB = GA TAX 4.00000 on $9.00 $0.36\nTOTAL $47.16').map(([name]) => name)).toEqual(['SYRUP', 'BIN']);
+});

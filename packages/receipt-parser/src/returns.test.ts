@@ -75,3 +75,18 @@ describe('returns', () => {
     expect(amounts('SHOP\n12/03/2026\nLAMP 20.00\nTOTAL 20.00\nRETURN POLICY: 30 DAYS\nRETURNS NEED A RECEIPT')).toMatchObject({ kind: 'purchase', total: 2000 });
   });
 });
+
+test('adds up several tax rates, and reads a colon as a point', () => {
+  const rates = 'SHOP\n12/03/2026\nBIN 35.00\nSYRUP 9.00\nSUBTOTAL $44.00\nT = GA TAX 8.00000 on $35.00 $2.80\nB = GA TAX 4.00000 on $9.00 $0.36\nTOTAL ';
+  expect(amounts(`${rates}$47.16`)).toEqual({ kind: 'purchase', subtotal: 4400, tax: 316, total: 4716, warnings: [] });
+  // Without a total that confirms it, nothing is added up.
+  expect(amounts(`${rates}$50.00`).tax).not.toBe(316);
+  // A line with the sum isn't added once more.
+  expect(amounts('SHOP\n12/03/2026\nBIN 35.00\nSUBTOTAL 35.00\nTAX 3.00\nTOTAL 38.00\nE 9.00% TAX 1.00\nE 5.00% TAX 2.00\nTOTAL TAX 3.00').tax).toBe(300);
+  expect(amounts('SHOP\n12/03/2026\nRETURN\nLamp T $27.00-\nSUBTOTAL $27.00-\nT = GA TAX 8.00000 on $-27.00 $2:16-\nTOTAL REFUND $29.16-')).toEqual({ kind: 'return', subtotal: -2700, tax: -216, total: -2916, warnings: [] });
+});
+
+test('an exchange with several tax rates', () => {
+  const text = 'SHOP\n12/03/2026\nRETURN\nHat 5.00-\nSUBTOTAL 5.00-\nTAX 0.40-\nRETURN TOTAL 5.40-\nPURCHASE\nBIN 35.00\nSYRUP 9.00\nSUBTOTAL 44.00\nT = GA TAX 8.0 on $35.00 2.80\nB = GA TAX 4.0 on $9.00 0.36\nPURCHASE TOTAL 47.16\nEXCHANGE TOTAL 41.76';
+  expect(amounts(text)).toEqual({ kind: 'both', subtotal: 3900, tax: 276, total: 4176, warnings: [] });
+});

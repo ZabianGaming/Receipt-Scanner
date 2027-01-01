@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Several tax lines are added up when they lead to the total, and the tax of a return is read when its decimal point looks like a colon.
+- A quantity column in front of the items is no longer part of their names, and a barcode printed below an item is kept as its number. Any tax letter that a receipt explains is left out of the item's name.
+- Letters and marks beside the paper are left out of the store's address.
 - A long receipt that lies at a slant or curls is straightened along its print before it is read, and the background beside it is left out. Prices used to end up on the line above or below, so that the tax could be taken for the total.
 - **Done** no longer leaves a scanned receipt behind when another upload ends at that moment.
 - A total that is far below the prices on the receipt is marked to check.

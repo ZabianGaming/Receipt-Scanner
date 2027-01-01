@@ -5,10 +5,10 @@ import { findFuel, mentionsFuel, type Fuel } from './fuel.ts';
 import { expectedSum, findItems, settleItems, type PrintedItem } from './items.ts';
 import { assembleLines, hasMoneyToken, normalizeLineText, type Candidate, type ReceiptLine } from './lines.ts';
 import { findLabeledAmountCandidates, findTotalCandidates, labelText, lastAmount, repeatedCharge } from './money-fields.ts';
-import { findExchange, hasReturnHeading, isReturnTotal, withoutTaxBase, type ReceiptKind } from './returns.ts';
+import { findExchange, hasReturnHeading, isReturnTotal, taxOn, withoutTaxBase, type ReceiptKind } from './returns.ts';
 import { DEFAULT_FIELD_RULES, type FieldRules } from './rules.ts';
 
-export const PARSER_VERSION = '0.12.0';
+export const PARSER_VERSION = '0.13.0';
 
 export type FieldConfidence = 'high' | 'medium' | 'low' | 'none';
 
@@ -134,6 +134,26 @@ function unnamedTax(lines: ReceiptLine[], subtotal: ParsedField<Money>, total: P
   return null;
 }
 
+/** All tax lines between the subtotal and the total, for a receipt with several rates. Trusted only when they lead to an amount that was paid. */
+function summedTax(lines: ReceiptLine[], subtotal: ParsedField<Money>, tax: ParsedField<Money>, total: ParsedField<Money>, currency: CurrencyCode): Candidate<Money> | null {
+  const from = subtotal.candidates[0]?.lineIndex;
+  if (!subtotal.value || from === undefined) return null;
+  const before = Math.abs(subtotal.value.minor);
+  const isPaid = (minor: number) => total.candidates.some((c) => Math.abs(c.value.minor) === before + minor);
+  if (tax.value && isPaid(Math.abs(tax.value.minor))) return null;
+  let sum = 0;
+  let lineIndex = -1;
+  for (const line of lines.slice(from + 1, from + 8)) {
+    const label = labelText(line.normalized);
+    if (/\bTOTAL\b/.test(label) && !/\bTAX\b/.test(label)) break;
+    const minor = /\bTAX\b|\d ?%/.test(label) ? taxOn(line, currency) : null;
+    if (minor === null) continue;
+    sum += Math.abs(minor);
+    lineIndex = line.index;
+  }
+  return sum && isPaid(sum) ? { value: { minor: subtotal.value.minor < 0 ? -sum : sum, currency }, lineIndex, score: 2, reasons: ['adds up to the total'] } : null;
+}
+
 /** Whether an amount is another one with its first digits cut off, or with one digit misread. */
 function isMisreadOf(minor: number, other: number): boolean {
   const [a, b] = [String(minor), String(other)];
@@ -230,6 +250,8 @@ export function parseReceipt(doc: NormalizedOcrDocument, opts: ParseOptions = {}
     const found = unnamedTax(lines, subtotal, total, currency);
     if (found) tax = toField('tax', [found]);
   }
+  const allTaxes = summedTax(lines, subtotal, tax, total, currency);
+  if (allTaxes) tax = toField('tax', [allTaxes]);
   const exchange = findExchange(lines, currency);
   if (exchange) {
     total.value = { minor: exchange.total, currency };

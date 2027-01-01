@@ -71,8 +71,12 @@ function describe(printed: string, taxed?: RegExp): { text: string; code: string
 }
 
 /** Some stores print how an item is taxed in a column before the price, and explain it with "T = GA TAX". */
-const TAX_LEGEND = /^\W*[A-Z] ?= ?.*\bTAX\b/;
-const TAX_COLUMN = /^[TNF]{1,2}$/;
+const TAX_LEGEND = /^\W*([A-Z]) ?= ?.*\bTAX\b/;
+
+/** A barcode on a line of its own. */
+const CODE_LINE = /^\W*\d{8,14}\W*$/;
+/** "1 MUG", where the number may be how many. In "12 CT EGGS" it isn't. */
+const COUNTED = /^([1-9]\d?) (?!(?:CT|PK|PACK|LBS?|OZ|ML|L|LTR|LITERS?|DZ|DOZEN|GAL|IN|INCH|FT|WAY|PC|PCS|PLY)\b)(?=[A-Z])/i;
 
 function readQuantity(match: RegExpExecArray): { quantityMilli: number; unit: string; each: number } {
   const number = (text: string) => Number(text.replace(',', '.'));
@@ -91,7 +95,8 @@ const LIKE_B = /(\d[.,]\d{2} ?)([83]B?)$/;
 /** Lists what was bought, from the lines between the store's details and the totals. */
 export function findItems(lines: ReceiptLine[]): PrintedItem[] {
   const items: PrintedItem[] = [];
-  const taxed = lines.some((line) => TAX_LEGEND.test(line.normalized)) ? TAX_COLUMN : undefined;
+  const taxLetters = lines.flatMap((line) => TAX_LEGEND.exec(line.normalized)?.[1] ?? []).join('');
+  const taxed = taxLetters ? new RegExp(`^[TNF${taxLetters}]{1,2}$`) : undefined;
   /** The line before, when it had a name but no price. */
   let name: { text: string; index: number } | null = null;
   /** A quantity printed above its item. */
@@ -177,6 +182,26 @@ export function findItems(lines: ReceiptLine[]): PrintedItem[] {
       continue;
     }
     name = /[A-Z]{3}/.test(normalized) && !TELLS.test(normalized) ? { text: line.text.trim(), index } : null;
+  }
+  // Some stores print the barcode below the item. Where one is above the first item, they belong to what follows.
+  const codeAt = new Map(lines.flatMap((line) => (CODE_LINE.test(line.normalized) ? [[line.index, line.normalized.replace(/\D/g, '')]] : [])));
+  if (!codeAt.has((items[0]?.lineIndexes[0] ?? 0) - 1)) {
+    for (const item of items) {
+      const below = item.lineIndexes.at(-1)! + 1;
+      if (item.code || !codeAt.has(below)) continue;
+      item.code = codeAt.get(below)!;
+      item.lineIndexes.push(below);
+    }
+  }
+  // A single name may start with a number, such as "7 UP". When all of them do, it is a column.
+  const bought = items.filter((item) => item.minor === null || item.minor >= 0);
+  if (lines.some((line) => /\bQTY\b.*\b(?:ITEM|DESC\w*|PRICE|AMOUNT|AMT|TOTAL)\b/.test(line.normalized)) || (bought.length > 1 && bought.every((item) => COUNTED.test(item.text)))) {
+    for (const item of items) {
+      const count = COUNTED.exec(item.text)?.[1];
+      if (!count) continue;
+      item.text = item.text.slice(count.length + 1);
+      if (item.quantityMilli === 1000) item.quantityMilli = Number(count) * 1000;
+    }
   }
   // The same product on several lines can be read better on one of them.
   const oddities = (text: string) => text.replace(/[\p{L}\d ./%&'-]/gu, '').length;
